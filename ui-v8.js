@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.31';
+  const APP_VERSION = '20.32';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -4199,8 +4199,9 @@ window.k8RegBirthChange = function (v) {
     const sc = clamp(100 + logs.filter((l) => l.status !== 'cancelled').reduce((a, l) => a + (Number(l.points) || 0), 0));
     document.getElementById('k8BhModalTitle').textContent = s.fullName || k;
     document.getElementById('k8BhModalSub').textContent = shortG(s.grade) + ' · ' + (s.studentId || k) + ' · ' + window.k8Term().label;
-    document.getElementById('k8BhModalBody').innerHTML = detailHtml(sc, logs, !!me()) + (me() ? '<button type="button" class="k8-bh-go" onclick="k8BhRecordFor(\'' + js(k) + '\')">บันทึกพฤติกรรมให้คนนี้</button>' : '');
-    openModal('k8BhModal');
+    OPEN_K = k; ADM_DETAIL = !!(me() && !me().limited && roots().some((r) => r.dataset.mode === 'admin'));
+    try { document.getElementById('k8BhModalBody').innerHTML = detailHtml(sc, logs, !!me()) + (me() ? '<button type="button" class="k8-bh-go" onclick="k8BhRecordFor(\'' + js(k) + '\')">บันทึกพฤติกรรมให้คนนี้</button>' : ''); } finally { ADM_DETAIL = false; }
+    const mo = document.getElementById('k8BhModal'); if (!(mo && mo.classList.contains('open'))) openModal('k8BhModal');
   }
   // v19.36 · นักเรียนแจ้งหมายเหตุ/เหตุจำเป็นเมื่อถูกหักคะแนน (แอดมินอนุมัติ = คืนคะแนน)
   let AP_MODE = false, AP_OPEN = '';
@@ -4214,6 +4215,33 @@ window.k8RegBirthChange = function (v) {
     if (can) h += AP_OPEN === l.id ? '<span class="k8-bap-form"><textarea id="k8BapT" rows="2" maxlength="300" placeholder="เขียนหมายเหตุ/เหตุจำเป็น เช่น วันนั้นป่วยอยู่ห้องพยาบาล · ได้รับอนุญาตจากอาจารย์ … แล้ว"></textarea><span class="k8-bap-btns"><button type="button" class="is-alt" onclick="k8BhAp(\'\')">ยกเลิก</button><button type="button" onclick="k8BhApSend(\'' + js(l.id) + '\')">ส่งให้แอดมิน</button></span></span>' : '<button type="button" class="k8-bap-btn" onclick="k8BhAp(\'' + js(l.id) + '\')">' + AP_ICO + (a ? 'แจ้งหมายเหตุอีกครั้ง' : 'แจ้งหมายเหตุ / เหตุจำเป็น') + '</button>';
     return h ? '<span class="k8-bap">' + h + '</span>' : '';
   }
+  // v20.32 · แอดมิน (เต็มสิทธิ์) จัดการรายการในรายละเอียดนักเรียน: หักคะแนนกลับ (รายการที่คืนแล้ว) · คืนคะแนน (รายการที่หักอยู่)
+  let ADM_DETAIL = false, OPEN_K = '';
+  const RE_ICO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  function admBtn(l) {
+    if (!ADM_DETAIL || !l.id) return '';
+    if (l.status === 'cancelled') return '<button type="button" class="k8-bh-adm is-re" onclick="k8BhRestore(\'' + js(l.id) + '\')">' + RE_ICO + (l.points < 0 ? 'หักคะแนนกลับ ' + l.points : 'ให้คะแนนกลับ +' + l.points) + '</button>';
+    return '<button type="button" class="k8-bh-adm" onclick="k8BhCancelOne(\'' + js(l.id) + '\')">' + RE_ICO + (l.points < 0 ? 'คืนคะแนน' : 'ยกเลิกรายการ') + '</button>';
+  }
+  async function admAct(action, id, ok) {
+    const btns = document.querySelectorAll('#k8BhModalBody .k8-bh-adm'); btns.forEach((x) => { x.disabled = true; });
+    let r = null; try { r = await gasApiCall(action, { logId: id, data: { logId: id } }, 25000); } catch (e) { r = { success: false, message: String(e && e.message || e) }; }
+    if (r && r.success) {
+      const L = B.logs.find((x) => x.id === id); if (L) ok(L);
+      try { localStorage.removeItem('khalifah_behavior_cache'); } catch (e) {}
+      toast(r.message || 'บันทึกแล้ว', 'success'); if (OPEN_K) openStudent(OPEN_K); render();
+    } else { btns.forEach((x) => { x.disabled = false; }); toast(/Unknown action/i.test((r && (r.message || r.error)) || '') ? 'กรุณา Deploy Code.gs v20.32 (New version) ก่อน' : ((r && (r.message || r.error)) || 'ไม่สำเร็จ'), 'error'); }
+  }
+  window.k8BhRestore = function (id) {
+    const L = B.logs.find((x) => x.id === id); if (!L) return;
+    if (!confirm((L.points < 0 ? 'หักคะแนนกลับ ' + Math.abs(L.points) + ' คะแนน' : 'ให้คะแนนกลับ +' + L.points) + '\n"' + (L.title || '') + '"\n\nรายการนี้ถูกคืนคะแนนไปแล้ว ต้องการให้กลับมามีผลใช่ไหม?')) return;
+    admAct('restoreBehaviorLog', id, (x) => { x.status = 'active'; x.cancelledBy = ''; });
+  };
+  window.k8BhCancelOne = function (id) {
+    const L = B.logs.find((x) => x.id === id); if (!L) return;
+    if (!confirm((L.points < 0 ? 'คืนคะแนน ' + Math.abs(L.points) + ' คะแนน' : 'ยกเลิกรายการ +' + L.points) + '\n"' + (L.title || '') + '"')) return;
+    admAct('cancelBehaviorLog', id, (x) => { x.status = 'cancelled'; });
+  };
   function detailHtml(sc, logs, staff) {
     const lv = level(sc); const act = logs.filter((l) => l.status !== 'cancelled');
     const minus = act.filter((l) => l.points < 0).reduce((a, l) => a + l.points, 0), plus = act.filter((l) => l.points > 0).reduce((a, l) => a + l.points, 0);
@@ -4223,7 +4251,7 @@ window.k8RegBirthChange = function (v) {
         (staff && (l.byName || l.by) ? '<small class="k8-bh-by">ประเมินโดย <b>' + esc(l.byName || l.by) + '</b></small>' : '') +
         /* v18.86 · นักเรียนเห็นรูปหลักฐานด้วย (แต่ไม่เห็นชื่อผู้ประเมิน) */
         (l.photoUrl ? (() => { const U = String(l.photoUrl).split(/\s*\n\s*/).filter(Boolean).slice(0, 4); return '<span class="k8-bh-dphs" aria-label="รูปหลักฐาน ' + U.length + ' รูป">' + U.map((u, i) => '<button type="button" class="k8-bh-hph" onclick="openPhotoViewerModal(\'' + js(u) + '\',\'รูปหลักฐาน ' + (i + 1) + '/' + U.length + '\')"><img src="' + esc(u) + '" alt="รูปหลักฐานที่ ' + (i + 1) + '" loading="lazy"></button>').join('') + '</span>'; })() : '') +
-        apBlock(l) + '</span><span class="k8-bh-pts ' + (l.points > 0 ? 'is-plus' : 'is-minus') + '">' + (l.points > 0 ? '+' : '') + l.points + '</span></li>'; }).join('') : '<li class="k8-bh-empty">ยังไม่มีบันทึกในภาคเรียนนี้ · รักษาคะแนนเต็มไว้นะ</li>') + '</ul>';
+        apBlock(l) + admBtn(l) + '</span><span class="k8-bh-pts ' + (l.points > 0 ? 'is-plus' : 'is-minus') + '">' + (l.points > 0 ? '+' : '') + l.points + '</span></li>'; }).join('') : '<li class="k8-bh-empty">ยังไม่มีบันทึกในภาคเรียนนี้ · รักษาคะแนนเต็มไว้นะ</li>') + '</ul>';
   }
 
   // ---------- actions ----------

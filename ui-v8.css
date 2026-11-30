@@ -1769,7 +1769,7 @@ body.k8-inspector #view-inspector.active .k8-insp-nav { display: flex; position:
 .k8-bh-ring.is-big { width: 96px; height: 96px; } .k8-bh-ring.is-big::before { inset: 9px; } .k8-bh-ring.is-big b { font-size: 28px; } .k8-bh-ring.is-big small { font-size: 12px; color: #64748b; }
 .k8-bh-lv { flex: none; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
 .k8-bh-hist li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #eef2f7; border-radius: 14px; background: #fff; }
-.k8-bh-hist li.is-cancel { opacity: .55; } .k8-bh-hist li.is-cancel .k8-bh-pts { text-decoration: line-through; }
+.k8-bh-hist li.is-cancel { opacity: 1; } .k8-bh-hist li.is-cancel > .k8-bh-hico, .k8-bh-hist li.is-cancel > .k8-bh-pts, .k8-bh-hist li.is-cancel .k8-bh-who > b, .k8-bh-hist li.is-cancel .k8-bh-who > small, .k8-bh-hist li.is-cancel .k8-bh-dphs { opacity: .55; } /* v20.32 · ปุ่มแอดมินไม่จาง */ .k8-bh-hist li.is-cancel .k8-bh-pts { text-decoration: line-through; }
 .k8-bh-hico { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
 .k8-bh-undo { flex: none; height: 32px; padding: 0 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; font: inherit; font-size: 12px; color: #475569; cursor: pointer; }
 .k8-bh-hero { display: flex; align-items: center; gap: 16px; padding: 4px 0 12px; }
@@ -8027,3 +8027,11 @@ html[data-theme="dark"] .k8-mr-bar button, html[data-theme="dark"] .k8-mr-scan {
 html[data-theme="dark"] .k8-pn-quota { background: #0c4a6e !important; border-color: #0369a1 !important; color: #e0f2fe !important; }
 html[data-theme="dark"] .k8-pn-quota.is-low { background: #451a03 !important; border-color: #b45309 !important; color: #fde68a !important; }
 html[data-theme="dark"] .k8-pn-quota.is-out { background: #450a0a !important; border-color: #b91c1c !important; color: #fecaca !important; }
+
+/* v20.32 · ปุ่มแอดมินในรายละเอียดคะแนนนักเรียน */
+.k8-bh-adm { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 8px; min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; font: 600 13px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-bh-adm.is-re { border-color: #b91c1c; color: #b91c1c; background: #fef2f2; }
+.k8-bh-adm:hover { background: #f1f5f9; } .k8-bh-adm.is-re:hover { background: #fee2e2; }
+.k8-bh-adm:disabled { opacity: .5; cursor: wait; } .k8-bh-adm:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-bh-adm { background: #1e293b !important; color: #e2e8f0 !important; border-color: #475569 !important; }
+html[data-theme="dark"] .k8-bh-adm.is-re { background: #450a0a !important; color: #fecaca !important; border-color: #b91c1c !important; }

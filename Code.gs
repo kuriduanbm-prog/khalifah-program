@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.30'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.32'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1267,7 +1267,7 @@ const ACTION_ACCESS = {
   // เช็คชื่อละหมาดแทนนักเรียนทั้งห้อง (เช่น ซุบฮิ ที่นักเรียนไม่มีโทรศัพท์)
   getPrayerRoll: 'staff', savePrayerRoll: 'staff', previewAsStudent: 'admin', previewAsStaff: 'admin', setEvalOpen: 'admin', saveGeoZones: 'admin', getStudentLinks: 'staff', setStudentLink: 'admin', getPlaceRestrict: 'admin', savePlaceRestrict: 'admin', getPreviewAllowed: 'admin', savePreviewAllowed: 'owner',
   // ตารางสอน: แอดมินสร้าง · อาจารย์และนักเรียนดู (ตามที่แอดมินเปิดการมองเห็น)
-  getTimetable: 'student', saveTimetable: 'admin', saveTimetableConfig: 'admin', getTimetableTerms: 'admin', getStarHistory: 'admin', deleteStar: 'admin', recalcStarWeek: 'admin', exportReport: 'staff', deleteMyPrayer: 'student', checkMyPrayers: 'student', getMyStars: 'student', getPrayerLateQuota: 'student', listPrayerFails: 'staff', scanDormPrayers: 'admin', scanJumuah: 'admin', scanOwnerMismatch: 'admin', girlPlacePenalty: 'admin', fixOwnerMismatch: 'admin', cancelBehaviorRange: 'admin', scanPlacePenalties: 'admin', cancelBehaviorLogs: 'admin', getTeacherScores: 'admin', getBehaviorAppeals: 'admin', decideBehaviorAppeal: 'admin', requestBehaviorAppeal: 'student', decideTeacherExcuse: 'admin', getMyTeacherScore: 'staff', requestTeacherExcuse: 'staff', getTimetableArchive: 'admin', setTimetableTerm: 'admin', startTimetableTerm: 'admin', restoreTimetableArchive: 'admin', deleteTimetableArchive: 'admin', saveTimetableExtra: 'admin', deleteTimetableExtra: 'admin',
+  getTimetable: 'student', saveTimetable: 'admin', saveTimetableConfig: 'admin', getTimetableTerms: 'admin', getStarHistory: 'admin', deleteStar: 'admin', recalcStarWeek: 'admin', exportReport: 'staff', deleteMyPrayer: 'student', checkMyPrayers: 'student', getMyStars: 'student', getPrayerLateQuota: 'student', listPrayerFails: 'staff', scanDormPrayers: 'admin', scanJumuah: 'admin', scanOwnerMismatch: 'admin', girlPlacePenalty: 'admin', fixOwnerMismatch: 'admin', cancelBehaviorRange: 'admin', scanPlacePenalties: 'admin', cancelBehaviorLogs: 'admin', restoreBehaviorLog: 'admin', getTeacherScores: 'admin', getBehaviorAppeals: 'admin', decideBehaviorAppeal: 'admin', requestBehaviorAppeal: 'student', decideTeacherExcuse: 'admin', getMyTeacherScore: 'staff', requestTeacherExcuse: 'staff', getTimetableArchive: 'admin', setTimetableTerm: 'admin', startTimetableTerm: 'admin', restoreTimetableArchive: 'admin', deleteTimetableArchive: 'admin', saveTimetableExtra: 'admin', deleteTimetableExtra: 'admin',
   // บุคลากร
   getAllStudents: 'staff', getSubAdmins: 'staff', getTeachers: 'staff', getPendingRegistrations: 'staff',
   registerStudent: 'staff', updateStudentFull: 'staff', setStudentGenders: 'admin', normalizeStudentNames: 'admin', updateStudentStatus: 'staff',
@@ -1532,6 +1532,9 @@ function dispatchAction_(action, req, data, session, ctx) {
       return cancelBehaviorLogs_(data, session);
     case 'cancelBehaviorLog':
       return cancelBehaviorLog_(pick('logId'), session, ctx.isAdmin);
+    case 'restoreBehaviorLog': // v20.32 · แอดมินหักคะแนนกลับ (ยกเลิกการคืนคะแนน)
+      if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' };
+      return restoreBehaviorLog_(pick('logId'), session);
     case 'getBehaviorData':
       return { success: true, photoMax: 4, codeVersion: CODE_VERSION, rules: getBehaviorRules_(), logs: getBehaviorLogs_(), term: currentTerm_(),
         students: (getAllStudents().data || []).map(function (x) { return { studentId: x.studentId, fullName: x.fullName, grade: x.grade, status: x.status }; }) };
@@ -9026,6 +9029,28 @@ function cancelBehaviorLogs_(d, session) {
     }
     if (cnt) { const col = v.map(function (r) { return [r[14], r[15]]; }); sh.getRange(2, 15, n, 2).setValues(col); try { bumpDataVersion_(); } catch (e) {} }
     return { success: true, count: cnt, points: pts, students: Object.keys(studs).length, message: cnt ? 'คืนคะแนน ' + cnt + ' รายการ (' + Object.keys(studs).length + ' คน) · รวม ' + Math.abs(pts) + ' คะแนน' : 'รายการที่เลือกถูกยกเลิกไปแล้ว' };
+  } finally { unlock(); }
+}
+
+/** v20.32 · ยกเลิกการคืนคะแนน → รายการกลับมาหักคะแนนตามเดิม (เก็บร่องรอยไว้ในหมายเหตุ) */
+function restoreBehaviorLog_(logId, session) {
+  const id = cleanVal(logId);
+  const sh = getSpreadsheet().getSheetByName(SHEETS.BEHAVIOR);
+  if (!id || !sh || sh.getLastRow() < 2) return { success: false, message: 'ไม่พบรายการ' };
+  const unlock = lockEnter_(20000);
+  try {
+    const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 16).getValues();
+    for (let i = 0; i < vals.length; i++) {
+      if (cleanVal(vals[i][0]) !== id) continue;
+      if (cleanVal(vals[i][14]) !== 'cancelled') return { success: true, already: true, message: 'รายการนี้มีผลอยู่แล้ว' };
+      const stamp = (session.name || session.userId) + ' · ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+      const note = String(vals[i][11] || ''); const add = '[หักคืนโดย ' + stamp + ']';
+      sh.getRange(i + 2, 12, 1, 5).setValues([[(note ? note + ' ' : '') + add, vals[i][12], vals[i][13], '', '']]);
+      try { bumpDataVersion_(); } catch (e) {}
+      const pts = Number(vals[i][10]) || 0;
+      return { success: true, points: pts, message: pts < 0 ? 'หักคะแนนกลับแล้ว ' + Math.abs(pts) + ' คะแนน' : 'ให้คะแนนกลับแล้ว +' + pts + ' คะแนน' };
+    }
+    return { success: false, message: 'ไม่พบรายการ' };
   } finally { unlock(); }
 }
 
