@@ -8104,3 +8104,15 @@ html[data-theme="dark"] .k8-rg-row input[type=date] { background: #0f172a !impor
 html[data-theme="dark"] .k8-thm { background: #431407 !important; border-color: #c2410c !important; } html[data-theme="dark"] .k8-thm h2 { color: #fdba74 !important; } html[data-theme="dark"] .k8-thm p, html[data-theme="dark"] .k8-thm-more { color: #fed7aa !important; }
 html[data-theme="dark"] .k8-thm li { background: #1e293b !important; border-color: #7c2d12 !important; } html[data-theme="dark"] .k8-thm li b { color: #f1f5f9 !important; } html[data-theme="dark"] .k8-thm li small { color: #cbd5e1 !important; }
 html[data-theme="dark"] .k8-thm li.is-soon { background: #450a0a !important; border-color: #b91c1c !important; } html[data-theme="dark"] .k8-thm li.is-soon small { color: #fca5a5 !important; }
+
+/* v20.41 · แจ้งเตือนที่ส่งแล้ว: เลือกหลายรายการเพื่อลบ */
+.k8-na2-selbar { position: sticky; top: 6px; z-index: 4; display: flex; align-items: center; flex-wrap: nowrap; gap: 8px 12px; margin: 4px 0 10px; padding: 8px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.k8-na2-ck { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; color: #0f172a; } .k8-na2-selbar > .k8-na2-ck { flex: 1 1 auto; min-width: 0; }
+.k8-na2-ck input { width: 22px; height: 22px; margin: 0; accent-color: #0369a1; cursor: pointer; flex: none; }
+.k8-na2-rowck { align-self: center; padding: 4px 2px; }
+.k8-na2-delsel { margin-left: auto; flex: none; white-space: nowrap; min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 0; background: #b91c1c; color: #fff; font: 700 14px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; } .k8-na2-delsel:disabled { opacity: .6; cursor: wait; }
+.k8-na2-selx { flex: none; min-width: 40px; min-height: 40px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; }
+.k8-na2-list li.is-sel { background: #fef2f2; box-shadow: inset 0 0 0 2px #fca5a5; }
+.k8-na2-ck input:focus-visible, .k8-na2-delsel:focus-visible, .k8-na2-selx:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-na2-selbar { background: #1e293b !important; border-color: #334155 !important; } html[data-theme="dark"] .k8-na2-ck { color: #e2e8f0 !important; }
+html[data-theme="dark"] .k8-na2-selx { background: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; } html[data-theme="dark"] .k8-na2-list li.is-sel { background: #450a0a !important; }

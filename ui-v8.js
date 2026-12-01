@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.40';
+  const APP_VERSION = '20.41';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -5038,7 +5038,11 @@ window.k8RegBirthChange = function (v) {
     const ico = (m) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (MODES.find((x) => x[0] === m) || MODES[0])[3] + '</svg>';
     const PLACES = [['home', 'บนสุดของหน้าแรก'], ['card', 'ใต้บัตรนักเรียน'], ['all', 'ทุกหน้า']];
     // ① ที่ส่งแล้ว
-    let sentH = '<section class="k8-bh-card k8-na2-sent"><div class="k8-na2-hd"><h2 class="k8-bh-h">ที่ส่งแล้ว</h2><span>' + A.sent.length + '</span></div><ul class="k8-na2-list">' + (A.sent.length ? A.sent.map((n) => { const md = n.mode || 'bell'; const lbl = (MODES.find((x) => x[0] === md) || MODES[0])[1]; return '<li><span class="k8-na2-li is-' + md + '">' + ico(md) + '</span><div><b>' + (n.priority === 'urgent' ? '<em class="k8-nt-tag">สำคัญ</em> ' : '') + esc(n.title) + '</b><small>' + esc(lbl) + ' · ' + esc(audLabel(n)) + ' · ' + esc(ago(n.createdAt)) + (n.expires ? ' · ถึง ' + esc(naD(n.expires)) : '') + '</small>' + (n.recipients ? '<i class="k8-na2-bar"><em style="width:' + Math.min(100, Math.round(Math.min(n.reads, n.recipients) / n.recipients * 100)) + '%"></em></i><small>อ่านแล้ว ' + Math.min(n.reads, n.recipients) + '/' + n.recipients + ' คน</small>' : '<small>อ่านแล้ว ' + n.reads + ' คน</small>') + '</div><button type="button" class="k8-na2-del" aria-label="ลบ ' + esc(n.title) + '" onclick="k8NaDel(\'' + js(n.id) + '\')">✕</button></li>'; }).join('') : '<li class="k8-bh-empty">ยังไม่มีแจ้งเตือนที่ส่ง</li>') + '</ul></section>';
+    // v20.41 · เลือกหลายรายการ / ทั้งหมด เพื่อลบ
+    if (!(A.sel instanceof Set)) A.sel = new Set(); [...A.sel].forEach((id) => { if (!A.sent.some((n) => n.id === id)) A.sel.delete(id); });
+    const selN = A.sel.size, allOn = A.sent.length > 0 && selN === A.sent.length;
+    const selBar = A.sent.length ? '<div class="k8-na2-selbar"><label class="k8-na2-ck"><input type="checkbox"' + (allOn ? ' checked' : '') + ' onchange="k8NaSelAll(this.checked)" aria-label="เลือกทั้งหมด"><span>' + (selN ? 'เลือกแล้ว <b>' + selN + '</b> / ' + A.sent.length : 'เลือกทั้งหมด (' + A.sent.length + ')') + '</span></label>' + (selN ? '<button type="button" class="k8-na2-delsel" onclick="k8NaDelSel()"' + (A.delBusy ? ' disabled' : '') + '>' + (A.delBusy ? 'กำลังลบ…' : '🗑 ลบ ' + selN + ' รายการ') + '</button><button type="button" class="k8-na2-selx" onclick="k8NaSelAll(false)" aria-label="ยกเลิกการเลือก">✕</button>' : '') + '</div>' : '';
+    let sentH = '<section class="k8-bh-card k8-na2-sent"><div class="k8-na2-hd"><h2 class="k8-bh-h">ที่ส่งแล้ว</h2><span>' + A.sent.length + '</span></div>' + selBar + '<ul class="k8-na2-list">' + (A.sent.length ? A.sent.map((n) => { const md = n.mode || 'bell'; const lbl = (MODES.find((x) => x[0] === md) || MODES[0])[1]; return '<li class="' + (A.sel.has(n.id) ? 'is-sel' : '') + '"><label class="k8-na2-ck k8-na2-rowck"><input type="checkbox"' + (A.sel.has(n.id) ? ' checked' : '') + ' onchange="k8NaSel(\'' + js(n.id) + '\',this.checked)" aria-label="เลือก ' + esc(n.title) + '"></label><span class="k8-na2-li is-' + md + '">' + ico(md) + '</span><div><b>' + (n.priority === 'urgent' ? '<em class="k8-nt-tag">สำคัญ</em> ' : '') + esc(n.title) + '</b><small>' + esc(lbl) + ' · ' + esc(audLabel(n)) + ' · ' + esc(ago(n.createdAt)) + (n.expires ? ' · ถึง ' + esc(naD(n.expires)) : '') + '</small>' + (n.recipients ? '<i class="k8-na2-bar"><em style="width:' + Math.min(100, Math.round(Math.min(n.reads, n.recipients) / n.recipients * 100)) + '%"></em></i><small>อ่านแล้ว ' + Math.min(n.reads, n.recipients) + '/' + n.recipients + ' คน</small>' : '<small>อ่านแล้ว ' + n.reads + ' คน</small>') + '</div><button type="button" class="k8-na2-del" aria-label="ลบ ' + esc(n.title) + '" onclick="k8NaDel(\'' + js(n.id) + '\')">✕</button></li>'; }).join('') : '<li class="k8-bh-empty">ยังไม่มีแจ้งเตือนที่ส่ง</li>') + '</ul></section>';
     // ② เขียน
     let cmp = '<section class="k8-bh-card k8-na2-cmp"><h2 class="k8-bh-h">เขียนแจ้งเตือน</h2>' +
       '<label class="k8-nf-f"><span>หัวข้อ *</span><input type="text" maxlength="120" id="k8NaTitle" value="' + esc(A.title) + '" placeholder="เช่น งดเรียนวันศุกร์นี้" oninput="k8NaSet(\'title\', this.value, 1); k8NaPv()"></label>' +
@@ -5098,6 +5102,22 @@ window.k8RegBirthChange = function (v) {
       await loadAdmin();
     } catch (e) { toast(e.message, 'error'); }
     A.sending = false; renderAdmin();
+  };
+  window.k8NaSel = function (id, on) { if (!(A.sel instanceof Set)) A.sel = new Set(); if (on) A.sel.add(id); else A.sel.delete(id); renderAdmin(); };
+  window.k8NaSelAll = function (on) { A.sel = new Set(on ? A.sent.map((n) => n.id) : []); renderAdmin(); };
+  window.k8NaDelSel = async function () {
+    const ids = [...(A.sel || [])]; if (!ids.length || A.delBusy) return;
+    if (!window.confirm('ลบแจ้งเตือน ' + ids.length + ' รายการ?\nผู้รับจะไม่เห็นรายการเหล่านี้อีก')) return;
+    A.delBusy = true; renderAdmin();
+    try {
+      let r = await api('deleteNotifications', { data: { ids } });
+      if (r && !r.success && /Unknown action/i.test(String(r.error || r.message || ''))) { // ระบบยังไม่ได้ Deploy · ลบทีละรายการแทน
+        let ok = 0; for (const id of ids) { try { const x = await api('deleteNotification', { data: { id } }); if (x && x.success) ok++; } catch (e) {} } r = { success: ok > 0, message: 'ลบแจ้งเตือนแล้ว ' + ok + ' รายการ' };
+      }
+      if (!r || !r.success) throw new Error((r && r.message) || 'ลบไม่สำเร็จ');
+      const del = new Set(ids); A.sent = A.sent.filter((n) => !del.has(n.id)); A.sel = new Set(); toast(r.message, 'success');
+    } catch (e) { toast(e.message, 'error'); }
+    A.delBusy = false; renderAdmin();
   };
   window.k8NaDel = async function (id) {
     if (!window.confirm('ลบแจ้งเตือนนี้? ผู้รับจะไม่เห็นอีก')) return;

@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.39'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.41'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1286,7 +1286,7 @@ const ACTION_ACCESS = {
   getHalaqahSessions: 'student', halaqahCheckIn: 'student', getMyHalaqah: 'student',
   saveHalaqahSession: 'staff', deleteHalaqahSession: 'staff', getHalaqahQr: 'staff', getHalaqahRoster: 'staff', markHalaqah: 'staff', deleteHalaqahDay: 'staff', skipHalaqahDay: 'staff',
   getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', regradePrayerLate: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
-  sendNotification: 'admin', listSentNotifications: 'admin', deleteNotification: 'admin', getPolicyAckSummary: 'staff',
+  sendNotification: 'admin', listSentNotifications: 'admin', deleteNotification: 'admin', deleteNotifications: 'admin', getPolicyAckSummary: 'staff',
   // แอดมินหลักเท่านั้น
   updateLogo: 'owner', batchSync: 'owner',
   init: 'owner', convertToThai: 'owner', organizeSheets: 'owner', organizeGoogleSheets: 'owner'
@@ -1604,6 +1604,8 @@ function dispatchAction_(action, req, data, session, ctx) {
       return listSentNotifications_();
     case 'deleteNotification':
       return deleteNotification_(pick('id'));
+    case 'deleteNotifications':
+      return deleteNotifications_((data && data.ids) || []);
     case 'getPolicyAckSummary':
       return getPolicyAckSummary_(pick('policyId'));
     case 'getStudyFile':
@@ -9574,6 +9576,20 @@ function deleteNotification_(id) {
   const rows = sheetRows_(SHEETS.NOTIFS, 1);
   for (let i = 0; i < rows.length; i++) if (cleanVal(rows[i][0]) === id) { sh.getRange(i + 2, 10).setValue('deleted'); return { success: true, message: 'ลบแจ้งเตือนแล้ว' }; }
   return { success: false, message: 'ไม่พบแจ้งเตือน' };
+}
+/** v20.41 · แอดมินลบแจ้งเตือนหลายรายการพร้อมกัน (ทำเครื่องหมาย deleted) */
+function deleteNotifications_(ids) {
+  const want = {}; (Array.isArray(ids) ? ids : []).slice(0, 2000).forEach(function (x) { const k = cleanVal(x); if (k) want[k] = 1; });
+  const n = Object.keys(want).length; if (!n) return { success: false, message: 'ยังไม่ได้เลือกรายการ' };
+  const sh = getSpreadsheet().getSheetByName(SHEETS.NOTIFS); if (!sh || sh.getLastRow() < 2) return { success: false, message: 'ไม่พบแจ้งเตือน' };
+  const lock = LockService.getScriptLock(); try { lock.waitLock(20000); } catch (e) { return { success: false, message: 'ระบบกำลังบันทึก ลองใหม่อีกครั้ง' }; }
+  try {
+    const last = sh.getLastRow(); const ids0 = sh.getRange(2, 1, last - 1, 1).getValues(); const st = sh.getRange(2, 10, last - 1, 1).getValues(); let done = 0;
+    for (let i = 0; i < ids0.length; i++) { if (want[cleanVal(ids0[i][0])] && String(st[i][0]) !== 'deleted') { st[i][0] = 'deleted'; done++; } }
+    if (done) sh.getRange(2, 10, last - 1, 1).setValues(st);
+    try { bumpDataVersion_(); } catch (e) {}
+    return { success: true, deleted: done, message: 'ลบแจ้งเตือนแล้ว ' + done + ' รายการ' };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 function myPolicyAcks_(sid) {
   const out = {};
