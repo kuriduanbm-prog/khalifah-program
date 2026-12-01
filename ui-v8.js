@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.35';
+  const APP_VERSION = '20.36';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14048,7 +14048,7 @@ window.k8PdWho = function (sid) {
   };
   window.k8SldClose = function () { try { closeModal('k8SldModal'); } catch (e) {} };
   // v20.15 · แอดมินลาให้นักเรียนทุกคน (วันหยุด) · อนุมัติทันที + แจ้งเตือนนักเรียน · ยกเลิกทั้งชุดได้
-  const B = { from: '', to: '', type: 'กลับบ้าน', where: 'บ้าน', reason: '', grades: [], gender: 'all', notify: true, busy: false };
+  const B = { from: '', to: '', type: 'กลับบ้าน', where: 'บ้าน', reason: '', grades: [], gender: 'all', notify: true, busy: false, teach: true, tl: null }; // v20.36 teach = ลาสอนให้อาจารย์ทุกคนด้วย
   const bStu = () => { let L = []; try { L = (typeof allStudents !== 'undefined' && allStudents) || []; } catch (e) {} return L.filter((x) => x && x.studentId && !/ลาออก|สำเร็จ|พ้นสภาพ|จบการศึกษา/.test(String(x.status || '')) && (!B.grades.length || B.grades.includes((String(x.grade || '').match(/([1-6])/) || [])[1])) && (B.gender === 'all' || (B.gender === 'f') === !!(window.k8IsGirl && window.k8IsGirl(x)))); };
   const bThD = (v) => { const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})/); const TM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; return m ? (+m[3]) + ' ' + TM[+m[2] - 1] + ' ' + String(+m[1] + 543).slice(2) : ''; };
   function bPaint() {
@@ -14062,28 +14062,46 @@ window.k8PdWho = function (sid) {
       '<div class="k8-bk-f"><span>ชั้น</span>' + chip('g', '', 'ทุกชั้น') + ['1', '2', '3', '4', '5', '6'].map((g) => chip('g', g, 'ม.' + g)).join('') + '</div>' +
       '<div class="k8-bk-f"><span>เพศ</span>' + chip('x', 'all', 'ทั้งหมด') + chip('x', 'm', 'ชาย') + chip('x', 'f', 'หญิง') + '</div>' +
       '<label class="k8-slb-ck"><input type="checkbox"' + (B.notify ? ' checked' : '') + ' onchange="k8SlbV(\'notify\',this.checked)"> แจ้งเตือนนักเรียนที่กระดิ่ง</label>' +
-      '<p class="k8-slb-sum">จะบันทึกการลา <b>' + n + ' คน</b>' + (B.from && B.to ? ' · ' + bThD(B.from) + (B.to !== B.from ? ' – ' + bThD(B.to) : '') + ' (ทั้งวัน)' : '') + ' · อนุมัติทันที · คนที่มีใบลาช่วงนี้อยู่แล้วจะถูกข้าม</p>' +
+      '<label class="k8-slb-ck k8-slb-teach"><input type="checkbox"' + (B.teach ? ' checked' : '') + ' onchange="k8SlbV(\'teach\',this.checked)"><span><b>แจ้งลาสอนให้อาจารย์ทุกคนด้วย</b><small>ไม่ต้องเช็คชื่อคาบในช่วงนี้ · ไม่ถูกหักคะแนน · แจ้งเตือนอาจารย์ที่กระดิ่ง</small></span></label>' +
+      '<p class="k8-slb-sum">จะบันทึกการลา <b>' + n + ' คน</b>' + (B.from && B.to ? ' · ' + bThD(B.from) + (B.to !== B.from ? ' – ' + bThD(B.to) : '') + ' (ทั้งวัน)' : '') + ' · อนุมัติทันที · คนที่มีใบลาช่วงนี้อยู่แล้วจะถูกข้าม' + (B.teach ? ' · <b>และลาสอนให้อาจารย์ทุกคน</b>' : '') + '</p>' +
+      (B.tl && B.tl.length ? '<div class="k8-slb-hist"><b>ลาสอนให้อาจารย์ทุกคนที่บันทึกไว้</b><ul>' + B.tl.slice(0, 6).map((h) => '<li><span>' + esc(h.name || '-') + '<small>' + bThD(h.from) + (h.to !== h.from ? ' – ' + bThD(h.to) : '') + ' · อาจารย์ทุกคน</small></span>' + (h.id ? '<button type="button" onclick="k8SlbTCancel(\'' + esc(h.id) + '\')">ยกเลิก</button>' : '<small class="k8-slb-sys">ตั้งโดยระบบ</small>') + '</li>').join('') + '</ul></div>' : '') +
       (bl.length ? '<div class="k8-slb-hist"><b>ลาให้ทุกคนที่บันทึกไว้</b><ul>' + bl.map((k) => { const o = batches[k]; return '<li><span>' + esc(o.x.reason || '-') + '<small>' + bThD(o.x.from) + (o.x.to !== o.x.from ? ' – ' + bThD(o.x.to) : '') + ' · ' + o.n + ' คน</small></span><button type="button" onclick="k8SlbCancel(\'' + k + '\')">ยกเลิกทั้งชุด</button></li>'; }).join('') + '</ul></div>' : '');
-    const go = document.getElementById('k8SlbGo'); if (go) { go.disabled = B.busy || !n; go.textContent = B.busy ? 'กำลังบันทึก…' : 'บันทึกการลา ' + n + ' คน'; }
+    const go = document.getElementById('k8SlbGo'); if (go) { go.disabled = B.busy || (!n && !B.teach); go.textContent = B.busy ? 'กำลังบันทึก…' : (n ? 'บันทึกการลา ' + n + ' คน' + (B.teach ? ' + อาจารย์' : '') : 'ลาสอนให้อาจารย์ทุกคน'); }
   }
   window.k8SlbOpen = function () {
     const t = new Date().toLocaleDateString('sv-SE'); if (!B.from) { B.from = t; B.to = t; }
     let m = document.getElementById('k8SlbM');
-    if (!m) { document.body.insertAdjacentHTML('beforeend', '<div class="k8-ra-modal k8-slb" id="k8SlbM" role="dialog" aria-modal="true" aria-labelledby="k8SlbT" hidden><div class="k8-ra-box"><header><div><h3 id="k8SlbT">ลาให้นักเรียนทุกคน</h3><small>เช่น วันหยุดยาว · บันทึกเป็นใบลาที่อนุมัติแล้วให้ทุกคน</small></div><button type="button" class="k8-ra-x" onclick="k8SlbClose()" aria-label="ปิด">✕</button></header><div class="k8-ra-body" id="k8SlbB"></div><footer class="k8-bk-ft"><button type="button" class="k8-bk-alt" onclick="k8SlbClose()">ยกเลิก</button><button type="button" class="k8-bk-go" id="k8SlbGo" onclick="k8SlbSave()">บันทึก</button></footer></div></div>');
+    if (!m) { document.body.insertAdjacentHTML('beforeend', '<div class="k8-ra-modal k8-slb" id="k8SlbM" role="dialog" aria-modal="true" aria-labelledby="k8SlbT" hidden><div class="k8-ra-box"><header><div><h3 id="k8SlbT">ลาให้นักเรียนทุกคน</h3><small>เช่น วันหยุดยาว · บันทึกเป็นใบลาที่อนุมัติแล้วให้ทุกคน · เลือกลาสอนให้อาจารย์ได้ด้วย</small></div><button type="button" class="k8-ra-x" onclick="k8SlbClose()" aria-label="ปิด">✕</button></header><div class="k8-ra-body" id="k8SlbB"></div><footer class="k8-bk-ft"><button type="button" class="k8-bk-alt" onclick="k8SlbClose()">ยกเลิก</button><button type="button" class="k8-bk-go" id="k8SlbGo" onclick="k8SlbSave()">บันทึก</button></footer></div></div>');
       m = document.getElementById('k8SlbM'); m.addEventListener('click', (e) => { if (e.target === m) window.k8SlbClose(); }); m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); window.k8SlbClose(); } }); }
     m.hidden = false; bPaint(); setTimeout(() => { const i = m.querySelector('input[type="date"]'); if (i) i.focus(); }, 30);
+    tlLoad();
+  };
+  async function tlLoad() { let r = null; try { r = await gasApiCall('listBulkTeacherLeave', {}, 20000); } catch (e) {} if (r && r.success) { B.tl = r.items || []; bPaint(); } }
+  window.k8SlbTCancel = async function (id) {
+    if (!confirm('ยกเลิกการลาสอนให้อาจารย์ทุกคนชุดนี้ใช่ไหม?\nคาบในช่วงนั้นจะกลับมาต้องเช็คชื่อ (เช็คย้อนหลังได้ 24 วัน)')) return;
+    let r = null; try { r = await gasApiCall('cancelBulkTeacherLeave', { data: { id } }, 30000); } catch (e) {}
+    if (!r || !r.success) { toast((r && (r.message || r.error)) || 'ยกเลิกไม่สำเร็จ', 'error'); return; }
+    toast(r.message, 'success'); tlLoad();
   };
   window.k8SlbClose = function () { const m = document.getElementById('k8SlbM'); if (m) m.hidden = true; };
   window.k8SlbV = function (k, v) { B[k] = v; if (k === 'from' && (!B.to || B.to < v)) B.to = v; if (k !== 'reason' && k !== 'where') bPaint(); else { const go = document.getElementById('k8SlbGo'); if (go) go.disabled = B.busy || !bStu().length; } };
   window.k8SlbF = function (k, v) { if (k === 'g') { if (!v) B.grades = []; else B.grades = B.grades.includes(v) ? B.grades.filter((x) => x !== v) : B.grades.concat(v); } else B.gender = v; bPaint(); };
   window.k8SlbSave = async function () {
     if (B.busy) return; if (!B.from || !B.to || B.to < B.from) { toast('เลือกวันที่ให้ถูกต้อง', 'warning'); return; } if (!String(B.reason).trim()) { toast('กรุณาใส่เหตุผล เช่น วันหยุดยาว', 'warning'); return; }
-    const n = bStu().length; if (!confirm('บันทึกการลาให้นักเรียน ' + n + ' คน\n' + bThD(B.from) + (B.to !== B.from ? ' – ' + bThD(B.to) : '') + ' · ' + B.reason + (B.notify ? '\nและแจ้งเตือนนักเรียน' : '') + '\n\nยืนยัน?')) return;
+    const n = bStu().length; const span = bThD(B.from) + (B.to !== B.from ? ' – ' + bThD(B.to) : '');
+    if (!confirm((n ? 'บันทึกการลาให้นักเรียน ' + n + ' คน' + (B.notify ? ' (แจ้งเตือนนักเรียน)' : '') : '') + (n && B.teach ? '\n' : '') + (B.teach ? 'ลาสอนให้อาจารย์ทุกคน (ไม่ต้องเช็คชื่อ · ไม่หักคะแนน · แจ้งเตือนอาจารย์)' : '') + '\n' + span + ' · ' + B.reason + '\n\nยืนยัน?')) return;
     B.busy = true; bPaint();
-    let r = null; try { r = await gasApiCall('bulkStudentLeave', { data: { from: B.from, to: B.to, type: B.type, where: B.where, reason: String(B.reason).trim(), grades: B.grades, gender: B.gender, notify: !!B.notify } }, 60000); } catch (e) {}
+    let r = { success: true, message: '' };
+    if (n) { r = null; try { r = await gasApiCall('bulkStudentLeave', { data: { from: B.from, to: B.to, type: B.type, where: B.where, reason: String(B.reason).trim(), grades: B.grades, gender: B.gender, notify: !!B.notify } }, 60000); } catch (e) {} }
+    if (!r || !r.success) { B.busy = false; bPaint(); toast((r && /Unknown action/i.test(String(r.error || r.message || ''))) ? 'กรุณา Deploy Code.gs ตัวล่าสุดก่อน' : ((r && (r.message || r.error)) || 'บันทึกไม่สำเร็จ'), 'error'); return; }
+    let msg = r.message || '';
+    if (B.teach) {
+      let t = null; try { t = await gasApiCall('bulkTeacherLeave', { data: { from: B.from, to: B.to, reason: String(B.reason).trim(), notify: true } }, 60000); } catch (e) {}
+      if (t && t.success) msg = (msg ? msg + ' · ' : '') + t.message;
+      else { B.busy = false; bPaint(); toast((msg ? msg + ' · ' : '') + ((t && /Unknown action/i.test(String(t.error || t.message || ''))) ? 'ลาสอนอาจารย์ไม่สำเร็จ: กรุณา Deploy Code.gs v20.36' : 'ลาสอนอาจารย์ไม่สำเร็จ: ' + ((t && (t.message || t.error)) || 'ลองใหม่')), 'error'); if (n) { try { await load(true); } catch (e) {} } return; }
+    }
     B.busy = false;
-    if (!r || !r.success) { bPaint(); toast((r && /Unknown action/i.test(String(r.error || r.message || ''))) ? 'กรุณา Deploy Code.gs ตัวล่าสุดก่อน' : ((r && (r.message || r.error)) || 'บันทึกไม่สำเร็จ'), 'error'); return; }
-    toast(r.message, 'success'); window.k8SlbClose(); try { await load(true); } catch (e) {} try { window.k8LeaveLoad && window.k8LeaveLoad(true); } catch (e) {} try { paint(); } catch (e) {}
+    toast(msg, 'success'); window.k8SlbClose(); try { await load(true); } catch (e) {} try { window.k8LeaveLoad && window.k8LeaveLoad(true); } catch (e) {} try { paint(); } catch (e) {}
   };
   window.k8SlbCancel = async function (batch) {
     if (!confirm('ยกเลิกการลาทั้งชุดนี้ใช่ไหม? นักเรียนทุกคนในชุดจะถูกยกเลิกการลา')) return;

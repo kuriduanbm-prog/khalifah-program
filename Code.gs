@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.35'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.36'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1285,7 +1285,7 @@ const ACTION_ACCESS = {
   getMyDream: 'student', saveMyDream: 'student', getDreams: 'staff',
   getHalaqahSessions: 'student', halaqahCheckIn: 'student', getMyHalaqah: 'student',
   saveHalaqahSession: 'staff', deleteHalaqahSession: 'staff', getHalaqahQr: 'staff', getHalaqahRoster: 'staff', markHalaqah: 'staff', deleteHalaqahDay: 'staff', skipHalaqahDay: 'staff',
-  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
+  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
   sendNotification: 'admin', listSentNotifications: 'admin', deleteNotification: 'admin', getPolicyAckSummary: 'staff',
   // แอดมินหลักเท่านั้น
   updateLogo: 'owner', batchSync: 'owner',
@@ -1784,6 +1784,9 @@ function dispatchAction_(action, req, data, session, ctx) {
       return respondStudentLeave_(data, session);
     case 'bulkStudentLeave': return bulkStudentLeave_(data, session);
     case 'cancelBulkStudentLeave': return cancelBulkStudentLeave_(data, session);
+    case 'bulkTeacherLeave': return bulkTeacherLeave_(data, session);
+    case 'cancelBulkTeacherLeave': return cancelBulkTeacherLeave_(data, session);
+    case 'listBulkTeacherLeave': return listBulkTeacherLeave_();
     case 'getHalaqahReport':
       return halaqahReport_(pick('from'), pick('to'));
     case 'getMyDorm': {
@@ -8372,6 +8375,35 @@ function tsHolidays_() {
   });
   return function (ds, g) { const o = byDate[ds]; if (!o) return ''; if (o.all) return o.all; const gg = String(g || ''); if (/^x:/.test(gg)) return o.g && Object.keys(o.g).length >= 6 ? 'นักเรียนหยุด' : ''; return (o.g && o.g[gg]) || ''; };
 }
+/** v20.36 · แอดมิน "ลาสอนให้อาจารย์ทุกคน" = บันทึกช่วงวันหยุดการสอน (ทุกชั้น) · ไม่หักคะแนนเช็คชื่อ · แจ้งเตือนอาจารย์ */
+function tsHolidayList_() { let H = []; try { H = JSON.parse(getProp_('TS_HOLIDAYS_JSON') || 'null'); } catch (e) { H = null; } if (!Array.isArray(H)) { tsHolidays_(); try { H = JSON.parse(getProp_('TS_HOLIDAYS_JSON') || '[]'); } catch (e) { H = []; } } return H; }
+function bulkTeacherLeave_(d, session) {
+  d = d || {}; if (session && session.limit) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมินหลัก' };
+  const from = cleanVal(d.from), to = cleanVal(d.to || d.from); const reason = cleanVal(d.reason).substring(0, 120);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) return { success: false, message: 'เลือกวันที่ให้ถูกต้อง' };
+  if (slDays_(from, to) > 31) return { success: false, message: 'ลาสอนให้ทุกคนได้ครั้งละไม่เกิน 31 วัน' };
+  if (!reason) return { success: false, message: 'กรุณาใส่เหตุผล' };
+  const who = cleanVal((session && (session.name || session.username || session.userId)) || 'แอดมิน');
+  const H = tsHolidayList_(); const id = 'TLB' + Date.now().toString(36);
+  H.push({ id: id, from: from, to: to, name: reason, by: who, at: Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm') });
+  setProp_('TS_HOLIDAYS_JSON', JSON.stringify(H.slice(-60)));
+  // คืนคะแนนรายการที่หักไปแล้วในช่วงนี้ (ถ้ามี)
+  let refunded = 0; try { const L = tsRead_(); const before = L.filter(function (x) { return x.status === 'excused'; }).length; if (tsApplyHolidays_(L)) { tsWrite_(L); refunded = L.filter(function (x) { return x.status === 'excused'; }).length - before; } } catch (e) {}
+  let teachers = 0; try { teachers = (getTeachers().data || []).filter(function (t) { return t && t.username && !/ลาออก|ระงับ|ปิด/.test(String(t.status || '')); }).length; } catch (e) {}
+  if (d.notify !== false) {
+    const txt = 'งดการสอน ' + leaveDateTh_(from) + (to !== from ? ' – ' + leaveDateTh_(to) : '') + ' · ' + reason + ' · บันทึกเป็นลาสอนให้อาจารย์ทุกคนแล้ว ไม่ต้องเช็คชื่อคาบในช่วงนี้ และไม่ถูกหักคะแนน';
+    try { sendNotification_({ title: 'แจ้งลาสอน (ทุกคน) · ' + reason, body: txt, audience: 'staff', priority: 'normal', expires: to }, { userId: (session && session.userId) || 'admin', name: who }); } catch (e) {}
+  }
+  try { bumpDataVersion_(); } catch (e) {}
+  return { success: true, id: id, teachers: teachers, refunded: refunded, message: 'บันทึกลาสอนให้อาจารย์ทุกคนแล้ว' + (teachers ? ' (' + teachers + ' คน)' : '') + (refunded ? ' · คืนคะแนนที่หักไปแล้ว ' + refunded + ' รายการ' : '') };
+}
+function cancelBulkTeacherLeave_(d) {
+  const id = cleanVal((d || {}).id); const H = tsHolidayList_(); const out = H.filter(function (h) { return h.id !== id; });
+  if (!id || out.length === H.length) return { success: false, message: 'ไม่พบรายการ' };
+  setProp_('TS_HOLIDAYS_JSON', JSON.stringify(out)); try { bumpDataVersion_(); } catch (e) {}
+  return { success: true, message: 'ยกเลิกการลาสอนทั้งชุดแล้ว · คาบในช่วงนั้นกลับมาต้องเช็คชื่อ (เช็คย้อนหลังได้ 24 วัน)' };
+}
+function listBulkTeacherLeave_() { return { success: true, items: tsHolidayList_().filter(function (h) { return h && h.from; }).map(function (h) { return { id: h.id || '', from: h.from, to: h.to || h.from, name: h.name || '', by: h.by || '' }; }).reverse() }; }
 /** v20.35 · รายการหักที่ตรงวันหยุด → คืนคะแนนอัตโนมัติ (status excused · ex holiday) · คืนค่า true ถ้ามีการเปลี่ยน */
 function tsApplyHolidays_(list) {
   const hol = tsHolidays_(); let ch = false; const at = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
