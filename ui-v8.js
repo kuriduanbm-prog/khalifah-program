@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.34';
+  const APP_VERSION = '20.35';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14397,7 +14397,7 @@ window.k8PdWho = function (sid) {
   const DAY = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
   const dS = (s) => { const d = new Date(s + 'T00:00:00'); return isNaN(d) ? s : DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(2); };
   const lvOf = (s) => s >= 95 ? ['ดีเยี่ยม', '#15803d', '#dcfce7'] : s >= 85 ? ['ดี', '#0369a1', '#e0f2fe'] : s >= 70 ? ['ควรปรับปรุง', '#b45309', '#fef3c7'] : ['ต้องปรับปรุงด่วน', '#b91c1c', '#fee2e2'];
-  const stPill = (x) => x.status === 'excused' ? '<em class="k8-ts-pill is-ok">ไม่หัก · อนุมัติแล้ว</em>' : x.ex === 'pending' ? '<em class="k8-ts-pill is-wait">รอแอดมินพิจารณา</em>' : x.ex === 'rejected' ? '<em class="k8-ts-pill is-no">ไม่อนุมัติ · หัก ' + Math.abs(x.points) + '</em>' : '<em class="k8-ts-pill is-no">หัก ' + Math.abs(x.points) + ' คะแนน</em>';
+  const stPill = (x) => x.status === 'excused' ? '<em class="k8-ts-pill is-ok">' + (x.ex === 'holiday' ? 'ไม่หัก · วันหยุด' : 'ไม่หัก · อนุมัติแล้ว') + '</em>' : x.ex === 'pending' ? '<em class="k8-ts-pill is-wait">รอแอดมินพิจารณา</em>' : x.ex === 'rejected' ? '<em class="k8-ts-pill is-no">ไม่อนุมัติ · หัก ' + Math.abs(x.points) + '</em>' : '<em class="k8-ts-pill is-no">หัก ' + Math.abs(x.points) + ' คะแนน</em>';
   const ICO = { pen: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>', chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' };
   const M = { data: null, at: 0, busy: false, open: '' };
   function isStaffView() { try { return !!currentAdmin && !currentStudent; } catch (e) { return false; } }

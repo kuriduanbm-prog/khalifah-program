@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.34'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.35'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8357,6 +8357,27 @@ function tsSlotsOn_(ds, st, cfg) {
   ids.forEach(function (id) { let x = null; try { x = JSON.parse(st['TimetableX_' + id] || 'null'); } catch (e) {} if (x && x.cells) scan(x.cells, 'x:' + id, cleanVal(x.name || 'ตารางพิเศษ')); });
   return out;
 }
+/** v20.35 · วันหยุดการเรียน (ไม่หักคะแนนอาจารย์): (1) วันที่แอดมิน "ลาให้ทุกคน" (ชุด SLB ที่อนุมัติ) ตามชั้นนั้น
+ *  (2) Script Property TS_HOLIDAYS_JSON = [{from,to,name}] ทุกชั้น · ตั้งต้น 27–30 พ.ย. 2569 (หยุดการเรียน) */
+function tsHolidays_() {
+  let H = []; try { H = JSON.parse(getProp_('TS_HOLIDAYS_JSON') || 'null'); } catch (e) { H = null; }
+  if (!Array.isArray(H)) { H = [{ from: '2026-11-27', to: '2026-11-30', name: 'หยุดการเรียน' }]; try { setProp_('TS_HOLIDAYS_JSON', JSON.stringify(H)); } catch (e) {} }
+  const byDate = {}; // ds -> { all: name } | { g: {5:1} }
+  H.forEach(function (h) { if (!h || !/^\d{4}-\d{2}-\d{2}$/.test(h.from)) return; const to = h.to || h.from; for (let d = new Date(h.from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to; d = new Date(d.getTime() + 864e5)) { const k = d.toISOString().slice(0, 10); (byDate[k] = byDate[k] || {}).all = h.name || 'วันหยุด'; } });
+  let L = []; try { L = readStuLeaves_() || []; } catch (e) {}
+  L.forEach(function (x) {
+    if (!x || x.status !== 'approved' || !/^SLB/.test(String(x.batch || '')) || !x.allDay || !/^\d{4}-\d{2}-\d{2}$/.test(x.from)) return;
+    const g = String(x.grade || '').replace(/\D/g, '').slice(-1); if (!g) return; const to = x.to || x.from;
+    for (let d = new Date(x.from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to; d = new Date(d.getTime() + 864e5)) { const k = d.toISOString().slice(0, 10); const o = (byDate[k] = byDate[k] || {}); (o.g = o.g || {})[g] = x.reason || 'นักเรียนหยุด'; }
+  });
+  return function (ds, g) { const o = byDate[ds]; if (!o) return ''; if (o.all) return o.all; const gg = String(g || ''); if (/^x:/.test(gg)) return o.g && Object.keys(o.g).length >= 6 ? 'นักเรียนหยุด' : ''; return (o.g && o.g[gg]) || ''; };
+}
+/** v20.35 · รายการหักที่ตรงวันหยุด → คืนคะแนนอัตโนมัติ (status excused · ex holiday) · คืนค่า true ถ้ามีการเปลี่ยน */
+function tsApplyHolidays_(list) {
+  const hol = tsHolidays_(); let ch = false; const at = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+  list.forEach(function (x) { if (!x || x.kind !== 'miss' || x.status === 'excused') return; const h = hol(x.date, x.g); if (!h) return; x.status = 'excused'; x.ex = 'holiday'; x.note = 'วันหยุด (' + h + ') · คืนคะแนนอัตโนมัติ'; x.by = 'system'; x.exAt = at; ch = true; });
+  return ch;
+}
 /** v20.34 · หาคาบที่ยังไม่ได้เช็คชื่อ (ตัดลาสอน/สลับคาบ/วันหยุดแล้ว) ของวันที่ระบุ · onlyUser = เฉพาะอาจารย์คนเดียว */
 function tsFindMisses_(dates, onlyUser) {
   const out = []; if (!dates.length) return out;
@@ -8371,13 +8392,14 @@ function tsFindMisses_(dates, onlyUser) {
   const onLeave = function (u, ds, p) { return leaves.some(function (x) { return String(x.teacherId || '').toLowerCase() === u && x.date === ds && (x.allDay || !(x.slots || []).length || (x.slots || []).some(function (s) { return +s.p === +p; })); }); };
   const swaps = readSwaps_().filter(function (x) { return x && x.status === 'approved'; });
   const swapped = function (u, ds) { return swaps.some(function (x) { return (String(x.tA || '').toLowerCase() === u || String(x.tB || '').toLowerCase() === u) && ds >= String(x.from || '') && ds <= String(x.to || x.from || ''); }); };
+  const hol = tsHolidays_();
   dates.forEach(function (ds) {
     if (isHolidayAt_(ds, '12:00')) return;
     const S = tsSlotsOn_(ds, st, cfg);
     Object.keys(S).forEach(function (u) {
       if (onlyUser && u !== onlyUser) return;
       if (swapped(u, ds)) return;
-      S[u].forEach(function (sl) { if (!onLeave(u, ds, sl.p) && !checked(ds, sl)) out.push({ u: u, ds: ds, sl: sl }); });
+      S[u].forEach(function (sl) { if (!hol(ds, sl.g) && !onLeave(u, ds, sl.p) && !checked(ds, sl)) out.push({ u: u, ds: ds, sl: sl }); });
     });
   });
   return out;
@@ -8390,6 +8412,7 @@ function tsRun_(nowArg) {
   const limit = tsGraceLimit_(now);
   let from = getProp_('TS_MISS_FROM');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) { from = ymd(new Date(now.getTime() + 864e5)); try { setProp_('TS_MISS_FROM', from); } catch (e) {} return { added: 0, start: from }; } // เริ่มนับวันถัดไปหลังเปิดใช้
+  try { const LH = tsRead_(); if (tsApplyHolidays_(LH)) tsWrite_(LH); } catch (e) {} // v20.35 · คืนคะแนนวันหยุด
   // v20.34 · ย้ายมาใช้กติกา 24 วัน (ครั้งเดียว): ล้างรายการหักที่ยังอยู่ในช่วงเช็คย้อนหลังได้ (ยังไม่แจ้งเหตุ) แล้วรอประเมินใหม่เมื่อครบ 24 วัน
   if (getProp_('TS_GRACE24_MIG') !== '1') {
     const L0 = tsRead_(); const keep = L0.filter(function (x) { return !(x.kind === 'miss' && x.date >= limit && x.status === 'active' && (x.ex || 'none') === 'none'); });
@@ -8422,6 +8445,7 @@ function tsRun_(nowArg) {
 function tsScore_(rows) { return TS_BASE_ + rows.reduce(function (a, x) { return a + (x.status === 'excused' ? 0 : Number(x.points) || 0); }, 0); }
 function getMyTeacherScore_(session, nowArg) {
   const u = String(session.userId || '').toLowerCase(); const from = tsTermStart_();
+  try { const LH = tsRead_(); if (tsApplyHolidays_(LH)) tsWrite_(LH); } catch (e) {} // v20.35
   const rows = tsRead_().filter(function (x) { return x.user === u && x.date >= from; }).sort(function (a, b) { return String(b.date + b.p).localeCompare(String(a.date + a.p)); });
   // v20.34 · คาบที่ยังไม่เช็ค แต่ยังเช็คย้อนหลังได้ (ภายใน 24 วัน) → แสดงพร้อมวันสุดท้าย
   let due = [];
@@ -8447,7 +8471,8 @@ function requestTeacherExcuse_(d, session) {
   return { success: true, message: 'ส่งเหตุจำเป็นแล้ว · รอแอดมินพิจารณา', item: it };
 }
 function getTeacherScores_() {
-  const from = tsTermStart_(); const rows = tsRead_().filter(function (x) { return x.date >= from; });
+  const from = tsTermStart_(); try { const LH = tsRead_(); if (tsApplyHolidays_(LH)) tsWrite_(LH); } catch (e) {} // v20.35
+  const rows = tsRead_().filter(function (x) { return x.date >= from; });
   const st = (getSettings().data) || {}; const people = {};
   try { (getTeachers().data || []).concat(getAdmins().data || []).forEach(function (t) { if (t && t.username) people[String(t.username).toLowerCase()] = { user: String(t.username).toLowerCase(), name: t.fullName || t.username }; }); } catch (e) {}
   const teach = {}; try { const cfg = ttConfig_(st); [0, 1, 2, 3, 4, 5, 6].forEach(function (dw) { const ds = Utilities.formatDate(new Date(Date.now() + ((dw - new Date().getDay() + 7) % 7) * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd'); const S = tsSlotsOn_(ds, st, cfg); Object.keys(S).forEach(function (u) { teach[u] = (teach[u] || 0) + S[u].length; }); }); } catch (e) {}
