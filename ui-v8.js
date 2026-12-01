@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.41';
+  const APP_VERSION = '20.42';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16504,3 +16504,22 @@ window.k8PdWho = function (sid) {
 // v19.60 · สัญญาณว่า ui-v8.js ทำงานจนจบไฟล์ (index.html ใช้ตรวจว่าโหลดครบ)
 window.__k8UiReady = true;
 try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } catch (e) {}
+
+/* v20.42 · ปุ่มแถบล่าง "ภาพรวมของแอพ" → หน้าภาพรวมของแอดมิน (ไม่เปิดหน้าดูแอปแบบนักเรียนแล้ว) */
+(function () {
+  function mark() {
+    const pv = document.getElementById('m-nav-preview'), ad = document.getElementById('m-nav-admin'); if (!pv || !ad) return;
+    const v = document.getElementById('view-admin'); const inAdmin = !!(v && (v.classList.contains('active') || v.offsetParent));
+    const ov = document.getElementById('admin-tab-overview'); const onOv = inAdmin && !!(ov && (ov.classList.contains('active') || getComputedStyle(ov).display !== 'none'));
+    pv.classList.toggle('active', onOv); pv.setAttribute('aria-current', onOv ? 'page' : 'false');
+    if (onOv) { ad.classList.remove('active'); ad.removeAttribute('aria-current'); } else if (inAdmin) ad.classList.add('active');
+  }
+  window.k8NavOverview = function () {
+    try { if (typeof switchView === 'function') switchView('admin'); } catch (e) {}
+    try { if (typeof switchAdminTab === 'function') switchAdminTab('overview'); } catch (e) {}
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    setTimeout(mark, 30);
+  };
+  const sat = window.switchAdminTab; if (typeof sat === 'function') window.switchAdminTab = function () { const r = sat.apply(this, arguments); setTimeout(mark, 30); return r; };
+  const sv = window.switchView; if (typeof sv === 'function') window.switchView = function () { const r = sv.apply(this, arguments); setTimeout(mark, 30); return r; };
+})();
