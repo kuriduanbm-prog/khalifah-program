@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.37';
+  const APP_VERSION = '20.38';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -9098,16 +9098,28 @@ window.k8RegBirthChange = function (v) {
   setInterval(() => { const d = new Date().getDate(); if (d !== lastDay) { lastDay = d; window.k8PtApply(); try { window.updatePrayerV8 && window.updatePrayerV8(); } catch (e) {} } }, 60000);
 
   // โหลดเกณฑ์สายจากแอดมิน
-  function loadRule() {
-    try {
-      const url = (typeof getGasUrl === 'function') ? getGasUrl() : ''; if (!url) return;
-      fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'action=getSettings&_t=' + Date.now()).then((r) => r.json()).then((j) => {
-        let v = null; try { v = j && j.data && j.data.PrayerLateRule ? JSON.parse(j.data.PrayerLateRule) : null; } catch (e) {}
-        RULE = Object.assign({}, DEF_RULE, v || {});
-        try { localStorage.setItem('khalifah_prayer_late_rule', JSON.stringify(RULE)); } catch (e) {}
-        window.k8PtApply(); try { window.updatePrayerV8 && window.updatePrayerV8(); } catch (e) {}
-      }).catch(() => { if (ruleTry++ < 5) setTimeout(loadRule, 20000 * ruleTry); }); // v20.37 · โหลดไม่สำเร็จ → ลองใหม่
-    } catch (e) {}
+  // v20.38 · อ่านเกณฑ์จากระบบ (POST ผ่าน gasApiCall) · อ่านไม่สำเร็จ = ไม่แตะค่าเดิม (เดิมรีเซ็ตเป็นค่าเริ่มต้น 12:51/16:21)
+  let ruleSeq = 0; // v20.38 · นับการบันทึก: ผลอ่านที่เริ่มก่อนการบันทึกล่าสุด = ทิ้ง (กันค่าเก่าทับค่าใหม่)
+  async function fetchRule() {
+    const seq = ruleSeq; let j = null;
+    try { j = await gasApiCall('getSettings', {}, 20000); } catch (e) { j = null; }
+    if (!j || j.success === false || !j.data || typeof j.data !== 'object') {
+      try { const url = (typeof getGasUrl === 'function') ? getGasUrl() : ''; if (url) { const r = await fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'action=getSettings&_t=' + Date.now()); j = await r.json(); } } catch (e) { j = null; }
+    }
+    if (!j || j.success === false || !j.data || typeof j.data !== 'object') return { ok: false, v: null };
+    if (seq !== ruleSeq) return { ok: false, v: null, stale: true };
+    let v = null; try { v = j.data.PrayerLateRule ? JSON.parse(j.data.PrayerLateRule) : null; } catch (e) { v = null; }
+    return { ok: true, v: v && typeof v === 'object' ? v : null, has: Object.prototype.hasOwnProperty.call(j.data, 'PrayerLateRule') };
+  }
+  function applyRule(v) {
+    RULE = Object.assign({}, DEF_RULE, v || {});
+    try { localStorage.setItem('khalifah_prayer_late_rule', JSON.stringify(RULE)); } catch (e) {}
+    window.k8PtApply(); try { window.updatePrayerV8 && window.updatePrayerV8(); } catch (e) {}
+  }
+  async function loadRule() {
+    const r = await fetchRule();
+    if (!r.ok) { if (!r.stale && ruleTry++ < 5) setTimeout(loadRule, 20000 * ruleTry); return; }
+    if (r.v) applyRule(r.v); else if (!r.has) applyRule(null); // ระบบยังไม่เคยตั้งเกณฑ์ = ใช้ค่าเริ่มต้น
   }
   let ruleTry = 0;
   setTimeout(loadRule, 2200);
@@ -9133,8 +9145,10 @@ window.k8RegBirthChange = function (v) {
   };
 
   // แอดมิน: หน้าต่าง "ช่วงเวลาละหมาด" → แสดงเวลาจริงวันนี้ + ตั้งเกณฑ์สาย
+  let pwSync = 0;
   window.k8PwOpen = function () {
     const body = document.getElementById('k8PwBody'); if (!body) return;
+    if (Date.now() - pwSync > 5000) { pwSync = Date.now(); fetchRule().then((r) => { if (!r.ok) return; const nv = Object.assign({}, DEF_RULE, r.v || {}); if (JSON.stringify(nv) !== JSON.stringify(Object.assign({}, DEF_RULE, RULE))) { applyRule(r.v); const m = document.getElementById('k8PwModal'); if (m && (m.classList.contains('open') || m.classList.contains('active') || m.classList.contains('show'))) window.k8PwOpen(); } }); } // v20.38 · แสดงค่าจริงจากระบบ
     const t = window.k8PtApply() || {}; const W = t.windows || [], C = t.cutoffs || {};
     const d = new Date(), M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     const tt = document.getElementById('k8PwTitle'); if (tt) tt.textContent = 'เวลาละหมาด & เกณฑ์มาสาย';
@@ -9154,12 +9168,18 @@ window.k8RegBirthChange = function (v) {
     try { openModal('k8PwModal'); } catch (e) {}
   };
   async function saveRule(v) {
+    ruleSeq++;
     const b = document.getElementById('k8PtSave'); if (b) { b.disabled = true; b.textContent = 'กำลังบันทึก…'; }
     let r = null; try { r = await gasApiCall('saveSetting', { data: { key: 'PrayerLateRule', value: JSON.stringify(v), description: 'เกณฑ์มาสายละหมาด (ซุบฮิ/ซุฮริ/อัศรฺ/มัฆริบ เวลาตายตัว · อีชาอ์ = เข้าเวลา + นาที)' } }, 20000); } catch (e) {}
     if (b) { b.disabled = false; b.textContent = 'บันทึกเกณฑ์'; }
     if (r && r.success !== false) {
-      RULE = Object.assign({}, DEF_RULE, v); try { localStorage.setItem('khalifah_prayer_late_rule', JSON.stringify(RULE)); } catch (e) {}
-      try { showToast('บันทึกเกณฑ์มาสายแล้ว', 'success'); } catch (e) {} window.k8PwOpen();
+      ruleSeq++; applyRule(v);
+      // v20.38 · ตรวจว่าระบบเก็บค่าใหม่จริง (อ่านกลับจากเซิร์ฟเวอร์)
+      const chk = await fetchRule(); const same = chk.ok && chk.v && ['fajr', 'zuhr', 'asr', 'maghrib'].every((k) => String(chk.v[k] || '') === String(v[k] || '')) && String(parseInt(chk.v.offset, 10)) === String(parseInt(v.offset, 10));
+      if (same) { try { showToast('บันทึกเกณฑ์มาสายแล้ว · ซุฮริ สายหลัง ' + v.zuhr + ' · อัศรฺ สายหลัง ' + v.asr, 'success'); } catch (e) {} }
+      else if (!chk.ok) { try { showToast('บันทึกแล้ว แต่ตรวจสอบกับระบบไม่ได้ (เน็ตช้า) · เปิดหน้านี้ใหม่อีกครั้งเพื่อตรวจ', 'warning'); } catch (e) {} }
+      else { try { showToast('ระบบยังไม่ได้เก็บเกณฑ์ใหม่ (อ่านได้ ซุฮริ ' + ((chk.v && chk.v.zuhr) || 'ค่าเริ่มต้น') + ') · ลองกดบันทึกอีกครั้ง หรือ Deploy Code.gs ล่าสุด', 'error'); } catch (e) {} console.warn('[k8] PrayerLateRule save mismatch', r, chk); }
+      window.k8PwOpen();
     } else { try { showToast((r && (r.message || r.error)) || 'บันทึกไม่สำเร็จ', 'error'); } catch (e) {} }
   }
   window.k8PtSave = function () {
