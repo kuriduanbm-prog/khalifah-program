@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.38';
+  const APP_VERSION = '20.39';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -7733,11 +7733,46 @@ window.k8RegBirthChange = function (v) {
         (isFocus && !checked ? '<button type="button" class="k8-th-tl-go" onclick="switchTeacherTab(\'attendance\')">เช็คชื่อคาบนี้</button>' : '') + '</span></li>';
     }).join('') + '</ol>';
   }
+  // v20.39 · แถบเตือน "ยังไม่ได้เช็คชื่อ" (ค้างไว้จนกว่าจะเช็ค) · วันนี้: คาบที่จบแล้วยังไม่เช็ค · วันก่อน: จากระบบ (ภายใน 24 วัน ไม่รวมวันหยุด/ลาสอน)
+  const MS = { at: 0, busy: false, d: null, toast: '' };
+  async function missLoad(force) {
+    if (MS.busy || (!force && Date.now() - MS.at < 10 * 60000)) return; MS.busy = true;
+    try { const r = await gasApiCall('getMyTeacherScore', {}, 25000); if (r && r.success) { MS.d = r; MS.at = Date.now(); } } catch (e) {}
+    MS.busy = false; try { missPaint(); } catch (e) {}
+  }
+  function missPaint() {
+    const ov = document.getElementById('teacher-tab-overview'); if (!ov) return;
+    let box = document.getElementById('k8ThMiss');
+    if (!box) { box = document.createElement('section'); box.id = 'k8ThMiss'; box.className = 'k8-thm'; box.setAttribute('role', 'alert'); box.setAttribute('aria-labelledby', 'k8ThMissT'); ov.insertBefore(box, ov.firstChild); }
+    const items = [];
+    const list = window.k8TtMineToday ? window.k8TtMineToday() : null; const n = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+    const td = (MS.d && MS.d.today) || { holG: {}, leaveAll: false, leaveP: [] };
+    if (list && !td.leaveAll) { const done = doneSubjects(); list.forEach((x) => {
+      const gk = /^x:/.test(String(x.g)) ? 'x' : String(x.g); if (td.holG && td.holG[gk]) return; if ((td.leaveP || []).indexOf(+x.p) !== -1) return;
+      if (n >= toMin(x.end) && !(x.c.s && done.has(String(x.c.s)))) items.push({ today: true, date: ymd(new Date()), p: x.p, time: x.start + '–' + x.end, sn: x.c.sn, gl: window.k8TtLbl ? window.k8TtLbl(x.g) : 'ม.' + x.g });
+    }); }
+    ((MS.d && MS.d.due) || []).forEach((x) => items.push({ today: false, date: x.date, deadline: x.deadline, p: x.p, time: x.time, sn: x.sn, gl: x.gl }));
+    if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
+    const TM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], DN = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+    const dS = (v) => { const d = new Date(v + 'T12:00:00'); return DN[d.getDay()] + ' ' + d.getDate() + ' ' + TM[d.getMonth()]; };
+    const left = (dl) => { const t = new Date(); return Math.max(0, Math.round((new Date(dl + 'T00:00:00') - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5)); };
+    items.sort((a, b) => (a.today === b.today ? 0 : a.today ? -1 : 1) || (a.deadline || '').localeCompare(b.deadline || ''));
+    const soon = items.filter((x) => !x.today && left(x.deadline) <= 3).length;
+    box.hidden = false;
+    box.innerHTML = '<div class="k8-thm-h"><span class="k8-thm-ic" aria-hidden="true">⚠️</span><div><h2 id="k8ThMissT">ยังไม่ได้เช็คชื่อ ' + items.length + ' คาบ</h2><p>กรุณาเช็คชื่อให้ครบ · เช็คย้อนหลังได้ภายใน ' + ((MS.d && MS.d.graceDays) || 24) + ' วัน พ้นจากนั้นถูกหัก 2 คะแนนต่อคาบ' + (soon ? ' · <b>ใกล้หมดเวลา ' + soon + ' คาบ</b>' : '') + '</p></div></div>' +
+      '<ul>' + items.slice(0, 4).map((x) => { const k = x.today ? 0 : left(x.deadline); return '<li class="' + (!x.today && k <= 3 ? 'is-soon' : '') + '"><div><b>' + esc(x.sn || '') + ' · ' + esc(x.gl || '') + '</b><small>' + (x.today ? 'วันนี้' : esc(dS(x.date))) + ' · คาบ ' + x.p + (x.time ? ' · ' + esc(x.time) : '') + (x.today ? ' · จบคาบแล้ว' : ' · เหลือ ' + (k <= 0 ? 'วันสุดท้าย' : k + ' วัน')) + '</small></div><button type="button" onclick="k8ThMissGo(\'' + esc(x.date) + '\',' + (x.today ? 1 : 0) + ')">เช็คชื่อ</button></li>'; }).join('') + '</ul>' +
+      (items.length > 4 ? '<button type="button" class="k8-thm-more" onclick="k8TsOpenMine && k8TsOpenMine()">ดูทั้งหมด ' + items.length + ' คาบ ›</button>' : '');
+    const key = items.length + '|' + items[0].date + items[0].p;
+    if (MS.toast !== key) { MS.toast = key; try { toast('ยังไม่ได้เช็คชื่อ ' + items.length + ' คาบ · ดูที่แถบด้านบน', 'warning'); } catch (e) {} }
+  }
+  window.k8ThMissGo = function (ds, today) { if (today) { try { switchTeacherTab('attendance'); } catch (e) {} return; } if (window.k8TsGoCheck) window.k8TsGoCheck(ds); else { try { switchTeacherTab('attendance'); } catch (e) {} } };
+  window.k8ThMissRefresh = function () { missLoad(true); };
+  const p0 = paint; paint = function () { p0(); try { missPaint(); } catch (e) {} missLoad(!!window.__k8TaVisited); window.__k8TaVisited = false; };
   window.k8ThPaint = paint;
   const r0 = window.renderTeacherHomeV8;
   if (typeof r0 === 'function') window.renderTeacherHomeV8 = function () { const r = r0.apply(this, arguments); try { paint(); } catch (e) {} return r; };
   const stt = window.switchTeacherTab;
-  if (typeof stt === 'function') window.switchTeacherTab = function (t) { const r = stt.apply(this, arguments); if (t === 'overview') { try { paint(); } catch (e) {} } return r; };
+  if (typeof stt === 'function') window.switchTeacherTab = function (t) { if (t === 'attendance') window.__k8TaVisited = true; const r = stt.apply(this, arguments); if (t === 'overview') { try { paint(); } catch (e) {} } return r; };
   const sv = window.switchView;
   if (typeof sv === 'function') window.switchView = function (v) { const r = sv.apply(this, arguments); if (v === 'teacher') { try { paint(); if (window.k8TtLoad) window.k8TtLoad(); } catch (e) {} } return r; };
   document.addEventListener('k8-tt-loaded', () => { try { paint(); } catch (e) {} });

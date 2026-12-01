@@ -8088,3 +8088,19 @@ html[data-theme="dark"] .k8-slb-teach { background: #0c4a6e !important; border-c
 .k8-rg-go:focus-visible, .k8-rg-row input:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
 html[data-theme="dark"] .k8-rg { background: #0c4a6e !important; border-color: #0369a1 !important; } html[data-theme="dark"] .k8-rg h4 { color: #e0f2fe !important; } html[data-theme="dark"] .k8-rg p, html[data-theme="dark"] .k8-rg-row label { color: #cbd5e1 !important; }
 html[data-theme="dark"] .k8-rg-row input[type=date] { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+
+/* v20.39 · แถบเตือนอาจารย์: ยังไม่ได้เช็คชื่อ */
+.k8-thm { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: #fff7ed; border: 1.5px solid #fb923c; box-shadow: 0 4px 14px rgba(194,65,12,.08); font-family: 'IBM Plex Sans Thai', sans-serif; }
+.k8-thm[hidden] { display: none; }
+.k8-thm-h { display: flex; gap: 10px; align-items: flex-start; } .k8-thm-ic { font-size: 22px; line-height: 1; }
+.k8-thm h2 { margin: 0 0 2px; font-size: 16.5px; color: #9a3412; } .k8-thm p { margin: 0; font-size: 13px; color: #7c2d12; line-height: 1.5; } .k8-thm p b { color: #b91c1c; }
+.k8-thm ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.k8-thm li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid #fed7aa; }
+.k8-thm li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .k8-thm li b { font-size: 14px; color: #0f172a; } .k8-thm li small { font-size: 12.5px; color: #475569; }
+.k8-thm li.is-soon { border-color: #f87171; background: #fef2f2; } .k8-thm li.is-soon small { color: #b91c1c; font-weight: 600; }
+.k8-thm li button { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 10px; border: 0; background: #c2410c; color: #fff; font: 700 14px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-thm-more { margin-top: 8px; border: 0; background: none; color: #9a3412; font: 600 13.5px 'IBM Plex Sans Thai', sans-serif; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.k8-thm button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-thm { background: #431407 !important; border-color: #c2410c !important; } html[data-theme="dark"] .k8-thm h2 { color: #fdba74 !important; } html[data-theme="dark"] .k8-thm p, html[data-theme="dark"] .k8-thm-more { color: #fed7aa !important; }
+html[data-theme="dark"] .k8-thm li { background: #1e293b !important; border-color: #7c2d12 !important; } html[data-theme="dark"] .k8-thm li b { color: #f1f5f9 !important; } html[data-theme="dark"] .k8-thm li small { color: #cbd5e1 !important; }
+html[data-theme="dark"] .k8-thm li.is-soon { background: #450a0a !important; border-color: #b91c1c !important; } html[data-theme="dark"] .k8-thm li.is-soon small { color: #fca5a5 !important; }

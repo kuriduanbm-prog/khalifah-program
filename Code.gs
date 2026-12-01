@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.37'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.39'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8497,7 +8497,12 @@ function getMyTeacherScore_(session, nowArg) {
     due = tsFindMisses_(ds, u).map(function (m) { const dl = ymd(new Date(new Date(m.ds + 'T12:00:00Z').getTime() + TS_GRACE_DAYS_ * 864e5)); return { date: m.ds, deadline: dl, p: m.sl.p, s: m.sl.s, sn: m.sl.sn, gl: m.sl.gl, g: m.sl.g, time: m.sl.time }; })
       .sort(function (a, b) { return String(a.date + a.p).localeCompare(String(b.date + b.p)); });
   } catch (e) {}
-  return { success: true, base: TS_BASE_, per: TS_MISS_PTS_, graceDays: TS_GRACE_DAYS_, score: tsScore_(rows), term: currentTerm_(), termStart: from, startFrom: getProp_('TS_MISS_FROM') || '', rows: rows, due: due };
+  // v20.39 · วันนี้: ชั้นที่หยุด + ลาสอนที่อนุมัติ (ให้แอปไม่เตือนคาบที่ไม่ต้องเช็ค)
+  const today = { holG: {}, leaveAll: false, leaveP: [] };
+  try { const td = Utilities.formatDate(nowArg || new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'); const hol = tsHolidays_(); ['1', '2', '3', '4', '5', '6'].forEach(function (g) { const h = hol(td, g); if (h) today.holG[g] = h; }); const hx = hol(td, 'x:all'); if (hx) today.holG.x = hx;
+    readLeaves_().forEach(function (x) { if (x && x.status === 'approved' && String(x.teacherId || '').toLowerCase() === u && x.date === td) { if (x.allDay || !(x.slots || []).length) today.leaveAll = true; (x.slots || []).forEach(function (sl) { today.leaveP.push(+sl.p); }); (x.periods || []).forEach(function (p) { today.leaveP.push(+p); }); } });
+    if (isHolidayAt_(td, '12:00')) today.leaveAll = true; } catch (e) {}
+  return { success: true, base: TS_BASE_, per: TS_MISS_PTS_, graceDays: TS_GRACE_DAYS_, score: tsScore_(rows), term: currentTerm_(), termStart: from, startFrom: getProp_('TS_MISS_FROM') || '', rows: rows, due: due, today: today };
 }
 function requestTeacherExcuse_(d, session) {
   d = d || {}; const id = cleanVal(d.id); const reason = cleanVal(d.reason).substring(0, 300); const u = String(session.userId || '').toLowerCase();
