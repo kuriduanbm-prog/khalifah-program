@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.32'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.34'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8310,7 +8310,7 @@ const PM_START_ = { 'ซุบฮิ': 4 * 60 + 45, 'ซุฮริ': 12 * 60 +
  * อาจารย์แจ้งเหตุจำเป็นได้ → แอดมินอนุมัติ = คืนคะแนน (ไม่ถูกหัก) */
 const TS_SHEET_ = 'คะแนนอาจารย์';
 const TS_HEAD_ = ['รหัสรายการ', 'วันที่', 'ผู้สอน', 'ชื่อผู้สอน', 'รายการ', 'คะแนน', 'วิชา', 'ชั้น/ตาราง', 'คาบ', 'เวลา', 'สถานะ', 'เหตุจำเป็นที่แจ้ง', 'ผลการพิจารณา', 'ผู้พิจารณา', 'บันทึกเมื่อ', 'JSON'];
-const TS_BASE_ = 100, TS_MISS_PTS_ = 2;
+const TS_BASE_ = 100, TS_MISS_PTS_ = 2; // v20.34 · หักเมื่อพ้น 24 วันแล้วยังไม่เช็ค (TS_GRACE_DAYS_)
 function tsSheet_() {
   const ss = getSpreadsheet(); let sh = ss.getSheetByName(TS_SHEET_);
   if (!sh) { sh = ss.insertSheet(TS_SHEET_); sh.getRange(1, 1, 1, TS_HEAD_.length).setValues([TS_HEAD_]); try { sh.setFrozenRows(1); } catch (e) {} }
@@ -8357,16 +8357,10 @@ function tsSlotsOn_(ds, st, cfg) {
   ids.forEach(function (id) { let x = null; try { x = JSON.parse(st['TimetableX_' + id] || 'null'); } catch (e) {} if (x && x.cells) scan(x.cells, 'x:' + id, cleanVal(x.name || 'ตารางพิเศษ')); });
   return out;
 }
-function tsRun_(nowArg) {
-  const now = nowArg || new Date(); const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
-  const today = ymd(now); const yest = ymd(new Date(now.getTime() - 864e5));
-  let from = getProp_('TS_MISS_FROM');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) { from = ymd(new Date(now.getTime() + 864e5)); try { setProp_('TS_MISS_FROM', from); } catch (e) {} return { added: 0, start: from }; } // เริ่มนับวันถัดไปหลังเปิดใช้
-  const done = getProp_('TS_DONE_UPTO') || '';
-  const dates = []; for (let i = 7; i >= 1; i--) { const d = ymd(new Date(now.getTime() - i * 864e5)); if (d >= from && d > done && d < today && dates.indexOf(d) === -1) dates.push(d); }
-  if (!dates.length) return { added: 0 };
+/** v20.34 · หาคาบที่ยังไม่ได้เช็คชื่อ (ตัดลาสอน/สลับคาบ/วันหยุดแล้ว) ของวันที่ระบุ · onlyUser = เฉพาะอาจารย์คนเดียว */
+function tsFindMisses_(dates, onlyUser) {
+  const out = []; if (!dates.length) return out;
   const st = (getSettings().data) || {}; const cfg = ttConfig_(st);
-  // การเช็คชื่อที่มีอยู่
   const have = {}; const ash = getSpreadsheet().getSheetByName(SHEETS.ATTENDANCE);
   if (ash && ash.getLastRow() > 1) ash.getRange(2, 1, ash.getLastRow() - 1, Math.min(12, Math.max(10, ash.getLastColumn()))).getValues().forEach(function (r) {
     const ds = formatSheetDate(r[4]); if (dates.indexOf(ds) === -1) return; const per = cleanVal(r[11] || ''); const code = cleanVal(r[8] || ''), nm = cleanVal(r[9] || '');
@@ -8377,21 +8371,44 @@ function tsRun_(nowArg) {
   const onLeave = function (u, ds, p) { return leaves.some(function (x) { return String(x.teacherId || '').toLowerCase() === u && x.date === ds && (x.allDay || !(x.slots || []).length || (x.slots || []).some(function (s) { return +s.p === +p; })); }); };
   const swaps = readSwaps_().filter(function (x) { return x && x.status === 'approved'; });
   const swapped = function (u, ds) { return swaps.some(function (x) { return (String(x.tA || '').toLowerCase() === u || String(x.tB || '').toLowerCase() === u) && ds >= String(x.from || '') && ds <= String(x.to || x.from || ''); }); };
-  const names = {}; try { (getTeachers().data || []).concat(getAdmins().data || []).forEach(function (t) { if (t && t.username) names[String(t.username).toLowerCase()] = t.fullName || t.username; }); } catch (e) {}
-  const list = tsRead_(); const ids = {}; list.forEach(function (x) { ids[x.id] = 1; });
-  const at = Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'); const added = []; const per = {};
   dates.forEach(function (ds) {
     if (isHolidayAt_(ds, '12:00')) return;
     const S = tsSlotsOn_(ds, st, cfg);
     Object.keys(S).forEach(function (u) {
+      if (onlyUser && u !== onlyUser) return;
       if (swapped(u, ds)) return;
-      S[u].forEach(function (sl) {
-        const id = 'TM-' + u + '-' + ds + '-' + sl.g + '-' + sl.p; if (ids[id]) return;
-        if (onLeave(u, ds, sl.p) || checked(ds, sl)) return;
-        const it = { id: id, kind: 'miss', date: ds, user: u, name: names[u] || sl.tn || u, points: -TS_MISS_PTS_, s: sl.s, sn: sl.sn, g: sl.g, gl: sl.gl, p: sl.p, time: sl.time, status: 'active', ex: 'none', reason: '', by: '', at: at };
-        list.push(it); ids[id] = 1; added.push(it); (per[u] = per[u] || []).push(it);
-      });
+      S[u].forEach(function (sl) { if (!onLeave(u, ds, sl.p) && !checked(ds, sl)) out.push({ u: u, ds: ds, sl: sl }); });
     });
+  });
+  return out;
+}
+/** v20.34 · อาจารย์เช็คชื่อย้อนหลังได้ 24 วัน · พ้น 24 วันแล้วยังไม่เช็ค → หัก 2 คะแนน */
+const TS_GRACE_DAYS_ = 24;
+function tsGraceLimit_(now) { return Utilities.formatDate(new Date((now || new Date()).getTime() - TS_GRACE_DAYS_ * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd'); } // คาบของวันที่ < ค่านี้ = หมดเวลาเช็คแล้ว
+function tsRun_(nowArg) {
+  const now = nowArg || new Date(); const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
+  const limit = tsGraceLimit_(now);
+  let from = getProp_('TS_MISS_FROM');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) { from = ymd(new Date(now.getTime() + 864e5)); try { setProp_('TS_MISS_FROM', from); } catch (e) {} return { added: 0, start: from }; } // เริ่มนับวันถัดไปหลังเปิดใช้
+  // v20.34 · ย้ายมาใช้กติกา 24 วัน (ครั้งเดียว): ล้างรายการหักที่ยังอยู่ในช่วงเช็คย้อนหลังได้ (ยังไม่แจ้งเหตุ) แล้วรอประเมินใหม่เมื่อครบ 24 วัน
+  if (getProp_('TS_GRACE24_MIG') !== '1') {
+    const L0 = tsRead_(); const keep = L0.filter(function (x) { return !(x.kind === 'miss' && x.date >= limit && x.status === 'active' && (x.ex || 'none') === 'none'); });
+    if (keep.length !== L0.length) tsWrite_(keep);
+    const dn = getProp_('TS_DONE_UPTO') || ''; const back = ymd(new Date(new Date(limit + 'T12:00:00Z').getTime() - 864e5));
+    if (dn > back) { try { setProp_('TS_DONE_UPTO', back); } catch (e) {} }
+    try { setProp_('TS_GRACE24_MIG', '1'); } catch (e) {}
+  }
+  const done = getProp_('TS_DONE_UPTO') || '';
+  const dates = []; for (let i = TS_GRACE_DAYS_ + 10; i >= TS_GRACE_DAYS_; i--) { const d = ymd(new Date(now.getTime() - i * 864e5)); if (d >= from && d > done && d < limit && dates.indexOf(d) === -1) dates.push(d); }
+  if (!dates.length) return { added: 0 };
+  const names = {}; try { (getTeachers().data || []).concat(getAdmins().data || []).forEach(function (t) { if (t && t.username) names[String(t.username).toLowerCase()] = t.fullName || t.username; }); } catch (e) {}
+  const list = tsRead_(); const ids = {}; list.forEach(function (x) { ids[x.id] = 1; });
+  const at = Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'); const added = []; const per = {};
+  tsFindMisses_(dates).forEach(function (m) {
+    const u = m.u, ds = m.ds, sl = m.sl;
+    const id = 'TM-' + u + '-' + ds + '-' + sl.g + '-' + sl.p; if (ids[id]) return;
+    const it = { id: id, kind: 'miss', date: ds, user: u, name: names[u] || sl.tn || u, points: -TS_MISS_PTS_, s: sl.s, sn: sl.sn, g: sl.g, gl: sl.gl, p: sl.p, time: sl.time, status: 'active', ex: 'none', reason: '', by: '', at: at };
+    list.push(it); ids[id] = 1; added.push(it); (per[u] = per[u] || []).push(it);
   });
   if (added.length) tsWrite_(list);
   try { setProp_('TS_DONE_UPTO', dates[dates.length - 1]); } catch (e) {}
@@ -8403,10 +8420,19 @@ function tsRun_(nowArg) {
   return { added: added.length, dates: dates };
 }
 function tsScore_(rows) { return TS_BASE_ + rows.reduce(function (a, x) { return a + (x.status === 'excused' ? 0 : Number(x.points) || 0); }, 0); }
-function getMyTeacherScore_(session) {
+function getMyTeacherScore_(session, nowArg) {
   const u = String(session.userId || '').toLowerCase(); const from = tsTermStart_();
   const rows = tsRead_().filter(function (x) { return x.user === u && x.date >= from; }).sort(function (a, b) { return String(b.date + b.p).localeCompare(String(a.date + a.p)); });
-  return { success: true, base: TS_BASE_, per: TS_MISS_PTS_, score: tsScore_(rows), term: currentTerm_(), termStart: from, startFrom: getProp_('TS_MISS_FROM') || '', rows: rows };
+  // v20.34 · คาบที่ยังไม่เช็ค แต่ยังเช็คย้อนหลังได้ (ภายใน 24 วัน) → แสดงพร้อมวันสุดท้าย
+  let due = [];
+  try {
+    const now = nowArg || new Date(); const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
+    const limit = tsGraceLimit_(now); const today = ymd(now); const start = getProp_('TS_MISS_FROM') || ''; const ds = [];
+    for (let i = TS_GRACE_DAYS_; i >= 1; i--) { const d = ymd(new Date(now.getTime() - i * 864e5)); if (d >= limit && d < today && (!start || d >= start) && d >= from && ds.indexOf(d) === -1) ds.push(d); }
+    due = tsFindMisses_(ds, u).map(function (m) { const dl = ymd(new Date(new Date(m.ds + 'T12:00:00Z').getTime() + TS_GRACE_DAYS_ * 864e5)); return { date: m.ds, deadline: dl, p: m.sl.p, s: m.sl.s, sn: m.sl.sn, gl: m.sl.gl, g: m.sl.g, time: m.sl.time }; })
+      .sort(function (a, b) { return String(a.date + a.p).localeCompare(String(b.date + b.p)); });
+  } catch (e) {}
+  return { success: true, base: TS_BASE_, per: TS_MISS_PTS_, graceDays: TS_GRACE_DAYS_, score: tsScore_(rows), term: currentTerm_(), termStart: from, startFrom: getProp_('TS_MISS_FROM') || '', rows: rows, due: due };
 }
 function requestTeacherExcuse_(d, session) {
   d = d || {}; const id = cleanVal(d.id); const reason = cleanVal(d.reason).substring(0, 300); const u = String(session.userId || '').toLowerCase();
@@ -8429,7 +8455,7 @@ function getTeacherScores_() {
   const list = users.map(function (u) { const R = rows.filter(function (x) { return x.user === u; }); const p = people[u] || { user: u, name: (R[0] && R[0].name) || u };
     return { user: u, name: p.name, perWeek: teach[u] || 0, score: tsScore_(R), miss: R.filter(function (x) { return x.status === 'active'; }).length, excused: R.filter(function (x) { return x.status === 'excused'; }).length, pending: R.filter(function (x) { return x.ex === 'pending'; }).length }; })
     .sort(function (a, b) { return a.score - b.score || String(a.name).localeCompare(String(b.name)); });
-  return { success: true, base: TS_BASE_, per: TS_MISS_PTS_, term: currentTerm_(), termStart: from, startFrom: getProp_('TS_MISS_FROM') || '', teachers: list, rows: rows.sort(function (a, b) { return String(b.date + b.p).localeCompare(String(a.date + a.p)); }) };
+  return { success: true, base: TS_BASE_, per: TS_MISS_PTS_, graceDays: TS_GRACE_DAYS_, term: currentTerm_(), termStart: from, startFrom: getProp_('TS_MISS_FROM') || '', teachers: list, rows: rows.sort(function (a, b) { return String(b.date + b.p).localeCompare(String(a.date + a.p)); }) };
 }
 /** แอดมิน: อนุมัติ (ไม่หัก/คืนคะแนน) หรือไม่อนุมัติเหตุจำเป็น · date = ยกเว้นทั้งวัน (เช่น วันหยุด/สอบ) */
 function decideTeacherExcuse_(d, session) {

@@ -8059,3 +8059,15 @@ html[data-theme="dark"] .k8-pr-mset button { background: #0f172a !important; col
 html[data-theme="dark"] .k8-pr-mset button.is-ontime { color: #86efac !important; border-color: #16a34a !important; } html[data-theme="dark"] .k8-pr-mset button.is-late { color: #fcd34d !important; border-color: #b45309 !important; }
 html[data-theme="dark"] .k8-pr-mset button.is-leave { color: #93c5fd !important; border-color: #2563eb !important; } html[data-theme="dark"] .k8-pr-mset button.is-absent { color: #fca5a5 !important; border-color: #b91c1c !important; }
 html[data-theme="dark"] .k8-pr-list li.is-sel { background: #0c4a6e !important; }
+
+/* v20.34 · คาบที่ยังไม่เช็ค (ยังเช็คย้อนหลังได้ 24 วัน) */
+.k8-ts-due { margin: 12px 0 14px; padding: 12px; border-radius: 14px; background: #fffbeb; border: 1px solid #fcd34d; }
+.k8-ts-due h3 { margin: 0 0 8px; font-size: 15px; color: #78350f; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; } .k8-ts-due h3 small { font-size: 12.5px; font-weight: 500; color: #92400e; }
+.k8-ts-due ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.k8-ts-due li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid #fde68a; }
+.k8-ts-due li.is-soon { border-color: #f87171; background: #fef2f2; } .k8-ts-due li.is-soon .k8-ts-what small { color: #b91c1c; font-weight: 600; }
+.k8-ts-due .k8-ts-what { flex: 1; min-width: 0; }
+.k8-ts-go { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 10px; border: 0; background: #0369a1; color: #fff; font: 600 14px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-ts-go:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-ts-due { background: #451a03 !important; border-color: #b45309 !important; } html[data-theme="dark"] .k8-ts-due h3, html[data-theme="dark"] .k8-ts-due h3 small { color: #fde68a !important; }
+html[data-theme="dark"] .k8-ts-due li { background: #1e293b !important; border-color: #78350f !important; } html[data-theme="dark"] .k8-ts-due li.is-soon { background: #450a0a !important; border-color: #b91c1c !important; }

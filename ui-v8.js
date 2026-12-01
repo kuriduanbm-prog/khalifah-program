@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.33';
+  const APP_VERSION = '20.34';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14433,7 +14433,14 @@ window.k8PdWho = function (sid) {
     if (!d) { B.innerHTML = '<p class="k8-sp-empty">' + (M.busy ? 'กำลังโหลด…' : 'โหลดคะแนนไม่สำเร็จ · ถ้าเพิ่งอัปเดตระบบ ให้แอดมิน Deploy Code.gs ล่าสุด') + '</p>'; return; }
     document.getElementById('k8TsMineSub').textContent = 'ภาคเรียน ' + d.term + ' · เริ่มนับ ' + dS(d.termStart);
     const lv = lvOf(d.score);
-    let h = '<div class="k8-ts-hero"><span class="k8-ts-big" style="--c:' + lv[1] + '"><b>' + d.score + '</b><small>/ 100</small></span><div><b class="k8-ts-lv" style="color:' + lv[1] + ';background:' + lv[2] + '">' + lv[0] + '</b><p>ระบบหัก <b>' + d.per + ' คะแนน</b> ต่อคาบที่สอนตามตารางแต่ไม่ได้เช็คชื่อ (ตรวจหลังจบวัน · เช็คย้อนหลังได้ถึงเที่ยงคืนของวันนั้น) · ลาสอนที่อนุมัติแล้วไม่ถูกหัก · ถ้ามีเหตุจำเป็น กด "แจ้งเหตุจำเป็น" เมื่อแอดมินอนุมัติจะได้คะแนนคืน</p></div></div>';
+    let h = '<div class="k8-ts-hero"><span class="k8-ts-big" style="--c:' + lv[1] + '"><b>' + d.score + '</b><small>/ 100</small></span><div><b class="k8-ts-lv" style="color:' + lv[1] + ';background:' + lv[2] + '">' + lv[0] + '</b><p>ระบบหัก <b>' + d.per + ' คะแนน</b> ต่อคาบที่สอนตามตารางแต่ไม่ได้เช็คชื่อ (เช็คย้อนหลังได้ <b>' + (d.graceDays || 24) + ' วัน</b> · พ้นจากนั้นยังไม่เช็คจึงหัก) · ลาสอนที่อนุมัติแล้วไม่ถูกหัก · ถ้ามีเหตุจำเป็น กด "แจ้งเหตุจำเป็น" เมื่อแอดมินอนุมัติจะได้คะแนนคืน</p></div></div>';
+    // v20.34 · คาบที่ยังไม่เช็ค แต่ยังเช็คย้อนหลังได้ · แสดงวันสุดท้ายก่อนถูกหัก
+    const due = Array.isArray(d.due) ? d.due : [];
+    if (due.length) {
+      const todayS = new Date(); const left = (dl) => Math.max(0, Math.round((new Date(dl + 'T00:00:00') - new Date(todayS.getFullYear(), todayS.getMonth(), todayS.getDate())) / 864e5));
+      h += '<section class="k8-ts-due" aria-labelledby="k8TsDueT"><h3 id="k8TsDueT"><span aria-hidden="true">⏳</span> ยังไม่เช็คชื่อ ' + due.length + ' คาบ <small>เช็คย้อนหลังได้ ยังไม่ถูกหัก</small></h3><ul>' + due.map((x) => { const n = left(x.deadline);
+        return '<li class="' + (n <= 3 ? 'is-soon' : '') + '"><div class="k8-ts-when"><b>' + esc(dS(x.date)) + '</b><small>คาบ ' + x.p + ' · ' + esc(x.time || '') + '</small></div><div class="k8-ts-what"><b>' + esc(x.sn) + ' · ' + esc(x.gl) + '</b><small>เช็คได้ถึง ' + esc(dS(x.deadline)) + ' · ' + (n <= 0 ? 'วันสุดท้าย' : 'อีก ' + n + ' วัน') + '</small></div><button type="button" class="k8-ts-go" onclick="k8TsGoCheck(\'' + esc(x.date) + '\')">เช็คชื่อ</button></li>'; }).join('') + '</ul></section>';
+    }
     if (!d.rows.length) h += '<div class="k8-sld-empty"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b>ยังไม่ถูกหักคะแนนในภาคเรียนนี้</b><small>เช็คชื่อครบทุกคาบ ขอบคุณครับ/ค่ะ</small></div>';
     else h += '<ul class="k8-ts-list">' + d.rows.map((x) => { const canEx = x.status === 'active' && x.ex !== 'pending'; const op = M.open === x.id;
       return '<li><div class="k8-ts-row"><div class="k8-ts-when"><b>' + esc(dS(x.date)) + '</b><small>คาบ ' + x.p + ' · ' + esc(x.time || '') + '</small></div><div class="k8-ts-what"><b>' + esc(x.sn) + ' · ' + esc(x.gl) + '</b>' + (x.reason ? '<small>เหตุผล: ' + esc(x.reason) + '</small>' : '') + (x.note ? '<small>แอดมิน: ' + esc(x.note) + '</small>' : '') + '</div>' + stPill(x) + '</div>' +
@@ -14443,6 +14450,7 @@ window.k8PdWho = function (sid) {
   }
   window.k8TsOpenMine = async function () { shellMine(); M.open = ''; paintMine(); openModal('k8TsMine'); await loadMine(true); paintMine(); placeCard(); };
   window.k8TsEx = function (id) { M.open = id; paintMine(); };
+  window.k8TsGoCheck = function (ds) { try { closeModal('k8TsMine'); } catch (e) {} try { switchTeacherTab('attendance'); } catch (e) {} setTimeout(() => { try { window.k8TaGoDate(ds); } catch (e) {} try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }, 120); };
   window.k8TsExSend = async function (id) {
     const t = document.getElementById('k8TsExT'); const reason = String((t && t.value) || '').trim();
     if (reason.length < 5) { toast('เขียนเหตุจำเป็นให้ชัดเจน (อย่างน้อย 5 ตัวอักษร)', 'warning'); if (t) t.focus(); return; }
@@ -14476,7 +14484,7 @@ window.k8PdWho = function (sid) {
       h += '<div class="k8-ts-tools"><select aria-label="เลือกอาจารย์" onchange="k8TsWho(this.value)"><option value="">อาจารย์ทุกคน</option>' + T.map((x) => '<option value="' + esc(x.user) + '"' + (A.who === x.user ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select><span class="k8-ts-bulk"><input type="date" id="k8TsDay" aria-label="วันที่จะยกเว้นทั้งวัน"><button type="button" class="k8-btn-line" onclick="k8TsDay()">ยกเว้นทั้งวัน (วันหยุด/สอบ)</button></span></div>';
       h += L.length ? '<ul class="k8-ts-list">' + L.map((x) => row(x, x.status === 'active' ? '<button type="button" class="is-ok" onclick="k8TsDecide(\'' + esc(x.id) + '\',true)">ยกเว้น (คืนคะแนน)</button>' : x.status === 'excused' ? '<button type="button" class="is-no" onclick="k8TsDecide(\'' + esc(x.id) + '\',false)">หักคะแนนกลับ</button>' : '')).join('') + '</ul>' : '<p class="k8-sp-empty">ไม่มีรายการ</p>';
     }
-    h += '<p class="k8-sld-note">ตรวจทุกวันหลังจบวัน (ประมาณ 00:00 น. เป็นต้นไป) จากตารางสอน: คาบที่ไม่มีการเช็คชื่อของวิชานั้นในคาบนั้นเลย = หัก ' + d.per + ' คะแนน · ไม่นับ: ลาสอนที่อนุมัติแล้ว · วันที่มีการสลับคาบ · คาบหะละเกาะฮฺ · วันเสาร์/วันที่ไม่ใช่วันเรียน · ประวัติเก็บในชีต "คะแนนอาจารย์"</p>';
+    h += '<p class="k8-sld-note">อาจารย์เช็คชื่อย้อนหลังได้ ' + (d.graceDays || 24) + ' วัน · พ้นจากนั้นระบบตรวจจากตารางสอน: คาบที่ไม่มีการเช็คชื่อของวิชานั้นในคาบนั้นเลย = หัก ' + d.per + ' คะแนน · ไม่นับ: ลาสอนที่อนุมัติแล้ว · วันที่มีการสลับคาบ · คาบหะละเกาะฮฺ · วันเสาร์/วันที่ไม่ใช่วันเรียน · ประวัติเก็บในชีต "คะแนนอาจารย์"</p>';
     B.innerHTML = h;
   }
   async function loadAdm() { A.busy = true; paintAdm(); let r = null; try { r = await gasApiCall('getTeacherScores', {}, 30000); } catch (e) {} A.busy = false; if (r && r.success) A.data = r; else toast((r && r.message) || 'โหลดไม่สำเร็จ', 'error'); paintAdm(); }
