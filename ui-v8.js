@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.32';
+  const APP_VERSION = '20.33';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -7948,7 +7948,7 @@ window.k8RegBirthChange = function (v) {
   const DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
   const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const ST = [['ontime', 'ตรงเวลา'], ['late', 'มาช้า'], ['leave', 'ลา'], ['absent', 'ไม่มา']];
-  const R = { date: ymd(new Date()), grade: 'ALL', q: '', saved: {}, edits: {}, loading: false, saving: false, err: '', girls: false };
+  const R = { date: ymd(new Date()), grade: 'ALL', q: '', saved: {}, edits: {}, loading: false, saving: false, err: '', girls: false, sel: new Set() }; // v20.33 sel = เลือกหลายคน
 
   const isSubuh = (t) => { try { return normalizePrayerSlotKey(t || '') === ROLL_SLOT; } catch (e) { return /ซุบฮิ|ศุบฮิ/.test(String(t || '')); } };
   // v17.16 · นักเรียนหญิง (ดูจากเพศ/คำนำหน้าชื่อ) เช็คชื่อซุบฮิเองตามปกติ · นักเรียนชายแอดมินเช็คให้
@@ -8007,9 +8007,14 @@ window.k8RegBirthChange = function (v) {
       '<span class="is-ontime"><b>' + cnt.ontime + '</b>ตรงเวลา</span><span class="is-late"><b>' + cnt.late + '</b>มาช้า</span><span class="is-leave"><b>' + cnt.leave + '</b>ลา</span><span class="is-absent"><b>' + cnt.absent + '</b>ไม่มา</span><span class="is-none"><b>' + cnt.none + '</b>ยังไม่เช็ค</span></section>';
     if (R.loading) h += '<p class="k8-pr-syncing" role="status">' + (R.cached ? 'กำลังอัปเดตสถานะล่าสุด…' : 'กำลังโหลดสถานะการเช็ค… (เลือกสถานะได้เลย)') + '</p>';
     if (cnt.none && !(R.loading && !R.cached)) h += '<button type="button" class="k8-pr-all" onclick="k8PrAll()">✓ คนที่ยังไม่เช็ค ' + cnt.none + ' คน · มาตรงเวลาทั้งหมด</button>';
+    // v20.33 · เลือกหลายคนพร้อมกัน แล้วตั้งสถานะทีเดียว
+    const shownK = shown.map((s) => nid(s.studentId)); [...R.sel].forEach((k) => { if (shownK.indexOf(k) === -1) R.sel.delete(k); });
+    const selN = R.sel.size, allOn = shown.length > 0 && selN === shown.length;
+    if (shown.length) h += '<div class="k8-pr-multi"><label class="k8-pr-ck"><input type="checkbox" id="k8PrAllCk"' + (allOn ? ' checked' : '') + ' onchange="k8PrSelAll(this.checked)" aria-label="เลือกทุกคนที่แสดง"><span>' + (selN ? 'เลือกแล้ว <b>' + selN + '</b> / ' + shown.length + ' คน' : 'เลือกทั้งหมด (' + shown.length + ' คน)') + '</span></label>' +
+      (selN ? '<span class="k8-pr-mset" role="group" aria-label="ตั้งสถานะให้คนที่เลือก"><span class="k8-pr-mlbl">ตั้งเป็น</span>' + ST.map(([sv, sl]) => '<button type="button" class="is-' + sv + '" onclick="k8PrSetSel(\'' + sv + '\')">' + sl + '</button>').join('') + '<button type="button" class="is-clr" onclick="k8PrSetSel(\'\')" title="ล้างสถานะของคนที่เลือก">ล้าง</button><button type="button" class="is-x" onclick="k8PrSelAll(false)" aria-label="ยกเลิกการเลือก">✕</button></span>' : '<span class="k8-pr-mhint">ติ๊กหน้าชื่อเพื่อเลือกหลายคน แล้วตั้งสถานะพร้อมกัน</span>') + '</div>';
     h += (shown.length ? '<ul class="k8-pr-list">' + shown.map((s) => {
       const k = nid(s.studentId); const v = cur(k); const ch = R.edits[k] !== undefined && R.edits[k] !== (R.saved[k] || '');
-      return '<li class="' + (v ? 'is-' + v : '') + (ch ? ' is-changed' : '') + '"><span class="k8-pr-who"><b>' + esc(s.fullName || k) + '</b><small>ม.' + esc(gnum(s.grade) || '-') + ' · ' + esc(s.studentId) + '</small></span><span class="k8-pr-seg" role="group" aria-label="สถานะของ ' + esc(s.fullName || k) + '">' +
+      return '<li class="' + (v ? 'is-' + v : '') + (ch ? ' is-changed' : '') + (R.sel.has(k) ? ' is-sel' : '') + '"><label class="k8-pr-ck k8-pr-rowck"><input type="checkbox"' + (R.sel.has(k) ? ' checked' : '') + ' onchange="k8PrSel(\'' + k + '\',this.checked)" aria-label="เลือก ' + esc(s.fullName || k) + '"></label><span class="k8-pr-who"><b>' + esc(s.fullName || k) + '</b><small>ม.' + esc(gnum(s.grade) || '-') + ' · ' + esc(s.studentId) + '</small></span><span class="k8-pr-seg" role="group" aria-label="สถานะของ ' + esc(s.fullName || k) + '">' +
         ST.map(([sv, sl]) => '<button type="button" class="is-' + sv + '" aria-pressed="' + (v === sv) + '" onclick="k8PrMark(\'' + k + '\',\'' + sv + '\')">' + sl + '</button>').join('') + '</span></li>';
     }).join('') + '</ul>' : '<p class="k8-li-empty">ไม่พบนักเรียน</p>');
     const n = dirtyN();
@@ -8018,11 +8023,14 @@ window.k8RegBirthChange = function (v) {
   }
   const confirmLeave = () => !dirtyN() || confirm('ยังมีการเช็คชื่อที่ไม่ได้บันทึก ' + dirtyN() + ' คน · ออกโดยไม่บันทึกใช่ไหม?');
   window.k8PrMark = function (k, v) { const c = cur(k); R.edits[k] = c === v ? '' : v; render(); };
+  window.k8PrSel = function (k, on) { if (on) R.sel.add(k); else R.sel.delete(k); render(); };
+  window.k8PrSelAll = function (on) { R.sel = new Set(); if (on) students().filter((s) => (R.grade === 'ALL' || gnum(s.grade) === R.grade) && (!R.q || (String(s.fullName || '') + ' ' + s.studentId).toLowerCase().indexOf(R.q.toLowerCase()) !== -1)).forEach((s) => R.sel.add(nid(s.studentId))); render(); };
+  window.k8PrSetSel = function (v) { const n = R.sel.size; if (!n) return; R.sel.forEach((k) => { R.edits[k] = v; }); R.sel = new Set(); render(); toast((v ? 'ตั้งเป็น "' + (ST.find((x) => x[0] === v) || ['', v])[1] + '" ' : 'ล้างสถานะ ') + n + ' คนแล้ว · กด "บันทึก" ด้านล่างเพื่อส่งเข้าระบบ', 'success'); };
   window.k8PrAll = function () { students().filter((s) => (R.grade === 'ALL' || gnum(s.grade) === R.grade) && (!R.q || (String(s.fullName || '') + ' ' + s.studentId).toLowerCase().indexOf(R.q.toLowerCase()) !== -1)).forEach((s) => { const k = nid(s.studentId); if (!cur(k)) R.edits[k] = 'ontime'; }); render(); };
   window.k8PrGrade = function (g) { R.grade = g; render(); };
   window.k8PrGirls = function (on) { R.girls = !!on; render(); };
   window.k8PrQ = function (v) { R.q = v; render(); const q = document.querySelector('.k8-pr-q'); if (q) { q.focus(); q.setSelectionRange(v.length, v.length); } };
-  window.k8PrDate = function (v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !confirmLeave()) { render(); return; } R.date = v; R.edits = {}; load(); };
+  window.k8PrDate = function (v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !confirmLeave()) { render(); return; } R.date = v; R.edits = {}; R.sel = new Set(); load(); };
   window.k8PrShift = function (n) { const d = new Date(R.date + 'T00:00:00'); d.setDate(d.getDate() + n); if (ymd(d) > ymd(new Date())) return; window.k8PrDate(ymd(d)); };
   window.k8PrReload = load;
   window.k8PrSave = async function () {
