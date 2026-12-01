@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.36';
+  const APP_VERSION = '20.37';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -9106,10 +9106,13 @@ window.k8RegBirthChange = function (v) {
         RULE = Object.assign({}, DEF_RULE, v || {});
         try { localStorage.setItem('khalifah_prayer_late_rule', JSON.stringify(RULE)); } catch (e) {}
         window.k8PtApply(); try { window.updatePrayerV8 && window.updatePrayerV8(); } catch (e) {}
-      }).catch(() => {});
+      }).catch(() => { if (ruleTry++ < 5) setTimeout(loadRule, 20000 * ruleTry); }); // v20.37 · โหลดไม่สำเร็จ → ลองใหม่
     } catch (e) {}
   }
+  let ruleTry = 0;
   setTimeout(loadRule, 2200);
+  setInterval(() => { if (!document.hidden) { ruleTry = 0; loadRule(); } }, 30 * 60000); // v20.37 · อัปเดตเกณฑ์มาสายทุก 30 นาที
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (window.__k8RuleAt || 0) > 10 * 60000) { window.__k8RuleAt = Date.now(); ruleTry = 0; loadRule(); } });
 
   // หน้าเช็คชื่อ: บอก "สายหลัง HH:MM"
   const up = window.updatePrayerV8;
@@ -9143,7 +9146,11 @@ window.k8RegBirthChange = function (v) {
       '<label><span>อัศรฺ สายหลัง</span><input type="time" id="k8PtA" value="' + (RULE.asr || '') + '"></label>' +
       '<label><span>มัฆริบ สายหลัง</span><input type="time" id="k8PtM" value="' + (RULE.maghrib || '') + '"></label>' +
       '<label><span>อีชาอ์: สายเมื่อเลยเวลาเข้า (นาที)</span><input type="number" id="k8PtO" min="0" max="120" inputmode="numeric" value="' + (parseInt(RULE.offset, 10) || 0) + '"></label></div>' +
-      '<div class="k8-dr-btns"><button type="button" class="is-alt" onclick="k8PtReset()">ค่าเริ่มต้น (05:35 · 12:51 · 16:21 · 19:14)</button><button type="button" id="k8PtSave" onclick="k8PtSave()">บันทึกเกณฑ์</button></div>';
+      '<div class="k8-dr-btns"><button type="button" class="is-alt" onclick="k8PtReset()">ค่าเริ่มต้น (05:35 · 12:51 · 16:21 · 19:14)</button><button type="button" id="k8PtSave" onclick="k8PtSave()">บันทึกเกณฑ์</button></div>' +
+      // v20.37 · ปรับสถานะที่บันทึกไปแล้วให้ตรงกับเกณฑ์นี้
+      '<section class="k8-rg" aria-labelledby="k8RgT"><h4 id="k8RgT">ปรับสถานะที่บันทึกไปแล้วตามเกณฑ์นี้</h4><p>รายการ "มาสาย" ที่จริงเช็คก่อนเวลาสายข้างบน → เปลี่ยนเป็น "ตรงเวลา" · ไม่แตะรายการที่แอดมินบันทึกหรือแก้เอง</p>' +
+      '<div class="k8-rg-row"><label><span>ตั้งแต่</span><input type="date" id="k8RgF" value="' + new Date().toLocaleDateString('sv-SE') + '"></label><label><span>ถึง</span><input type="date" id="k8RgT2" value="' + new Date().toLocaleDateString('sv-SE') + '"></label>' +
+      '<label class="k8-rg-ck"><input type="checkbox" id="k8RgBoth"> ปรับ "ตรงเวลา" ที่เกินเวลาสายเป็น "มาสาย" ด้วย</label></div><button type="button" id="k8RgGo" class="k8-rg-go" onclick="k8RegradeLate()">ปรับสถานะตามเกณฑ์</button></section>';
     try { openModal('k8PwModal'); } catch (e) {}
   };
   async function saveRule(v) {
@@ -9161,6 +9168,18 @@ window.k8RegBirthChange = function (v) {
     saveRule({ fajr: fj, zuhr: z, asr: a, maghrib: m, offset: o });
   };
   window.k8PtReset = function () { saveRule(Object.assign({}, DEF_RULE)); };
+  window.k8RegradeLate = async function () {
+    const f = (document.getElementById('k8RgF') || {}).value, t = (document.getElementById('k8RgT2') || {}).value || f, both = !!(document.getElementById('k8RgBoth') || {}).checked;
+    if (!f || t < f) { try { showToast('เลือกช่วงวันที่ให้ถูกต้อง', 'warning'); } catch (e) {} return; }
+    if (!confirm('ปรับสถานะละหมาดตั้งแต่ ' + f + ' ถึง ' + t + ' ตามเกณฑ์มาสายที่บันทึกไว้ในระบบ\n(ซุฮริ สายหลัง ' + (RULE.zuhr || '-') + ' · อัศรฺ สายหลัง ' + (RULE.asr || '-') + ')' + (both ? '\nรวมถึงปรับ "ตรงเวลา" ที่เกินเวลาเป็น "มาสาย"' : '') + '\n\nยืนยัน?')) return;
+    const b = document.getElementById('k8RgGo'); if (b) { b.disabled = true; b.textContent = 'กำลังปรับ…'; }
+    let r = null; try { r = await gasApiCall('regradePrayerLate', { data: { from: f, to: t, direction: both ? 'both' : 'ontime' } }, 90000); } catch (e) {}
+    if (b) { b.disabled = false; b.textContent = 'ปรับสถานะตามเกณฑ์'; }
+    if (!r || !r.success) { try { showToast((r && /Unknown action/i.test(String(r.error || r.message || ''))) ? 'กรุณา Deploy Code.gs v20.37 (New version) ก่อน' : ((r && (r.message || r.error)) || 'ปรับไม่สำเร็จ'), 'error'); } catch (e) {} return; }
+    try { showToast(r.message + ' · กำลังโหลดข้อมูลใหม่', 'success'); } catch (e) {}
+    try { if (typeof syncAllDataFromCloud === 'function') await syncAllDataFromCloud(); else if (typeof fetchPrayersFromCloud === 'function') await fetchPrayersFromCloud(); } catch (e) {}
+    try { window.renderAdminPrayerDailyDashboard && window.renderAdminPrayerDailyDashboard(); } catch (e) {}
+  };
 })();
 
 /* ---------- v17.8 · แถบเลือกวัน/ชั้น/ค้นหา หน้าละหมาด (แอดมิน) ---------- */

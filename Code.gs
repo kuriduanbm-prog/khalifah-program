@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.36'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.37'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1285,7 +1285,7 @@ const ACTION_ACCESS = {
   getMyDream: 'student', saveMyDream: 'student', getDreams: 'staff',
   getHalaqahSessions: 'student', halaqahCheckIn: 'student', getMyHalaqah: 'student',
   saveHalaqahSession: 'staff', deleteHalaqahSession: 'staff', getHalaqahQr: 'staff', getHalaqahRoster: 'staff', markHalaqah: 'staff', deleteHalaqahDay: 'staff', skipHalaqahDay: 'staff',
-  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
+  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', regradePrayerLate: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
   sendNotification: 'admin', listSentNotifications: 'admin', deleteNotification: 'admin', getPolicyAckSummary: 'staff',
   // แอดมินหลักเท่านั้น
   updateLogo: 'owner', batchSync: 'owner',
@@ -1745,6 +1745,7 @@ function dispatchAction_(action, req, data, session, ctx) {
       return deletePrayerRecord(data);
     case 'updatePrayerRecord':
       return updatePrayerRecord_(data, session);
+    case 'regradePrayerLate': return regradePrayerLate_(data);
     case 'markPrayersLate':
       return markPrayersLate_(data);
     case 'getTeacherLeaves':
@@ -3170,6 +3171,14 @@ function recordPrayer(data) {
     timeFlags += ' · ระบบใช้เวลาถ่ายจริง ' + tDate + ' ' + tTime.slice(0, 5) + (verdict ? ' → ' + (verdict === 'ขาด' ? 'ไม่นับ (นอกช่วงละหมาดนี้)' : 'นับเป็นมาสาย') : ' (ยังอยู่ในช่วงละหมาด นับตามปกติ)');
     if (!ishaNext) dateStr = tDate; timeStr = tTime; timestamp = T.toISOString();
   }
+  // v20.37 · ตัดสิน "ตรงเวลา/มาสาย" ที่เซิร์ฟเวอร์ตามเกณฑ์มาสายที่แอดมินตั้ง (เครื่องนักเรียนบางเครื่องยังใช้ค่าเริ่มต้นเก่า)
+  try {
+    if (/^ตรงเวลา/.test(statusThai) || /^(มาสาย|สาย)$/.test(String(statusThai).trim())) {
+      const eff = spEffLate_(['', cleanSid, '', '', prayerNameThai, '', '', timeStr, lat, lng, '', '', '', '', statusThai, ''], dateStr, spRule_(), false);
+      if (eff === true && /^ตรงเวลา/.test(statusThai)) { statusThai = 'มาสาย'; timeFlags = (timeFlags ? timeFlags + ' · ' : '') + 'ระบบตัดสินมาสายตามเกณฑ์'; }
+      else if (eff === false && !/^ตรงเวลา/.test(statusThai)) { statusThai = 'ตรงเวลา (ญะมาอะฮ์/มัสยิด)'; }
+    }
+  } catch (e) {}
   // v19.17 · วันศุกร์ ละหมาดซุฮริ (นักเรียนชาย): ต้องเช็คไม่เกิน 12:35 น. เพื่อฟังคุฏบะห์ · เกินเวลา = มาสาย + หัก 2 คะแนน
   let jum = null;
   try { jum = jumuahLateOf_(cleanSid, dateStr, timeStr, prayerNameThai, statusThai); } catch (e) { jum = null; }
@@ -8681,6 +8690,34 @@ function spEffLate_(r, ds, rule, boyFri) {
   if (slot === 'ซุฮริ' && boyFri) cut = 12 * 60 + 35;
   if (slot === 'อีชาอ์' && t < 12 * 60) return true;
   return t > cut;
+}
+/** v20.37 · แอดมินปรับสถานะ ตรงเวลา/มาสาย ย้อนหลัง ตามเกณฑ์มาสายปัจจุบัน (ไม่แตะรายการที่แอดมินบันทึก/แก้เอง) */
+function regradePrayerLate_(d) {
+  d = d || {}; const today = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(String(d.from || '')) ? String(d.from) : today, to = /^\d{4}-\d{2}-\d{2}$/.test(String(d.to || '')) ? String(d.to) : from;
+  if (to < from) return { success: false, message: 'ช่วงวันที่ไม่ถูกต้อง' };
+  if (slDays_(from, to) > 31) return { success: false, message: 'ปรับได้ครั้งละไม่เกิน 31 วัน' };
+  const onlyOnTime = d.direction === 'ontime';
+  const sheet = getSpreadsheet().getSheetByName(SHEETS.PRAYERS); if (!sheet) return { success: false, message: 'ไม่พบแผ่นงานละหมาด' };
+  const rule = spRule_(); const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
+  const stBy = {}; (getAllStudents().data || []).forEach(function (x) { stBy[nid(x.studentId)] = x; });
+  const lock = LockService.getScriptLock(); try { lock.waitLock(20000); } catch (e) { return { success: false, message: 'ระบบกำลังบันทึก ลองใหม่อีกครั้ง' }; }
+  try {
+    const n = sheet.getLastRow(); if (n < 2) return { success: true, toOnTime: 0, toLate: 0, message: 'ไม่มีรายการ' };
+    const rows = sheet.getRange(2, 1, n - 1, 16).getValues(); let toOn = 0, toLate = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]; const ds = formatSheetDate(r[6]); if (!ds || ds < from || ds > to) continue;
+      const st = String(r[14] || '').trim(); const isOn = /^ตรงเวลา/.test(st), isLate = /^(มาสาย|สาย)$/.test(st); if (!isOn && !isLate) continue;
+      if (/มาฟังคุฏบะห์สาย/.test(String(r[15] || ''))) continue; // สายวันศุกร์ (คุฏบะห์) คงไว้
+      const boyFri = new Date(ds + 'T12:00:00+07:00').getUTCDay() === 5 && jumuahGender_(stBy[nid(r[1])]) === 'ชาย';
+      const eff = spEffLate_(r, ds, rule, boyFri); if (eff === null) continue;
+      const note = String(r[15] || '').replace(/\s*\((ปรับเป็นมาสายตามเกณฑ์เวลา|ปรับเป็นตรงเวลาตามเกณฑ์ใหม่|ปรับตามเกณฑ์มาสาย[^)]*)\)/g, '');
+      if (isLate && eff === false) { sheet.getRange(i + 2, 15, 1, 2).setValues([['ตรงเวลา (ญะมาอะฮ์/มัสยิด)', note + ' (ปรับตามเกณฑ์มาสาย ' + today + ')']]); toOn++; }
+      else if (isOn && eff === true && !onlyOnTime) { sheet.getRange(i + 2, 15, 1, 2).setValues([['มาสาย', note + ' (ปรับตามเกณฑ์มาสาย ' + today + ')']]); toLate++; }
+    }
+    if (toOn || toLate) { try { bumpDataVersion_(); } catch (e) {} }
+    return { success: true, from: from, to: to, toOnTime: toOn, toLate: toLate, rule: rule, message: 'ปรับเป็นตรงเวลา ' + toOn + ' รายการ' + (toLate ? ' · ปรับเป็นมาสาย ' + toLate + ' รายการ' : '') };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 /** ดาวละหมาดตรงเวลาครบสัปดาห์ (อา.–ศ. · เสาร์หยุด) · v19.79 ใช้กติกาเดียวกับหน้านักเรียนทุกข้อ:
  *  ทุกเวลาต้อง "ตรงเวลา" ตามเกณฑ์มาสายจริง (คำนวณจากเวลาที่เช็ค ไม่ใช่แค่คำในช่องสถานะ) · ซุฮริวันศุกร์ชายไม่เกิน 12:35
