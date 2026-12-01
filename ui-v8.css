@@ -8090,7 +8090,7 @@ html[data-theme="dark"] .k8-rg { background: #0c4a6e !important; border-color: #
 html[data-theme="dark"] .k8-rg-row input[type=date] { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
 
 /* v20.39 · แถบเตือนอาจารย์: ยังไม่ได้เช็คชื่อ */
-.k8-thm { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: #fff7ed; border: 1.5px solid #fb923c; box-shadow: 0 4px 14px rgba(194,65,12,.08); font-family: 'IBM Plex Sans Thai', sans-serif; }
+.k8-thm { margin: 12px 0 14px; padding: 14px 16px; border-radius: 16px; background: #fff7ed; border: 1.5px solid #fb923c; box-shadow: 0 4px 14px rgba(194,65,12,.08); font-family: 'IBM Plex Sans Thai', sans-serif; }
 .k8-thm[hidden] { display: none; }
 .k8-thm-h { display: flex; gap: 10px; align-items: flex-start; } .k8-thm-ic { font-size: 22px; line-height: 1; }
 .k8-thm h2 { margin: 0 0 2px; font-size: 16.5px; color: #9a3412; } .k8-thm p { margin: 0; font-size: 13px; color: #7c2d12; line-height: 1.5; } .k8-thm p b { color: #b91c1c; }

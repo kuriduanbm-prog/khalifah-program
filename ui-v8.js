@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.39';
+  const APP_VERSION = '20.40';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -7740,10 +7740,19 @@ window.k8RegBirthChange = function (v) {
     try { const r = await gasApiCall('getMyTeacherScore', {}, 25000); if (r && r.success) { MS.d = r; MS.at = Date.now(); } } catch (e) {}
     MS.busy = false; try { missPaint(); } catch (e) {}
   }
+  // v20.40 · วางแถบเตือนไว้ใต้การ์ด "คะแนนอาจารย์" (ถ้ายังไม่มีการ์ด = ใต้การ์ดหัว)
+  function missPlace(box) {
+    box = box || document.getElementById('k8ThMiss'); if (!box) return;
+    const anchor = document.getElementById('k8TsCard') || document.getElementById('k8ThHero');
+    if (anchor) { if (box.previousElementSibling !== anchor) anchor.after(box); }
+    else { const ov = document.getElementById('teacher-tab-overview'); if (ov && box.parentElement !== ov) ov.insertBefore(box, ov.firstChild); }
+  }
+  window.k8ThMissPlace = missPlace;
   function missPaint() {
     const ov = document.getElementById('teacher-tab-overview'); if (!ov) return;
     let box = document.getElementById('k8ThMiss');
-    if (!box) { box = document.createElement('section'); box.id = 'k8ThMiss'; box.className = 'k8-thm'; box.setAttribute('role', 'alert'); box.setAttribute('aria-labelledby', 'k8ThMissT'); ov.insertBefore(box, ov.firstChild); }
+    if (!box) { box = document.createElement('section'); box.id = 'k8ThMiss'; box.className = 'k8-thm'; box.setAttribute('role', 'alert'); box.setAttribute('aria-labelledby', 'k8ThMissT'); }
+    missPlace(box);
     const items = [];
     const list = window.k8TtMineToday ? window.k8TtMineToday() : null; const n = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
     const td = (MS.d && MS.d.today) || { holG: {}, leaveAll: false, leaveP: [] };
@@ -14510,6 +14519,7 @@ window.k8PdWho = function (sid) {
     if (!c) { hero.insertAdjacentHTML('afterend', '<button type="button" class="hf-card hf-pad hf-beh k8-ts-card" id="k8TsCard" onclick="k8TsOpenMine()" aria-label="คะแนนอาจารย์"></button>'); c = document.getElementById('k8TsCard'); }
     else if (c.previousElementSibling !== hero) hero.after(c);
     c.innerHTML = cardHtml();
+    try { window.k8ThMissPlace && window.k8ThMissPlace(); } catch (e) {} // v20.40 · แถบเตือนอยู่ใต้การ์ดคะแนน
     if (M.data) c.setAttribute('aria-label', 'คะแนนอาจารย์ ' + M.data.score + ' จาก 100');
   }
   async function refreshCard(force) { placeCard(); const had = M.data; await loadMine(force); if (M.data !== had || force) placeCard(); }
@@ -15805,7 +15815,7 @@ window.k8PdWho = function (sid) {
     let c = document.getElementById('k8CpOv');
     if (!meT() || !ov || !hero) { if (c) c.hidden = true; return; }
     if (!c) { c = document.createElement('section'); c.id = 'k8CpOv'; c.className = 'hf-card k8-cpo'; c.setAttribute('aria-labelledby', 'k8CpOvT'); }
-    const anchor = document.getElementById('k8TsCard') || hero;
+    const mb = document.getElementById('k8ThMiss'); const anchor = (mb && !mb.hidden && mb.parentElement === ov) ? mb : (document.getElementById('k8TsCard') || hero); // v20.40 · ต่อจากแถบเตือน
     if (c.previousElementSibling !== anchor) anchor.after(c);
     c.hidden = false;
     const L = orderO((O.posts || []).filter(isActiveP)); const nPast = (O.posts || []).length - L.length;
