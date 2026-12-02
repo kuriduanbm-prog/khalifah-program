@@ -3823,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.51';
+  const APP_VERSION = '20.52';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -12670,10 +12670,10 @@ window.k8HfMiss = function (slot) {
   function shrinkDoc(file) { return new Promise((res) => { if (!file || !/^image\//.test(file.type || '')) { res(''); return; } const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => { const M = 1800; let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, M / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); res(c.toDataURL('image/jpeg', 0.8)); }; img.onerror = () => res(''); img.src = fr.result; }; fr.onerror = () => res(''); fr.readAsDataURL(file); }); }
   function docsField() {
     const dorm = F.where === 'หอพัก', need = dorm || fDays() > DOC_DAYS; // v20.51 · ลาอยู่หอพักต้องแนบรูป
-    return '<div class="k8-nf-f k8-sldoc' + (need && !F.docs.length ? ' is-need' : '') + '" id="k8SlDocs"><span>แนบรูปหลักฐาน' + (need ? ' * <b class="k8-sldoc-req">จำเป็น · ' + (dorm ? 'ลาอยู่หอพัก' : 'ลาเกิน ' + DOC_DAYS + ' วัน') + '</b>' : ' (ไม่บังคับ)') + '</span>' +
-      '<small class="k8-sldoc-hint">' + (dorm ? 'กดถ่ายรูปจากกล้องเท่านั้น (เลือกรูปในเครื่องไม่ได้) เช่น ใบรับรองแพทย์ ยาที่ได้รับ อย่างน้อย 1 รูป' : need ? 'แนบใบรับรองแพทย์ หรือเอกสารที่เกี่ยวกับการลา อย่างน้อย 1 รูป' : 'เช่น ใบรับรองแพทย์ หนังสือเชิญแข่งขัน · ลาเกิน ' + DOC_DAYS + ' วันต้องแนบ') + '</small>' +
+    return '<div class="k8-nf-f k8-sldoc' + (need && !F.docs.length ? ' is-need' : '') + '" id="k8SlDocs"><span>' + (dorm ? 'รูปหลักฐานว่าอยู่หอพัก' : 'แนบรูปหลักฐาน') + (need ? ' * <b class="k8-sldoc-req">จำเป็น · ' + (dorm ? 'ลาอยู่หอพัก' : 'ลาเกิน ' + DOC_DAYS + ' วัน') + '</b>' : ' (ไม่บังคับ)') + '</span>' +
+      '<small class="k8-sldoc-hint">' + (dorm ? 'ถ่ายรูป<b>บรรยากาศในหอพัก</b> ให้เห็นว่าอยู่หอพักจริง เช่น ห้องพัก เตียง ทางเดินหอ · กดถ่ายจากกล้องเท่านั้น อย่างน้อย 1 รูป' : need ? 'แนบใบรับรองแพทย์ หรือเอกสารที่เกี่ยวกับการลา อย่างน้อย 1 รูป' : 'เช่น ใบรับรองแพทย์ หนังสือเชิญแข่งขัน · ลาเกิน ' + DOC_DAYS + ' วันต้องแนบ') + '</small>' +
       '<div class="k8-sldoc-grid">' + F.docs.map((u, i) => '<figure><img src="' + u + '" alt="หลักฐานรูปที่ ' + (i + 1) + '"><button type="button" aria-label="ลบรูปที่ ' + (i + 1) + '" onclick="k8SlDocDel(' + i + ')">✕</button></figure>').join('') +
-      (F.docs.length < DOC_MAX ? '<label class="k8-sldoc-add">' + ICAM + '<span>' + (dorm ? (F.docs.length ? 'ถ่ายเพิ่ม' : 'กดถ่ายรูป') : F.docs.length ? 'เพิ่มรูป' : 'ถ่ายรูป / เลือกรูป') + '</span><small>' + F.docs.length + '/' + DOC_MAX + '</small>' + (dorm ? '<input type="file" accept="image/*" capture="environment" onchange="k8SlDocAdd(this, 1)">' : '<input type="file" accept="image/*" multiple onchange="k8SlDocAdd(this)">') + '</label>' : '') + '</div></div>';
+      (F.docs.length < DOC_MAX ? '<label class="k8-sldoc-add">' + ICAM + '<span>' + (dorm ? (F.docs.length ? 'ถ่ายเพิ่ม' : 'ถ่ายรูปในหอพัก') : F.docs.length ? 'เพิ่มรูป' : 'ถ่ายรูป / เลือกรูป') + '</span><small>' + F.docs.length + '/' + DOC_MAX + '</small>' + (dorm ? '<input type="file" accept="image/*" capture="environment" onchange="k8SlDocAdd(this, 1)">' : '<input type="file" accept="image/*" multiple onchange="k8SlDocAdd(this)">') + '</label>' : '') + '</div></div>';
   }
   // v20.51 · ลาอยู่หอพัก: ถ่ายจากกล้องเท่านั้น (รูปเก่าในเครื่องไม่รับ · ตรวจเวลาไฟล์ ≤ 5 นาที)
   const camFresh = (f) => f && f.lastModified && Math.abs(Date.now() - f.lastModified) <= 5 * 60000;
@@ -12768,7 +12768,7 @@ window.k8HfMiss = function (slot) {
   // v20.50 · เลือก "ที่หอพัก" → เด้งข้อความให้นักเรียนกดตกลงรับทราบก่อน
   function dormAck(then) {
     const old = document.getElementById('k8SlDorm'); if (old) old.remove();
-    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8SlDorm" role="alertdialog" aria-modal="true" aria-labelledby="k8SlDormT" aria-describedby="k8SlDormD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic" aria-hidden="true">🛏️</span><h3 id="k8SlDormT">ลาอยู่หอพัก</h3><p id="k8SlDormD">อยู่หอพัก <b>ยังต้องเช็คละหมาดและถ่ายรูปรายงานตามปกติ</b><br>และต้อง<b>กดถ่ายรูปหลักฐาน</b>จากกล้องอย่างน้อย 1 รูป</p><div class="k8-sldorm-b"><button type="button" class="is-no">ยกเลิก</button><button type="button" class="is-ok">ตกลง รับทราบ</button></div></div></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8SlDorm" role="alertdialog" aria-modal="true" aria-labelledby="k8SlDormT" aria-describedby="k8SlDormD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic" aria-hidden="true">🛏️</span><h3 id="k8SlDormT">ลาอยู่หอพัก</h3><p id="k8SlDormD">อยู่หอพัก <b>ยังต้องเช็คละหมาดและถ่ายรูปรายงานตามปกติ</b><br>และต้อง<b>กดถ่ายรูปบรรยากาศในหอพัก</b>ส่งเป็นหลักฐานอย่างน้อย 1 รูป</p><div class="k8-sldorm-b"><button type="button" class="is-no">ยกเลิก</button><button type="button" class="is-ok">ตกลง รับทราบ</button></div></div></div>');
     const m = document.getElementById('k8SlDorm'); const close = (ok) => { m.remove(); if (ok) { F.dormAck = true; then && then(); } };
     m.querySelector('.is-ok').onclick = () => close(true); m.querySelector('.is-no').onclick = () => close(false);
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } });
@@ -12781,7 +12781,7 @@ window.k8HfMiss = function (slot) {
     if (F.where === 'อื่น ๆ' && !String(F.other || '').trim()) { toast('ระบุสถานที่ที่อยู่ตอนนี้ด้วย', 'warning'); const o = document.getElementById('k8SlWhereO'); if (o) o.focus(); return; }
     if (F.type === 'อื่น ๆ' && !F.reason.trim()) { toast('เลือก "อื่น ๆ" ต้องกรอกรายละเอียดด้วย', 'warning'); const o = document.getElementById('k8SlReason'); if (o) o.focus(); return; }
     if (!F.allDay && !(F.tTo > F.tFrom)) { toast('เวลาสิ้นสุดต้องหลังเวลาเริ่ม', 'warning'); return; }
-    if (whereKey() === 'หอพัก' && !(F.docCam || []).some(Boolean)) { toast('ลาอยู่หอพัก ต้องกดถ่ายรูปหลักฐานอย่างน้อย 1 รูป', 'warning'); const el = document.getElementById('k8SlDocs'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('is-need'); } return; } // v20.51
+    if (whereKey() === 'หอพัก' && !(F.docCam || []).some(Boolean)) { toast('ลาอยู่หอพัก ต้องถ่ายรูปบรรยากาศในหอพักอย่างน้อย 1 รูป', 'warning'); const el = document.getElementById('k8SlDocs'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('is-need'); } return; } // v20.51
     if (fDays() > DOC_DAYS && !F.docs.length) { toast('ลาเกิน ' + DOC_DAYS + ' วัน ต้องแนบรูปหลักฐาน เช่น ใบรับรองแพทย์', 'warning'); const el = document.getElementById('k8SlDocs'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('is-need'); } return; }
     F.busy = true; renderStu();
     let r = null; try { r = await gasApiCall('requestStudentLeave', { data: { from: F.from, to: F.range ? F.to : F.from, allDay: F.allDay, tFrom: F.tFrom, tTo: F.tTo, type: F.type, where: F.where === 'อื่น ๆ' ? 'อื่น ๆ: ' + String(F.other || '').trim() : F.where, reason: F.reason.trim() || F.type, photos: F.docs.slice() } }, F.docs.length ? 90000 : 30000); } catch (e) {}
