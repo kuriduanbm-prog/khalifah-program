@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.41'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.48'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -3231,10 +3231,11 @@ function recordPrayer(data) {
   let perEnded = false; try { perEnded = periodEndOnCheckin_(cleanSid, dateStr, prayerNameThai, statusThai); } catch (e) {}
   let jumPts = 0, dormPts = 0, wpPts = 0;
   if (jum) { try { jumPts = jumuahPenalty_(jum, dateStr, timeStr); } catch (e) { jumPts = 0; } }
-  const wpReason = !!wpZone && GIRL_REASON_RE_.test(String(data.note || ''));
+  let sick = false; if (wpZone || dorm || prx) { try { sick = sickOn_(cleanSid, dateStr, data.note); } catch (e) { sick = false; } } // v20.48
+  const wpReason = !!wpZone && (sick || GIRL_REASON_RE_.test(String(data.note || '')));
   if (wpZone && !wpReason) { try { wpPts = girlPlacePenalty_(cleanSid, wpZone, dateStr, timeStr, prayerNameThai).pts || 0; } catch (e) { wpPts = 0; } }
-  if (dorm) { try { dormPts = dormPrayerPenalty_(dorm, dateStr, timeStr, prayerNameThai, statusThai); } catch (e) { dormPts = 0; } }
-  let prxPts = 0; if (prx) { try { prxPts = placeRestrictPenalty_(cleanSid, prx, dateStr, timeStr, prayerNameThai).pts || 0; } catch (e) { prxPts = 0; } }
+  if (dorm && !sick) { try { dormPts = dormPrayerPenalty_(dorm, dateStr, timeStr, prayerNameThai, statusThai); } catch (e) { dormPts = 0; } }
+  let prxPts = 0; if (prx && !sick) { try { prxPts = placeRestrictPenalty_(cleanSid, prx, dateStr, timeStr, prayerNameThai).pts || 0; } catch (e) { prxPts = 0; } }
   const msg = [jum ? 'คุณมาฟังคุฏบะห์สายแล้ว' + (jumPts ? ' · ถูกหัก ' + jumPts + ' คะแนน' : '') : '', dorm ? 'ละหมาดที่หอพัก' + (dormPts ? ' · ถูกหัก ' + dormPts + ' คะแนน' : '') : ''].filter(Boolean).join(' · ');
   const msg2 = wpZone ? ('ผิดสถานที่ (ซุฮริ/อัศรี ต้องเช็คที่มัสยิดอัลฮารอมัยน์)' + (wpPts ? ' · ถูกหัก ' + wpPts + ' คะแนน' : wpReason ? ' · แจ้งเหตุจำเป็นแล้ว รอแอดมินพิจารณา' : '')) : '';
   const msg3 = prx ? ('ผิดสถานที่ (ต้องละหมาดที่ ' + prx.allowed.join(' หรือ ') + ')' + (prxPts ? ' · ถูกหัก ' + prxPts + ' คะแนน' : '')) : '';
@@ -3602,6 +3603,32 @@ function placeRestrictPenalty_(sid, prx, dateStr, timeStr, prayerThai) {
 
 const GIRL_MOSQUE_POINTS_ = 2;
 const GIRL_REASON_RE_ = /เหตุจำเป็น\s*:\s*\S/;
+/** v20.48 · นักเรียนป่วย: ไม่หักคะแนน "ผิดสถานที่" (หญิง-มัสยิด · ชาย-หอพัก · สถานที่เฉพาะคน)
+ *  ป่วย = หมายเหตุตอนเช็คบอกว่าป่วย หรือมีใบลาป่วย (รออนุมัติ/อนุมัติแล้ว) ครอบวันนั้น */
+const SICK_NOTE_RE_ = /ป่วย|ไม่สบาย|มีไข้|เป็นไข้|ตัวร้อน/;
+function isSickLeave_(x) { return !!x && /ป่วย/.test(String(x.type || '') + ' ' + String(x.reason || '')) && (x.status === 'pending' || x.status === 'approved'); }
+function sickOn_(sid, ds, note) {
+  if (SICK_NOTE_RE_.test(String(note || ''))) return true;
+  try { const k = slKey_(sid); return readStuLeaves_().some(function (x) { return isSickLeave_(x) && slKey_(x.sid) === k && String(x.from) <= ds && ds <= String(x.to || x.from); }); } catch (e) { return false; }
+}
+/** แจ้ง/อนุมัติลาป่วยหลังเช็ค → คืนคะแนนผิดสถานที่ของวันนั้น · ไม่อนุมัติ/ยกเลิก → หักกลับ (เฉพาะที่คืนด้วยใบลานี้) */
+function sickPlaceRefund_(lv, on) {
+  if (!lv || !lv.sid || !lv.from) return 0;
+  const k = String(lv.sid).replace(/\D/g, '').replace(/^0+/, ''); const from = String(lv.from), to = String(lv.to || lv.from); const tag = 'ป่วย · ใบลา ' + lv.id;
+  const sh = getSpreadsheet().getSheetByName(SHEETS.BEHAVIOR); if (!sh || sh.getLastRow() < 2) return 0;
+  const unlock = lockEnter_(20000);
+  try {
+    const n = sh.getLastRow() - 1; const v = sh.getRange(2, 1, n, 16).getValues(); let cnt = 0;
+    for (let i = 0; i < v.length; i++) {
+      const m = String(v[i][0]).match(/^(WP|DM|PR)-(\d+)-(\d{4}-\d{2}-\d{2})-\d$/); if (!m || m[2] !== k || m[3] < from || m[3] > to) continue;
+      const st = cleanVal(v[i][14]);
+      if (on && st !== 'cancelled') { v[i][14] = 'cancelled'; v[i][15] = tag; cnt++; }
+      else if (!on && st === 'cancelled' && String(v[i][15]) === tag) { v[i][14] = ''; v[i][15] = ''; cnt++; }
+    }
+    if (cnt) { sh.getRange(2, 15, n, 2).setValues(v.map(function (r) { return [r[14], r[15]]; })); try { bumpDataVersion_(); } catch (e) {} }
+    return cnt;
+  } finally { unlock(); }
+}
 /** v19.56 · หัก 2 คะแนน: นักเรียนหญิงเช็คซุฮริ/อัศรีนอกมัสยิดอัลฮารอมัยน์ โดยไม่แจ้งเหตุจำเป็น (กันหักซ้ำด้วยรหัส WP-) */
 function girlPlacePenalty_(sid, zone, dateStr, timeStr, prayerThai) {
   const sh = getSpreadsheet().getSheetByName(SHEETS.BEHAVIOR); if (!sh) return { pts: 0 };
@@ -4143,7 +4170,8 @@ function requestStudentLeave_(d, session) {
   });
   if (!r.success) return r;
   try { sendNotification_({ title: 'คำขอลาเรียน · ' + item.name, body: slTxt_(item) + ' · ' + type + (where ? ' · ไป ' + where : '') + (reason && reason !== type ? ' · ' + reason : '') + (item.docs ? ' · แนบหลักฐาน ' + item.docs.length + ' รูป' : '') + ' · อนุมัติได้ที่เมนู "นักเรียน"', audience: 'admins', values: [], expires: to }, { userId: sid, name: item.name }); } catch (e) {}
-  return { success: true, item: item, message: 'ส่งคำขอลาแล้ว · รอแอดมินอนุมัติ' };
+  let sickRef = 0; if (isSickLeave_(item)) { try { sickRef = sickPlaceRefund_(item, true); } catch (e) {} } // v20.48
+  return { success: true, item: item, sickRefund: sickRef, message: 'ส่งคำขอลาแล้ว · รอแอดมินอนุมัติ' + (sickRef ? ' · คืนคะแนนผิดสถานที่ ' + sickRef + ' รายการ (ป่วย)' : '') };
 }
 /** v20.15 · แอดมินลาให้นักเรียนทุกคน (เช่น วันหยุดยาว) · อนุมัติทันที · แจ้งเตือนนักเรียน
  *  d = { from, to, type, where, reason, grades:[1..6] (ว่าง=ทุกชั้น), gender: all|m|f, notify } */
@@ -4234,6 +4262,7 @@ function cancelStudentLeave_(id, session) {
     if (slKey_(it.sid) !== slKey_(session.userId)) return { success: false, code: 'FORBIDDEN', message: 'ยกเลิกได้เฉพาะคำขอของตัวเอง' };
     if (it.status !== 'pending' && it.status !== 'approved') return { success: false, message: 'คำขอนี้ปิดไปแล้ว' };
     const was = it.status; it.status = 'cancelled'; it.at = new Date().toISOString(); it.by = 'นักเรียน (' + (it.name || it.sid) + ')'; it.note = ''; writeStuLeaves_(L);
+    try { if (/ป่วย/.test(String(it.type || '') + ' ' + String(it.reason || ''))) sickPlaceRefund_(it, false); } catch (e) {} // v20.48
     // v18.23 · ยกเลิกคำขอที่อนุมัติแล้ว → แจ้งแอดมินให้ทราบ
     if (was === 'approved') { try { sendNotification_({ title: 'นักเรียนยกเลิกการลา · ' + it.name, body: slTxt_(it) + ' · ' + it.type, audience: 'admins', values: [], expires: it.to }, { userId: session.userId, name: it.name }); } catch (e) {} }
     return { success: true, message: 'ยกเลิกคำขอลาแล้ว' };
@@ -4252,6 +4281,7 @@ function respondStudentLeave_(d, session) {
     slWriteOne_(L, ix); return { success: true };
   });
   if (!r.success) return r;
+  try { if (/ป่วย/.test(String(it.type || '') + ' ' + String(it.reason || ''))) sickPlaceRefund_(it, it.status === 'approved'); } catch (e) {} // v20.48 · ป่วย: อนุมัติ=คืน · ไม่อนุมัติ/ยกเลิก=หักกลับ
   const msg = it.status === 'approved' ? 'อนุมัติการลาแล้ว' : it.status === 'rejected' ? 'ไม่อนุมัติการลา' : 'ยกเลิกการลาแล้ว';
   try { sendNotification_({ title: msg, body: slTxt_(it) + ' · ' + it.type + (it.note ? ' · หมายเหตุ: ' + it.note : '') + ' · โดย ' + it.by, audience: 'students', values: [it.sid], expires: it.to }, { userId: session.userId, name: it.by }); } catch (e) {}
   return { success: true, item: it, message: msg + ' · ' + it.name };
@@ -9118,7 +9148,7 @@ function scanPlacePenalties_(d) {
   const rec = {}; const ps = getSpreadsheet().getSheetByName(SHEETS.PRAYERS);
   if (ps && ps.getLastRow() > 1) ps.getRange(2, 1, ps.getLastRow() - 1, 16).getValues().forEach(function (r) {
     const ds = formatSheetDate(r[6]); if (!ds || ds < from || ds > to) return;
-    const k = String(r[1]).replace(/\D/g, '').replace(/^0+/, '') + '|' + ds + '|' + slotI(r[4]); const nr = { lat: r[8], lng: r[9], loc: String(r[10] || ''), photo: String(r[13] || ''), time: formatSheetTime(r[7]) || String(r[7] || ''), status: String(r[14] || ''), slot: formatPrayerTimeThai(r[4]) }; const ph0 = String(r[13] || ''); const okPh = /^https?:\/\//.test(ph0) || /^data:image\//.test(ph0); const hasGeo = r[8] !== '' && r[9] !== '' && isFinite(Number(r[8])) && !(Number(r[8]) === 0 && Number(r[9]) === 0); const pr = rec[k]; if (!pr || (hasGeo && !pr.hasGeo) || (hasGeo === pr.hasGeo && okPh && !pr.okPh) || (hasGeo === pr.hasGeo && okPh === pr.okPh)) { nr.hasGeo = hasGeo; nr.okPh = okPh; if (pr && pr.okPh && !okPh) nr.photo = pr.photo; rec[k] = nr; } else if (okPh && !pr.okPh) { pr.photo = ph0; pr.okPh = true; } // v20.29 · หลายบันทึกเวลาเดียวกัน: ใช้รายการที่มีพิกัด/รูป
+    const k = String(r[1]).replace(/\D/g, '').replace(/^0+/, '') + '|' + ds + '|' + slotI(r[4]); const nr = { lat: r[8], lng: r[9], loc: String(r[10] || ''), photo: String(r[13] || ''), note: String(r[15] || ''), time: formatSheetTime(r[7]) || String(r[7] || ''), status: String(r[14] || ''), slot: formatPrayerTimeThai(r[4]) }; const ph0 = String(r[13] || ''); const okPh = /^https?:\/\//.test(ph0) || /^data:image\//.test(ph0); const hasGeo = r[8] !== '' && r[9] !== '' && isFinite(Number(r[8])) && !(Number(r[8]) === 0 && Number(r[9]) === 0); const pr = rec[k]; if (!pr || (hasGeo && !pr.hasGeo) || (hasGeo === pr.hasGeo && okPh && !pr.okPh) || (hasGeo === pr.hasGeo && okPh === pr.okPh)) { nr.hasGeo = hasGeo; nr.okPh = okPh; if (pr && pr.okPh && !okPh) nr.photo = pr.photo; rec[k] = nr; } else if (okPh && !pr.okPh) { pr.photo = ph0; pr.okPh = true; } // v20.29 · หลายบันทึกเวลาเดียวกัน: ใช้รายการที่มีพิกัด/รูป
   });
   const items = logs.map(function (r) {
     const id = String(r[0]); const m = id.match(/^(WP|DM|PR)-(\d+)-(\d{4}-\d{2}-\d{2})-(\d)$/); const kind = m[1], sid = m[2], ds = m[3], si = Number(m[4]);
@@ -9133,6 +9163,7 @@ function scanPlacePenalties_(d) {
         else if (kind === 'DM') { ok = !(b && b.z.kind === 'dorm'); }
         else { ok = !placeRestrictOf_(sid, ds, p.slot, p.status, la, lo, p.loc); }
         why = ok ? 'ตามพิกัดอยู่ที่ ' + zone + ' (ไม่ผิด)' : 'ยังผิดสถานที่ · ' + zone;
+        if (!ok) { let sk = false; try { sk = sickOn_(sid, ds, p.note || ''); } catch (e) {} if (sk) { ok = true; why = 'ป่วย (ใบลาป่วย/หมายเหตุ) · ไม่หักผิดสถานที่ · ' + zone; } } // v20.48
       }
     }
     return { logId: id, kind: kind, sid: sid, name: cleanVal(r[5]), grade: cleanVal(r[6]), date: ds, slot: p ? String(p.slot).split(' (')[0] : PRAYER_SLOTS_[si] || '', time: p ? String(p.time).slice(0, 5) : '', points: Number(r[10]) || 0, title: cleanVal(r[9]), zone: zone, oldZone: p ? p.loc : '', lat: p ? p.lat : '', lng: p ? p.lng : '', photo: p && /^(https?:\/\/|data:image\/)/.test(p.photo) ? p.photo : '', ok: ok, why: why }; // v20.28 · รูปที่เช็คละหมาด (เดิมอ่านคอลัมน์รูปเป็นชื่อสถานที่) · v20.29 รองรับรูปที่เก็บเป็นข้อมูลภาพในชีต
