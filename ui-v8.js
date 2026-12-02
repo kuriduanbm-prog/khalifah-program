@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.44';
+  const APP_VERSION = '20.45';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16636,4 +16636,24 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
   };
   const sat = window.switchAdminTab; if (typeof sat === 'function') window.switchAdminTab = function () { const r = sat.apply(this, arguments); setTimeout(mark, 30); return r; };
   const sv = window.switchView; if (typeof sv === 'function') window.switchView = function () { const r = sv.apply(this, arguments); setTimeout(mark, 30); return r; };
+})();
+
+/* v20.45 · หลังซิงค์ข้อมูลจากระบบ → วาดหน้าตรวจละหมาดของแอดมินใหม่เสมอ (กันข้อมูลค้างจนอัศรฺ/มัฆริบขึ้น ✕) */
+(function () {
+  const o = window.syncAllDataFromCloud; if (typeof o !== 'function') return;
+  window.syncAllDataFromCloud = function () {
+    const r = o.apply(this, arguments);
+    Promise.resolve(r).finally(() => { try { const va = document.getElementById('view-admin'); if (va && va.classList.contains('active') && typeof window.renderAdminPrayerDailyDashboard === 'function') window.renderAdminPrayerDailyDashboard(); } catch (e) {} });
+    return r;
+  };
+  // ขณะเปิดหน้าตรวจละหมาดค้างไว้: ดึงข้อมูลใหม่ทุก 3 นาที (เผื่อสัญญาณเปลี่ยนข้อมูลหลุด)
+  setInterval(() => {
+    try {
+      if (document.hidden || !navigator.onLine) return;
+      const pt = document.getElementById('admin-tab-prayers-monitor');
+      const va = document.getElementById('view-admin'); if (!va || !va.classList.contains('active') || !pt || !pt.offsetParent) return;
+      if (Date.now() - (window.__k8LastSyncAt || 0) < 170000) return;
+      window.__k8LastSyncAt = Date.now(); window.syncAllDataFromCloud(false);
+    } catch (e) {}
+  }, 60000);
 })();

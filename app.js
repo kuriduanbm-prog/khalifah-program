@@ -12470,6 +12470,9 @@ async function syncAllDataFromCloud(showToastMsg = false) {
       initTeacherPortalView();
     }
     if (typeof window.renderHomeF === 'function') window.renderHomeF();
+    // v20.45 · หน้าตรวจละหมาดของแอดมินต้องวาดใหม่ด้วย (เดิมค้างข้อมูลตอนเปิดหน้า → อัศรฺ/มัฆริบ ขึ้น ✕ ทั้งที่นักเรียนเช็คแล้ว)
+    try { const va = document.getElementById('view-admin'); if (va && va.classList.contains('active') && typeof renderAdminPrayerDailyDashboard === 'function') renderAdminPrayerDailyDashboard(); } catch (e) { console.warn('prayer dashboard refresh', e); }
+    try { window.__k8LastSyncAt = Date.now(); window.dispatchEvent(new Event('k8-data-synced')); } catch (e) {}
 
     if (showToastMsg) {
       playSuccessSound();
