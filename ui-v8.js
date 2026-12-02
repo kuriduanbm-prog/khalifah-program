@@ -3823,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.47';
+  const APP_VERSION = '20.49';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -10427,7 +10427,7 @@ window.k8HfMiss = function (slot) {
     let r = null; try { r = await gasApiCall('getMyPeriod', {}, 20000); } catch (e) {}
     if (r && r.success) {
       const was = S.active;
-      S.active = r.active || null;
+      S.active = r.active || null; S.used = Array.isArray(r.usedMonths) ? r.usedMonths : (S.used || []); // v20.49
       const ae = r.autoEnded || (was && expired(was) && !S.active ? { start: was.start, end: capOf(was) } : null);
       if (ae) { try { const k = 'k8_per_auto_' + ae.start; if (!localStorage.getItem(k)) { localStorage.setItem(k, '1'); S.autoNote = ae; } } catch (e) { S.autoNote = ae; } }
       store();
@@ -10564,19 +10564,20 @@ window.k8HfMiss = function (slot) {
     if (S.busy) return;
     if (S.active) { window.k8PerGo(); return; }
     const start = ($('k8PnDate') || {}).value || ymd(new Date());
+    if ((S.used || []).indexOf(start.slice(0, 7)) !== -1) { toast('แจ้งมีประจำเดือนได้เดือนละ 1 ครั้ง · เดือนนี้แจ้งไปแล้ว · หากมีเหตุจำเป็นให้แจ้งแอดมิน', 'warning'); return; } // v20.49
     if (preview()) { S.active = { start: start, note: (($('prayerNoteInput') || {}).value || ''), at: new Date().toISOString(), sim: true }; store(); formMode(false); toast('จำลอง · แจ้งเริ่มมีประจำเดือน ' + thDate(start) + ' แล้ว · ไม่ได้บันทึกจริง', 'info'); repaint(); setTimeout(() => window.k8PerGo && window.k8PerGo(), 200); return; }
     S.busy = true; const b = document.querySelector('.k8-pn-save'); if (b) { b.disabled = true; b.textContent = 'กำลังส่ง…'; }
     let r = null; try { r = await gasApiCall('periodStart', { data: { startDate: start, note: (($('prayerNoteInput') || {}).value || '') } }, 30000); } catch (e) {}
     S.busy = false; if (b) b.disabled = false;
     if (r && r.success) {
-      S.active = r.active; store();
+      S.active = r.active; S.used = (S.used || []).concat([String(start).slice(0, 7)]); store();
       const inp = $('prayerNoteInput'); if (inp) inp.value = '';
       try { selectAllPrayerNoteTimes(false); } catch (e) {}
       formMode(false);
       try { togglePrayerNotesCollapse(false); } catch (e) {}
       toast('บันทึกวันเริ่มแล้ว · เมื่อหมดให้กด "สิ้นสุดประจำเดือน"', 'success');
       repaint(); window.k8PerGo();
-    } else { if (r && r.code === 'ALREADY_ACTIVE' && r.active) { S.active = r.active; store(); repaint(); } toast((r && r.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); sync(); }
+    } else { if (r && r.code === 'ALREADY_ACTIVE' && r.active) { S.active = r.active; store(); repaint(); } if (r && r.code === 'MONTH_LIMIT') { S.used = (S.used || []).concat([start.slice(0, 7)]); } toast((r && r.message) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง', r && r.code === 'MONTH_LIMIT' ? 'warning' : 'error'); sync(); }
   };
 
   ['switchView', 'renderCurrentStudentProfile'].forEach((fn) => { const o = window[fn]; if (typeof o === 'function') window[fn] = function () { const r = o.apply(this, arguments); setTimeout(() => { sync(); render(); if (fn === 'renderCurrentStudentProfile' || arguments[0] === 'prayer') { if (!S.loadedAt || Date.now() - S.loadedAt > 30000) { S.loadedAt = Date.now(); load(); } } }, 30); return r; }; });

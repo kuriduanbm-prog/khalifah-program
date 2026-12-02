@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.48'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.49'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -9979,7 +9979,7 @@ function periodAction_(action, data, session) {
     const list = periodList_();
     const mine = list.filter(function (x) { return isCodeMatch(x.studentId, sid); });
     const active = mine.filter(function (x) { return x.status === 'active'; })[0] || null;
-    if (action === 'getMyPeriod') { const last = mine.filter(function (x) { return x.status !== 'active'; }).slice(-5).reverse(); return { success: true, active: active, history: last, maxDays: PERIOD_MAX_DAYS_, autoEnded: (last[0] && last[0].autoEnded && last[0].end >= periodAddDays_(today, -3)) ? last[0] : null }; }
+    if (action === 'getMyPeriod') { const last = mine.filter(function (x) { return x.status !== 'active'; }).slice(-5).reverse(); return { success: true, active: active, history: last, usedMonths: mine.map(function (x) { return String(x.start || '').slice(0, 7); }).filter(Boolean), maxDays: PERIOD_MAX_DAYS_, autoEnded: (last[0] && last[0].autoEnded && last[0].end >= periodAddDays_(today, -3)) ? last[0] : null }; }
     if (action === 'periodStart') {
       if (active) return { success: false, code: 'ALREADY_ACTIVE', message: 'มีช่วงประจำเดือนที่ยังไม่สิ้นสุดอยู่แล้ว (เริ่ม ' + active.start + ')', active: active };
       const st = getStudentForStaff_(sid); const stu = st && st.student;
@@ -9987,6 +9987,10 @@ function periodAction_(action, data, session) {
       const start = formatSheetDate(data.startDate) || today;
       if (start > today) return { success: false, message: 'วันที่เริ่มต้องไม่เกินวันนี้' };
       if (start < periodAddDays_(today, -15)) return { success: false, message: 'เลือกวันเริ่มย้อนหลังได้ไม่เกิน 15 วัน' };
+      // v20.49 · แจ้งมีประจำเดือนได้เดือนละ 1 ครั้ง (นับตามเดือนของวันเริ่ม · แจ้งแล้วยกเลิก = ไม่นับ)
+      const mon = start.slice(0, 7); const used = mine.filter(function (x) { return String(x.start || '').slice(0, 7) === mon; })[0];
+      if (used) { const TMF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']; const d0 = new Date(start + 'T12:00:00+07:00');
+        return { success: false, code: 'MONTH_LIMIT', message: 'แจ้งมีประจำเดือนได้เดือนละ 1 ครั้ง · เดือน' + TMF[d0.getMonth()] + ' ' + (d0.getFullYear() + 543) + ' แจ้งไปแล้ว (เริ่ม ' + thaiShortDate_(used.start) + (used.end && used.end !== used.start ? ' ถึง ' + thaiShortDate_(used.end) : '') + ') · หากมีเหตุจำเป็นให้แจ้งแอดมิน' }; }
       const ep = { id: 'PER-' + Date.now(), studentId: sid, name: cleanVal(stu.fullName || ''), grade: cleanVal(stu.grade || ''), start: start, status: 'active', note: cleanVal(data.note || '').slice(0, 200), createdAt: Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss') };
       list.push(ep); periodSave_(list);
       try { sendNotification_({ title: 'แจ้งมีประจำเดือน: ' + ep.name, body: 'เริ่ม ' + start + ' · ระบบจะบันทึกอุซุรให้อัตโนมัติเมื่อนักเรียนกดสิ้นสุด', audience: 'admins' }, { userId: sid, name: ep.name }); } catch (e) {}
