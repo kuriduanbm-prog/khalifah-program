@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.43';
+  const APP_VERSION = '20.44';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14217,6 +14217,103 @@ window.k8PdWho = function (sid) {
   window.k8SldSt = function (k) { S.st = k; paint(); };
   window.k8SldG = function (g) { S.g = g; paint(); };
   window.k8SldWho = function (sid) { if (window.k8SpOpen && stuOf(sid)) window.k8SpOpen(sid); };
+  // v20.44 · บันทึกรายการลา (สัปดาห์/เดือน/เทอม) เป็นรูป A4 แนวตั้ง · หัวแถบสีฟ้า + โลโก้ · หลายหน้าถ้ารายการยาว
+  window.k8SldCmPng = async function (sid, key) {
+    const btn = document.querySelector('.k8-sldcm-png'); if (btn) { btn.disabled = true; btn.lastChild.textContent = 'กำลังสร้างรูป…'; }
+    try {
+      const c = window.k8LeaveCounts(S.list, sid, S.day)[key]; const k = nid(sid); const st = stuOf(sid) || {}; const nm = st.fullName || sid;
+      const L = (S.list || []).filter((x) => live(x) && !/^SLB/.test(String(x.batch || '')) && nid(x.sid) === k && !(String(x.to || x.from) < c.from || String(x.from) > c.to)).sort((a, b) => String(a.from).localeCompare(String(b.from)));
+      const byT = {}; L.forEach((x) => { byT[x.type || 'ลา'] = (byT[x.type || 'ลา'] || 0) + 1; });
+      const F = '"IBM Plex Sans Thai", Tahoma, sans-serif';
+      try { await Promise.all(['400 16px', '500 16px', '600 16px', '700 16px'].map((w) => document.fonts.load(w + ' "IBM Plex Sans Thai"'))); } catch (e) {}
+      const logo = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'assets/logo.png'; });
+      const tint = (col) => { if (!logo) return null; const sx = 0, sy = 112, sw = 549, sh = 292; const cc = document.createElement('canvas'); cc.width = sw; cc.height = sh; const q = cc.getContext('2d'); q.drawImage(logo, sx, sy, sw, sh, 0, 0, sw, sh);
+        try { const im = q.getImageData(0, 0, sw, sh); const d = im.data; const m = col.match(/\w\w/g).map((h) => parseInt(h, 16)); for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114); const al = Math.max(0, Math.min(255, (235 - l) * 1.25)) * d[i + 3] / 255; d[i] = m[0]; d[i + 1] = m[1]; d[i + 2] = m[2]; d[i + 3] = al; } q.putImageData(im, 0, 0); } catch (e) {}
+        return cc; };
+      const LW = tint('ffffff'), LN = tint('0c4a6e');
+      const W = 1240, H = 1754, SC = 2, PAD = 64, TW = W - PAD * 2;
+      const TM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], TMF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const dF = (v) => { const d = D0(v); return d.getDate() + ' ' + TMF[d.getMonth()] + ' ' + (d.getFullYear() + 543); };
+      const now = new Date(); const issued = 'ออกรายงาน ' + now.getDate() + ' ' + TM[now.getMonth()] + ' ' + (now.getFullYear() + 543) + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' น.';
+      const HEAD = 250, INFO = 200, KPI = 120, TH = 52, RH = 78, FOOT = 110, SIGN = 170;
+      const top0 = HEAD + 28 + INFO + 24 + KPI + 36; const topN = HEAD + 28;
+      const cap1 = Math.floor((H - top0 - TH - FOOT) / RH), capN = Math.floor((H - topN - TH - FOOT) / RH);
+      const pages = []; let rest = L.slice(); pages.push(rest.splice(0, cap1)); while (rest.length) pages.push(rest.splice(0, capN));
+      { const lastTop = (pages.length === 1 ? top0 : topN) + TH + pages[pages.length - 1].length * RH; if (H - FOOT - lastTop < SIGN + 10) pages.push([]); } // ที่ว่างไม่พอลงชื่อ → เพิ่มหน้า
+      const blobs = [];
+      for (let pi = 0; pi < pages.length; pi++) {
+        const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC; const x = cv.getContext('2d'); x.scale(SC, SC);
+        const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+        const txt = (t, X, Y, font, col, al) => { x.font = font + ' ' + F; x.fillStyle = col; x.textAlign = al || 'left'; x.fillText(String(t), X, Y); };
+        const fit = (t, max, font) => { x.font = font + ' ' + F; t = String(t); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+        x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+        // หัว: แถบสีฟ้าเต็มกว้าง
+        const g = x.createLinearGradient(0, 0, W, HEAD); g.addColorStop(0, '#0c4a6e'); g.addColorStop(1, '#0369a1'); x.fillStyle = g; x.fillRect(0, 0, W, HEAD);
+        if (LW) x.drawImage(LW, PAD - 4, 44, 236, 126);
+        const hx = PAD + (LW ? 262 : 0);
+        txt('รายงานการลาของนักเรียน', hx, 104, '700 46px', '#ffffff');
+        txt(c.label + ' · ' + dF(c.from) + ' – ' + dF(c.to), hx, 152, '500 24px', '#e0f2fe');
+        txt('Khalifah Program · ระบบเช็คชื่อ มาเรียน ละหมาด และกิจกรรม', hx, 196, '400 19px', '#bae6fd');
+        txt(issued, W - PAD, 44, '400 16px', '#bae6fd', 'right');
+        if (pages.length > 1) txt('หน้า ' + (pi + 1) + ' / ' + pages.length, W - PAD, 226, '600 18px', '#ffffff', 'right');
+        let y = HEAD + 28;
+        if (pi === 0) {
+          // ข้อมูลนักเรียน
+          rr(PAD, y, TW, INFO, 18); x.fillStyle = '#f8fafc'; x.fill(); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.stroke();
+          x.fillStyle = '#0369a1'; x.fillRect(PAD, y + 18, 6, INFO - 36);
+          txt(fit(nm, TW - 80, '700 38px'), PAD + 36, y + 64, '700 38px', '#0f172a');
+          const I = [['ระดับชั้น', st.grade || '-'], ['รหัสนักเรียน', sid], ['โรงเรียน', st.schoolName || '-'], ['ภาคเรียน', c.term || '-']];
+          I.forEach((q, i) => { const X = PAD + 36 + (i % 2) * (TW / 2 - 10), Y = y + 112 + Math.floor(i / 2) * 50; txt(q[0], X, Y, '500 18px', '#64748b'); txt(fit(q[1], TW / 2 - 200, '600 22px'), X + 150, Y, '600 22px', '#0f172a'); });
+          y += INFO + 24;
+          // สรุป
+          const K = [['ลาทั้งหมด', L.length + ' ครั้ง', '#0c4a6e'], ['รวมวันเรียน', c.d + ' วัน', '#0c4a6e']].concat(Object.keys(byT).map((t) => [t, byT[t] + ' ครั้ง', TYC[t] || '#475569']));
+          const kw = Math.min(250, (TW - (K.length - 1) * 14) / K.length);
+          K.forEach((q, i) => { const X = PAD + i * (kw + 14); rr(X, y, kw, KPI, 16); x.fillStyle = '#ffffff'; x.fill(); x.strokeStyle = '#e2e8f0'; x.stroke(); x.fillStyle = q[2]; x.fillRect(X, y + 16, 5, KPI - 32);
+            txt(fit(q[0], kw - 40, '500 18px'), X + 24, y + 44, '500 18px', '#64748b'); txt(q[1], X + 24, y + 92, '700 34px', q[2]); });
+          y += KPI + 36;
+        }
+        // ตาราง
+        const COL = [['ที่', 56], ['วันที่ลา', 236], ['ช่วงเวลา', 160], ['ประเภท', 236], ['เหตุผล / อยู่ที่', TW - 56 - 236 - 160 - 236 - 104], ['วันเรียน', 104]];
+        rr(PAD, y, TW, TH, 12); x.fillStyle = '#0c4a6e'; x.fill();
+        let cx = PAD; COL.forEach((q, i) => { txt(q[0], i === 0 || i === 5 ? cx + q[1] / 2 : cx + 16, y + 34, '600 19px', '#ffffff', i === 0 || i === 5 ? 'center' : 'left'); cx += q[1]; });
+        y += TH;
+        const base = pages.slice(0, pi).reduce((n, p) => n + p.length, 0);
+        pages[pi].forEach((r, ri) => {
+          const Y = y + ri * RH; if ((base + ri) % 2) { x.fillStyle = '#f8fafc'; x.fillRect(PAD, Y, TW, RH); }
+          x.fillStyle = '#e2e8f0'; x.fillRect(PAD, Y + RH - 1, TW, 1);
+          const col = TYC[r.type] || '#475569'; let X = PAD;
+          txt(base + ri + 1, X + COL[0][1] / 2, Y + 47, '600 20px', '#334155', 'center'); X += COL[0][1];
+          const dT = (() => { if (!r.to || r.to === r.from) return spanTxt(r); const a1 = D0(r.from), a2 = D0(r.to); return a1.getMonth() === a2.getMonth() ? a1.getDate() + '–' + a2.getDate() + ' ' + TM[a1.getMonth()] : a1.getDate() + ' ' + TM[a1.getMonth()] + ' – ' + a2.getDate() + ' ' + TM[a2.getMonth()]; })();
+          txt(fit(dT, COL[1][1] - 24, '600 21px'), X + 16, Y + 47, '600 21px', '#0f172a'); X += COL[1][1];
+          txt(fit(timeTxt(r), COL[2][1] - 24, '400 19px'), X + 16, Y + 47, '400 19px', '#334155'); X += COL[2][1];
+          x.font = '600 18px ' + F; const tt = fit(r.type || 'ลา', COL[3][1] - 50, '600 18px'); const tw = x.measureText(tt).width + 40; rr(X + 14, Y + 22, tw, 34, 17); x.strokeStyle = col; x.lineWidth = 2; x.stroke(); x.fillStyle = col; x.beginPath(); x.arc(X + 30, Y + 39, 5, 0, Math.PI * 2); x.fill(); txt(tt, X + 42, Y + 46, '600 18px', col); X += COL[3][1];
+          const why = r.reason && r.reason !== r.type ? r.reason : 'ไม่ได้ระบุรายละเอียด'; const wh = r.where ? 'อยู่' + (/^(หอพัก|บ้าน)/.test(r.where) ? r.where : ' ' + r.where) : '';
+          txt(fit(why, COL[4][1] - 28, '500 20px'), X + 16, Y + (wh ? 36 : 47), '500 20px', '#0f172a'); if (wh) txt(fit(wh, COL[4][1] - 28, '400 16px'), X + 16, Y + 62, '400 16px', '#64748b'); X += COL[4][1];
+          txt(daysIn(r, c.from, c.to), X + COL[5][1] / 2, Y + 47, '700 22px', '#0c4a6e', 'center');
+        });
+        if (!pages[pi].length && pi === 0) txt('ไม่มีการลาในช่วงนี้', W / 2, y + 60, '500 22px', '#64748b', 'center');
+        // ลงชื่อ (หน้าสุดท้าย)
+        if (pi === pages.length - 1) {
+          const sy = H - FOOT - SIGN + 10; [['ผู้รายงาน', PAD + 40], ['ฝ่ายกิจการนักเรียน', W / 2 + 40]].forEach((q) => { const X = q[1], w = TW / 2 - 80;
+            txt('ลงชื่อ', X, sy + 60, '400 19px', '#334155'); x.setLineDash([4, 5]); x.strokeStyle = '#94a3b8'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X + 60, sy + 62); x.lineTo(X + w, sy + 62); x.stroke(); x.setLineDash([]);
+            txt('(.......................................................)', X + 60 + (w - 60) / 2, sy + 104, '400 18px', '#64748b', 'center'); txt(q[0], X + 60 + (w - 60) / 2, sy + 140, '500 19px', '#334155', 'center'); });
+        }
+        // ท้ายหน้า
+        const fy = H - FOOT + 24; x.fillStyle = '#cbd5e1'; x.fillRect(PAD, fy - 8, TW, 1);
+        if (LN) x.drawImage(LN, PAD - 2, fy + 6, 92, 49);
+        txt('Khalifah Program', PAD + (LN ? 104 : 0), fy + 30, '700 17px', '#0c4a6e'); txt('ไม่นับวันหยุดที่แอดมินลาให้ทุกคน · นับเฉพาะใบลาที่อนุมัติแล้ว · ไม่นับวันเสาร์', PAD + (LN ? 104 : 0), fy + 54, '400 15px', '#64748b');
+        txt('หน้า ' + (pi + 1) + ' / ' + pages.length, W - PAD, fy + 42, '500 16px', '#64748b', 'right');
+        blobs.push(await new Promise((res) => cv.toBlob(res, 'image/png')));
+      }
+      const safe = String(nm).replace(/[\\/:*?"<>|\s]+/g, '_');
+      const files = blobs.map((b, i) => new File([b], 'การลา_' + safe + '_' + c.label + '_' + c.from + '_' + c.to + (blobs.length > 1 ? '_หน้า' + (i + 1) : '') + '.png', { type: 'image/png' }));
+      let shared = false;
+      try { if (/Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: 'รายงานการลา ' + nm }); shared = true; } } catch (e) { if (e && e.name === 'AbortError') shared = true; }
+      if (!shared) files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, i * 400));
+      toast('บันทึกรูป A4 แล้ว' + (files.length > 1 ? ' (' + files.length + ' หน้า)' : ''), 'success');
+    } catch (e) { toast('สร้างรูปไม่สำเร็จ: ' + (e && e.message || e), 'error'); }
+    if (btn) { btn.disabled = false; btn.lastChild.textContent = 'บันทึกรูป A4'; }
+  };
   // v20.43 · แตะตัวเลข สัปดาห์/เดือน/เทอม → รายการลาของนักเรียนในช่วงนั้น
   window.k8SldCnt = function (sid, key) {
     const c = window.k8LeaveCounts(S.list, sid, S.day)[key]; if (!c) return;
@@ -14230,7 +14327,7 @@ window.k8PdWho = function (sid) {
       (L.length ? '<p class="k8-sldcm-sum">' + Object.keys(byT).map((t) => '<em style="--c:' + (TYC[t] || '#475569') + '"><i></i>' + esc(t) + ' ' + byT[t] + '</em>').join('') + '<span>รวม ' + c.d + ' วันเรียน</span></p>' : '') +
       '<ul class="k8-sldcm-list">' + (L.length ? L.map((x) => '<li style="--c:' + (TYC[x.type] || '#475569') + '"><div class="k8-sldcm-d"><b>' + esc(spanTxt(x)) + '</b><small>' + esc(timeTxt(x)) + ' · ' + daysIn(x, c.from, c.to) + ' วันเรียน</small></div><div class="k8-sldcm-w"><em><i></i>' + esc(x.type || 'ลา') + '</em><p>' + esc(x.reason && x.reason !== x.type ? x.reason : 'ไม่ได้ระบุรายละเอียด') + '</p>' + (x.where ? '<small>อยู่' + esc(/^(หอพัก|บ้าน)/.test(x.where) ? x.where : ' ' + x.where) + '</small>' : '') + '</div></li>').join('') : '<li class="k8-sldcm-empty">ไม่มีการลาในช่วงนี้</li>') + '</ul>' +
       (hol ? '<p class="k8-sldcm-note">ไม่นับวันหยุดที่แอดมิน "ลาให้ทุกคน" (' + hol + ' ครั้ง)</p>' : '') +
-      '<button type="button" class="k8-sldcm-go" onclick="document.getElementById(\'k8SldCm\').remove();k8SldWho(\'' + esc(sid) + '\')">ดูข้อมูลนักเรียน</button></div></div>');
+      '<div class="k8-sldcm-btns"><button type="button" class="k8-sldcm-png" onclick="k8SldCmPng(\'' + esc(sid) + '\',\'' + key + '\')"' + (L.length ? '' : ' disabled') + '><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>บันทึกรูป A4</button><button type="button" class="k8-sldcm-go" onclick="document.getElementById(\'k8SldCm\').remove();k8SldWho(\'' + esc(sid) + '\')">ดูข้อมูลนักเรียน</button></div></div></div>');
     const m = document.getElementById('k8SldCm'); const xb = m.querySelector('.k8-sldcm-x'); if (xb) xb.focus();
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); m.remove(); } });
   };

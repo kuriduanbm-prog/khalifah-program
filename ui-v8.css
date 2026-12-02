@@ -8145,3 +8145,8 @@ html[data-theme="dark"] .k8-sldcm-box { background: #1e293b !important; } html[d
 html[data-theme="dark"] .k8-sldcm-hd small, html[data-theme="dark"] .k8-sldcm-d small, html[data-theme="dark"] .k8-sldcm-w small, html[data-theme="dark"] .k8-sldcm-note, html[data-theme="dark"] .k8-sldcm-sum span { color: #cbd5e1 !important; }
 html[data-theme="dark"] .k8-sldcm-list li { border-color: #334155 !important; border-left-color: var(--c) !important; } html[data-theme="dark"] .k8-sldcm em { background: #0f172a !important; }
 html[data-theme="dark"] .k8-sldcm-x { background: #334155 !important; color: #e2e8f0 !important; } html[data-theme="dark"] .k8-sldcm-go { background: #0c4a6e !important; color: #e0f2fe !important; border-color: #38bdf8 !important; }
+
+/* v20.44 · ปุ่มบันทึกรูป A4 */
+.k8-sldcm-btns { display: flex; gap: 8px; margin-top: 12px; } .k8-sldcm-btns .k8-sldcm-go { margin-top: 0; flex: 1; }
+.k8-sldcm-png { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 12px; border: 0; background: #0369a1; color: #fff; font: 700 14.5px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-sldcm-png:disabled { opacity: .55; cursor: default; } .k8-sldcm-png:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
