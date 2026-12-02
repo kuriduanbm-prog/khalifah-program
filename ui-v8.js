@@ -3823,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.46';
+  const APP_VERSION = '20.47';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14897,6 +14897,20 @@ window.k8PdWho = function (sid) {
     paintBar();
   }
   window.k8PrayerSyncCheck = check;
+  // v20.47 · ป้ายในประวัติละหมาดของนักเรียน: ถึงระบบแล้ว / รอส่ง / ยังไม่ถึงระบบ / อยู่ในบัญชีอื่น
+  window.k8PrSyncPill = function (p) {
+    try {
+      const st = me(); if (!st || !p) return ''; const id = lid(p); if (!id || !/^PRY-/.test(id) || /^PRY-(APPR|ROLL|ADM)/.test(id)) return '';
+      const pill = (cls, t, tip) => '<span class="k8-sync-pill ' + cls + '" title="' + tip + '">' + t + '</span>';
+      if (pending().indexOf(id) !== -1) return pill('is-wait', '⏳ รอส่ง', 'อยู่ในเครื่อง กำลังรอส่งเข้าระบบ · ต่ออินเทอร์เน็ตแล้วเปิดแอปค้างไว้สักครู่');
+      if (S.me && nid(S.me) !== nid(st.studentId)) return pill('is-bad', '⚠ บัญชีไม่ตรง', 'เครื่องนี้เชื่อมต่อระบบด้วยบัญชีของนักเรียนคนอื่น · ออกจากระบบแล้วเข้าใหม่ด้วยบัญชีของตัวเอง');
+      if (S.missing[id]) return pill('is-bad', '⚠ ยังไม่ถึงระบบ', 'ระบบยังไม่มีรายการนี้ · กด "ส่งอีกครั้ง" ที่แถบด้านล่าง');
+      if (S.found[id]) return pill('is-ok', '✓ ถึงระบบแล้ว', 'แอดมินเห็นรายการนี้แล้ว');
+      if (p._unsynced) return pill('is-wait', '⏳ กำลังตรวจ', 'กำลังตรวจว่าถึงระบบหรือยัง');
+    } catch (e) {}
+    return '';
+  };
+  const sig = () => JSON.stringify([Object.keys(S.found).length, Object.keys(S.missing).sort(), S.me || '', pending().length]); const chk0 = check; check = async function (force) { const s0 = sig(); const r = await chk0(force); if (sig() === s0) return r; try { if (typeof renderPrayerHistory === 'function' && document.getElementById('view-prayer') && document.getElementById('view-prayer').classList.contains('active')) renderPrayerHistory(); } catch (e) {} return r; }; window.k8PrayerSyncCheck = check;
   const missList = () => locals().filter((p) => S.missing[lid(p)] && pending().indexOf(lid(p)) === -1);
   function reasonOf(id) { try { const D = JSON.parse(localStorage.getItem('khalifah_outbox_dropped') || '{}'); return D[id] || null; } catch (e) { return null; } }
   function paintBar() {

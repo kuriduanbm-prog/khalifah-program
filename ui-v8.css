@@ -8150,3 +8150,12 @@ html[data-theme="dark"] .k8-sldcm-x { background: #334155 !important; color: #e2
 .k8-sldcm-btns { display: flex; gap: 8px; margin-top: 12px; } .k8-sldcm-btns .k8-sldcm-go { margin-top: 0; flex: 1; }
 .k8-sldcm-png { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 12px; border: 0; background: #0369a1; color: #fff; font: 700 14.5px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
 .k8-sldcm-png:disabled { opacity: .55; cursor: default; } .k8-sldcm-png:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+
+/* v20.47 · ป้ายสถานะการส่งในประวัติละหมาด */
+.k8-sync-pill { display: inline-flex; align-items: center; gap: 4px; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid; white-space: nowrap; }
+.k8-sync-pill.is-ok { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+.k8-sync-pill.is-wait { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+.k8-sync-pill.is-bad { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+html[data-theme="dark"] .k8-sync-pill.is-ok { color: #86efac !important; background: #052e16 !important; border-color: #166534 !important; }
+html[data-theme="dark"] .k8-sync-pill.is-wait { color: #fde68a !important; background: #451a03 !important; border-color: #b45309 !important; }
+html[data-theme="dark"] .k8-sync-pill.is-bad { color: #fecaca !important; background: #450a0a !important; border-color: #b91c1c !important; }
