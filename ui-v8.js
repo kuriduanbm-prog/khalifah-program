@@ -3823,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.49';
+  const APP_VERSION = '20.50';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -12762,9 +12762,19 @@ window.k8HfMiss = function (slot) {
   function paintBadge() { const e = document.getElementById('hfSlN'); if (!e || !MY) return; const n = MY.filter((x) => x.status === 'approved' && x.to >= ymd(new Date())).length; e.hidden = !n; e.textContent = n; }
   window.k8SlOpen = function () { const el = document.getElementById('k8Sl'); if (!el) return; el.hidden = false; document.documentElement.classList.add('k8-docs-open'); try { history.pushState({ k8sl: 1 }, ''); } catch (e) {} renderStu(); loadMine(); };
   window.k8SlF = function (k, v, soft) { F[k] = v; if (k === 'type' && v === 'กลับบ้าน' && !F.where) F.where = 'บ้าน'; if (k === 'from' && (!F.range || F.to < v)) F.to = v; if (k === 'range' && !v) F.to = F.from; if (!soft) renderStu(); else { paintSlip(); const el = document.getElementById('k8SlDocs'); if (el && /^(from|to|range)$/.test(k)) el.outerHTML = docsField(); } };
-  window.k8SlWhere = function (k) { F.where = k; if (k !== 'อื่น ๆ') F.other = ''; renderStu(); if (k === 'อื่น ๆ') setTimeout(() => { const o = document.getElementById('k8SlWhereO'); if (o) o.focus(); }, 30); };
+  // v20.50 · เลือก "ที่หอพัก" → เด้งข้อความให้นักเรียนกดตกลงรับทราบก่อน
+  function dormAck(then) {
+    const old = document.getElementById('k8SlDorm'); if (old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8SlDorm" role="alertdialog" aria-modal="true" aria-labelledby="k8SlDormT" aria-describedby="k8SlDormD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic" aria-hidden="true">🛏️</span><h3 id="k8SlDormT">ลาอยู่หอพัก</h3><p id="k8SlDormD">อยู่หอพัก <b>ยังต้องเช็คละหมาดและถ่ายรูปรายงานตามปกติ</b></p><div class="k8-sldorm-b"><button type="button" class="is-no">ยกเลิก</button><button type="button" class="is-ok">ตกลง รับทราบ</button></div></div></div>');
+    const m = document.getElementById('k8SlDorm'); const close = (ok) => { m.remove(); if (ok) { F.dormAck = true; then && then(); } };
+    m.querySelector('.is-ok').onclick = () => close(true); m.querySelector('.is-no').onclick = () => close(false);
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } });
+    setTimeout(() => { const b = m.querySelector('.is-ok'); if (b) b.focus(); }, 30);
+  }
+  window.k8SlWhere = function (k) { if (k === 'หอพัก' && !F.dormAck) { dormAck(() => window.k8SlWhere(k)); return; } F.where = k; if (k !== 'อื่น ๆ') F.other = ''; renderStu(); if (k === 'อื่น ๆ') setTimeout(() => { const o = document.getElementById('k8SlWhereO'); if (o) o.focus(); }, 30); };
   window.k8SlSend = async function () {
     if (!F.where) { toast('เลือกว่าต้องการลาอยู่ที่ไหน (หอพัก / บ้าน / ที่อื่น ๆ)', 'warning'); return; }
+    if (whereKey() === 'หอพัก' && !F.dormAck) { dormAck(() => window.k8SlSend()); return; } // v20.50
     if (F.where === 'อื่น ๆ' && !String(F.other || '').trim()) { toast('ระบุสถานที่ที่อยู่ตอนนี้ด้วย', 'warning'); const o = document.getElementById('k8SlWhereO'); if (o) o.focus(); return; }
     if (F.type === 'อื่น ๆ' && !F.reason.trim()) { toast('เลือก "อื่น ๆ" ต้องกรอกรายละเอียดด้วย', 'warning'); const o = document.getElementById('k8SlReason'); if (o) o.focus(); return; }
     if (!F.allDay && !(F.tTo > F.tFrom)) { toast('เวลาสิ้นสุดต้องหลังเวลาเริ่ม', 'warning'); return; }
@@ -12772,7 +12782,7 @@ window.k8HfMiss = function (slot) {
     F.busy = true; renderStu();
     let r = null; try { r = await gasApiCall('requestStudentLeave', { data: { from: F.from, to: F.range ? F.to : F.from, allDay: F.allDay, tFrom: F.tFrom, tTo: F.tTo, type: F.type, where: F.where === 'อื่น ๆ' ? 'อื่น ๆ: ' + String(F.other || '').trim() : F.where, reason: F.reason.trim() || F.type, photos: F.docs.slice() } }, F.docs.length ? 90000 : 30000); } catch (e) {}
     F.busy = false;
-    if (r && r.success) { toast(r.message, 'success'); F.where = ''; F.reason = ''; F.other = ''; F.docs = []; await loadMine(); } else { toast((r && r.message) || 'ส่งไม่สำเร็จ', 'error'); renderStu(); }
+    if (r && r.success) { toast(r.message, 'success'); F.where = ''; F.dormAck = false; F.reason = ''; F.other = ''; F.docs = []; await loadMine(); } else { toast((r && r.message) || 'ส่งไม่สำเร็จ', 'error'); renderStu(); }
   };
   window.k8SlCancel = async function (id) { if (!window.confirm('ยกเลิกคำขอลานี้?')) return; let r = null; try { r = await gasApiCall('cancelStudentLeave', { id }, 20000); } catch (e) {} if (r && r.success) { toast(r.message, 'success'); loadMine(); } else toast((r && r.message) || 'ไม่สำเร็จ', 'error'); };
   window.addEventListener('popstate', () => { if (history.state && history.state.k8sl) return; const el = document.getElementById('k8Sl'); if (el && !el.hidden) { el.hidden = true; document.documentElement.classList.remove('k8-docs-open'); } });
