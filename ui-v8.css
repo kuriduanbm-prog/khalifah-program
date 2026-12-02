@@ -8116,3 +8116,32 @@ html[data-theme="dark"] .k8-thm li.is-soon { background: #450a0a !important; bor
 .k8-na2-ck input:focus-visible, .k8-na2-delsel:focus-visible, .k8-na2-selx:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
 html[data-theme="dark"] .k8-na2-selbar { background: #1e293b !important; border-color: #334155 !important; } html[data-theme="dark"] .k8-na2-ck { color: #e2e8f0 !important; }
 html[data-theme="dark"] .k8-na2-selx { background: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; } html[data-theme="dark"] .k8-na2-list li.is-sel { background: #450a0a !important; }
+
+/* v20.43 · ตัวเลขการลา แตะดูรายการ */
+.k8-sld-cnt button { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 4px; border-radius: 10px; background: #f8fafc; border: 1px solid transparent; cursor: pointer; font: inherit; }
+.k8-sld-cnt button:hover { border-color: #bae6fd; background: #f0f9ff; } .k8-sld-cnt button i { font-style: normal; font-size: 11px; color: #0369a1; font-weight: 600; }
+.k8-sld-cnt button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+.k8-sldcm { position: fixed; inset: 0; z-index: 100040; background: rgba(15,23,42,.55); display: flex; align-items: flex-end; justify-content: center; font-family: 'IBM Plex Sans Thai', sans-serif; }
+@media (min-width: 640px) { .k8-sldcm { align-items: center; padding: 16px; } }
+.k8-sldcm-box { width: min(560px, 100%); max-height: 85dvh; overflow: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 16px; box-sizing: border-box; }
+@media (min-width: 640px) { .k8-sldcm-box { border-radius: 20px; } }
+.k8-sldcm-hd { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; } .k8-sldcm-hd > div { flex: 1; min-width: 0; }
+.k8-sldcm-hd h3 { margin: 0 0 2px; font-size: 17px; color: #0f172a; } .k8-sldcm-hd small { font-size: 13px; color: #475569; }
+.k8-sldcm-x { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 0; background: #f1f5f9; color: #334155; font-size: 16px; cursor: pointer; }
+.k8-sldcm-sum { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; } .k8-sldcm-sum span { margin-left: auto; font-size: 13px; color: #334155; font-weight: 600; }
+.k8-sldcm em { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--c); padding: 3px 10px; border-radius: 999px; border: 1.5px solid var(--c); background: #fff; }
+.k8-sldcm em i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.k8-sldcm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.k8-sldcm-list li { display: flex; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid var(--c); }
+.k8-sldcm-d { flex: none; width: 118px; display: flex; flex-direction: column; } .k8-sldcm-d b { font-size: 14px; color: #0f172a; } .k8-sldcm-d small { font-size: 12px; color: #64748b; }
+.k8-sldcm-w { flex: 1; min-width: 0; } .k8-sldcm-w p { margin: 4px 0 0; font-size: 13.5px; color: #1e293b; } .k8-sldcm-w small { font-size: 12px; color: #64748b; }
+.k8-sldcm-empty { justify-content: center; color: #64748b; border-left-color: #e2e8f0 !important; }
+.k8-sldcm-note { margin: 10px 0 0; font-size: 12.5px; color: #64748b; }
+.k8-sldcm-go { margin-top: 12px; width: 100%; min-height: 44px; border-radius: 12px; border: 1.5px solid #0369a1; background: #f0f9ff; color: #0c4a6e; font: 700 14.5px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-sldcm button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+@media (max-width: 420px) { .k8-sldcm-list li { flex-direction: column; gap: 6px; } .k8-sldcm-d { width: auto; flex-direction: row; gap: 8px; align-items: baseline; } }
+html[data-theme="dark"] .k8-sld-cnt button { background: #0f172a !important; } html[data-theme="dark"] .k8-sld-cnt button i { color: #7dd3fc !important; }
+html[data-theme="dark"] .k8-sldcm-box { background: #1e293b !important; } html[data-theme="dark"] .k8-sldcm-hd h3, html[data-theme="dark"] .k8-sldcm-d b, html[data-theme="dark"] .k8-sldcm-w p { color: #f1f5f9 !important; }
+html[data-theme="dark"] .k8-sldcm-hd small, html[data-theme="dark"] .k8-sldcm-d small, html[data-theme="dark"] .k8-sldcm-w small, html[data-theme="dark"] .k8-sldcm-note, html[data-theme="dark"] .k8-sldcm-sum span { color: #cbd5e1 !important; }
+html[data-theme="dark"] .k8-sldcm-list li { border-color: #334155 !important; border-left-color: var(--c) !important; } html[data-theme="dark"] .k8-sldcm em { background: #0f172a !important; }
+html[data-theme="dark"] .k8-sldcm-x { background: #334155 !important; color: #e2e8f0 !important; } html[data-theme="dark"] .k8-sldcm-go { background: #0c4a6e !important; color: #e0f2fe !important; border-color: #38bdf8 !important; }

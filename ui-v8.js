@@ -3815,7 +3815,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.42';
+  const APP_VERSION = '20.43';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14059,7 +14059,7 @@ window.k8PdWho = function (sid) {
   window.k8LeaveCounts = function (list, sid, ref) {
     const P = periods(ref); const k = sid == null ? null : nid(sid); const out = {};
     Object.keys(P).forEach((key) => {
-      const [a, b] = P[key]; const L = (list || []).filter((x) => live(x) && (k == null || nid(x.sid) === k) && !(String(x.to || x.from) < a || String(x.from) > b));
+      const [a, b] = P[key]; const L = (list || []).filter((x) => live(x) && !/^SLB/.test(String(x.batch || '')) && (k == null || nid(x.sid) === k) && !(String(x.to || x.from) < a || String(x.from) > b)); // v20.43 · ไม่นับ "ลาให้ทุกคน" (วันหยุด)
       out[key] = { n: L.length, d: L.reduce((s, x) => s + daysIn(x, a, b), 0), from: a, to: b, label: P[key][2], term: P[key][3] || '' };
     });
     return out;
@@ -14137,7 +14137,7 @@ window.k8PdWho = function (sid) {
           const x = r.x; const c = window.k8LeaveCounts(S.list, x.sid, S.day);
           return '<li style="--c:' + (TYC[x.type] || '#475569') + '"><button type="button" class="k8-sld-who" onclick="k8SldWho(\'' + esc(x.sid) + '\')"><span class="k8-sld-av" aria-hidden="true">' + esc(String(r.name).replace(/^(นาย|นางสาว|นาง|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)\s*/, '').charAt(0) || '?') + '</span><span><b>' + esc(r.name) + '</b><small>ม.' + esc(r.g || '-') + ' · ' + esc(x.sid) + ((r.s && r.s.schoolName) ? ' · ' + esc(r.s.schoolName) : '') + '</small></span></button>' +
             '<div class="k8-sld-why"><em class="k8-sld-type"><i></i>' + esc(x.type || 'ลา') + '</em>' + (x.status === 'pending' ? '<em class="k8-sld-pend">รออนุมัติ</em>' : '') + '<p>' + esc(x.reason && x.reason !== x.type ? x.reason : 'ไม่ได้ระบุรายละเอียด') + '</p><small>' + esc(spanTxt(x)) + ' · ' + esc(timeTxt(x)) + (x.where ? ' · อยู่' + esc(/^(หอพัก|บ้าน)/.test(x.where) ? x.where : ' ' + whereTxt(x.where)) : '') + '</small>' + (typeof window.k8LeaveDocsHtml === 'function' ? window.k8LeaveDocsHtml(x.docs, 'is-sm') : '') + '</div>' +
-            '<div class="k8-sld-cnt" aria-label="จำนวนครั้งที่ลา"><span><small>สัปดาห์นี้</small><b>' + c.w.n + '</b></span><span><small>เดือนนี้</small><b>' + c.m.n + '</b></span><span><small>เทอมนี้</small><b>' + c.t.n + '</b></span></div>' +
+            '<div class="k8-sld-cnt" role="group" aria-label="จำนวนครั้งที่ลา · แตะเพื่อดูรายการ">' + [['w', 'สัปดาห์นี้'], ['m', 'เดือนนี้'], ['t', 'เทอมนี้']].map(([kk, ll]) => '<button type="button" onclick="k8SldCnt(\'' + esc(x.sid) + '\',\'' + kk + '\')" aria-label="' + ll + ' ลา ' + c[kk].n + ' ครั้ง · ดูรายการ"><small>' + ll + '</small><b>' + c[kk].n + '</b><i aria-hidden="true">ดู ›</i></button>').join('') + '</div>' +
             (x.status === 'pending' && canAns() ? '<div class="k8-sld-acts"><button type="button" class="is-ok" onclick="k8SldAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button><button type="button" class="is-no" onclick="k8SldAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : '') + '</li>';
         }).join('') + '</ul></section>';
       });
@@ -14217,6 +14217,23 @@ window.k8PdWho = function (sid) {
   window.k8SldSt = function (k) { S.st = k; paint(); };
   window.k8SldG = function (g) { S.g = g; paint(); };
   window.k8SldWho = function (sid) { if (window.k8SpOpen && stuOf(sid)) window.k8SpOpen(sid); };
+  // v20.43 · แตะตัวเลข สัปดาห์/เดือน/เทอม → รายการลาของนักเรียนในช่วงนั้น
+  window.k8SldCnt = function (sid, key) {
+    const c = window.k8LeaveCounts(S.list, sid, S.day)[key]; if (!c) return;
+    const k = nid(sid); const st = stuOf(sid); const nm = (st && st.fullName) || sid;
+    const L = (S.list || []).filter((x) => live(x) && !/^SLB/.test(String(x.batch || '')) && nid(x.sid) === k && !(String(x.to || x.from) < c.from || String(x.from) > c.to)).sort((a, b) => String(b.from).localeCompare(String(a.from)));
+    const hol = (S.list || []).filter((x) => live(x) && /^SLB/.test(String(x.batch || '')) && nid(x.sid) === k && !(String(x.to || x.from) < c.from || String(x.from) > c.to)).length;
+    const byT = {}; L.forEach((x) => { byT[x.type || 'ลา'] = (byT[x.type || 'ลา'] || 0) + 1; });
+    const old = document.getElementById('k8SldCm'); if (old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldcm" id="k8SldCm" role="dialog" aria-modal="true" aria-labelledby="k8SldCmT" onclick="if(event.target===this)this.remove()"><div class="k8-sldcm-box">' +
+      '<div class="k8-sldcm-hd"><div><h3 id="k8SldCmT">การลา' + esc(c.label) + ' · ' + L.length + ' ครั้ง</h3><small>' + esc(nm) + ' · ' + esc(dShort(c.from)) + ' – ' + esc(dShort(c.to)) + (c.term ? ' · ' + esc(c.term) : '') + '</small></div><button type="button" class="k8-sldcm-x" aria-label="ปิด" onclick="document.getElementById(\'k8SldCm\').remove()">✕</button></div>' +
+      (L.length ? '<p class="k8-sldcm-sum">' + Object.keys(byT).map((t) => '<em style="--c:' + (TYC[t] || '#475569') + '"><i></i>' + esc(t) + ' ' + byT[t] + '</em>').join('') + '<span>รวม ' + c.d + ' วันเรียน</span></p>' : '') +
+      '<ul class="k8-sldcm-list">' + (L.length ? L.map((x) => '<li style="--c:' + (TYC[x.type] || '#475569') + '"><div class="k8-sldcm-d"><b>' + esc(spanTxt(x)) + '</b><small>' + esc(timeTxt(x)) + ' · ' + daysIn(x, c.from, c.to) + ' วันเรียน</small></div><div class="k8-sldcm-w"><em><i></i>' + esc(x.type || 'ลา') + '</em><p>' + esc(x.reason && x.reason !== x.type ? x.reason : 'ไม่ได้ระบุรายละเอียด') + '</p>' + (x.where ? '<small>อยู่' + esc(/^(หอพัก|บ้าน)/.test(x.where) ? x.where : ' ' + x.where) + '</small>' : '') + '</div></li>').join('') : '<li class="k8-sldcm-empty">ไม่มีการลาในช่วงนี้</li>') + '</ul>' +
+      (hol ? '<p class="k8-sldcm-note">ไม่นับวันหยุดที่แอดมิน "ลาให้ทุกคน" (' + hol + ' ครั้ง)</p>' : '') +
+      '<button type="button" class="k8-sldcm-go" onclick="document.getElementById(\'k8SldCm\').remove();k8SldWho(\'' + esc(sid) + '\')">ดูข้อมูลนักเรียน</button></div></div>');
+    const m = document.getElementById('k8SldCm'); const xb = m.querySelector('.k8-sldcm-x'); if (xb) xb.focus();
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); m.remove(); } });
+  };
   window.k8SldAns = async function (id, act) {
     if (typeof window.k8SlAns === 'function') await window.k8SlAns(id, act);
     load(true);
