@@ -325,9 +325,17 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     el.className = 'hf-stars hf-stars-badge';
     el.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><b>' + r.n + '</b>';
     { const ph = document.getElementById('hfPhoto'); if (ph) { const a = ph.getBoundingClientRect(), b = host.getBoundingClientRect(); if (a.width) el.style.left = (a.left - b.left + a.width / 2) + 'px'; } }
-    const key = 'k8_star_seen_' + String(st.studentId).replace(/^0+/, '');
-    let seen = ''; try { seen = localStorage.getItem(key) || ''; } catch (e) {}
-    if (r.last && r.last !== seen) { try { localStorage.setItem(key, r.last); } catch (e) {} if (window.k8StarCelebrate) setTimeout(() => window.k8StarCelebrate(r.n), 700); }
+    // v20.46 · ฉลองดาวแค่ครั้งเดียวต่อดาวใหม่: เทียบ "จำนวนดาว" จากระบบ (ไม่ใช้วันที่ ซึ่งสลับไปมาระหว่างค่าในเครื่องกับค่าจากระบบ → เด้งทุกครั้งที่เปิดแอป)
+    if (!sv) return; // รอค่าจากระบบก่อน
+    if (window.k8IsPreview && window.k8IsPreview()) return; // แอดมินดูตัวอย่าง: ไม่เด้ง
+    const sk = String(st.studentId).replace(/\D/g, '').replace(/^0+/, '');
+    const keyN = 'k8_star_seen_n_' + sk; let seenN = -1; try { const v = localStorage.getItem(keyN); seenN = v == null ? -1 : (parseInt(v, 10) || 0); } catch (e) {}
+    if (seenN < 0) { // เครื่องนี้ยังไม่เคยจำ: ถ้าเคยฉลองด้วยระบบเดิม (มี k8_star_seen_) → ถือว่าเห็นแล้ว
+      let old = ''; try { old = localStorage.getItem('k8_star_seen_' + String(st.studentId).replace(/^0+/, '')) || ''; } catch (e) {}
+      if (old) { try { localStorage.setItem(keyN, String(r.n)); } catch (e) {} return; }
+    }
+    if (r.n > seenN) { try { localStorage.setItem(keyN, String(r.n)); } catch (e) {} if (window.k8StarCelebrate) setTimeout(() => window.k8StarCelebrate(r.n), 700); }
+    else if (r.n < seenN) { try { localStorage.setItem(keyN, String(r.n)); } catch (e) {} } // แอดมินลบดาว → ปรับตาม
   }
 
   function renderHomeF() {
@@ -3815,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.45';
+  const APP_VERSION = '20.46';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
