@@ -3823,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.52';
+  const APP_VERSION = '20.53';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -12769,7 +12769,7 @@ window.k8HfMiss = function (slot) {
   function dormAck(then) {
     const old = document.getElementById('k8SlDorm'); if (old) old.remove();
     document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8SlDorm" role="alertdialog" aria-modal="true" aria-labelledby="k8SlDormT" aria-describedby="k8SlDormD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic" aria-hidden="true">🛏️</span><h3 id="k8SlDormT">ลาอยู่หอพัก</h3><p id="k8SlDormD">อยู่หอพัก <b>ยังต้องเช็คละหมาดและถ่ายรูปรายงานตามปกติ</b><br>และต้อง<b>กดถ่ายรูปบรรยากาศในหอพัก</b>ส่งเป็นหลักฐานอย่างน้อย 1 รูป</p><div class="k8-sldorm-b"><button type="button" class="is-no">ยกเลิก</button><button type="button" class="is-ok">ตกลง รับทราบ</button></div></div></div>');
-    const m = document.getElementById('k8SlDorm'); const close = (ok) => { m.remove(); if (ok) { F.dormAck = true; then && then(); } };
+    const m = document.getElementById('k8SlDorm'); const close = (ok) => { m.remove(); if (ok) { F.dormAck = true; then && then(); /* v20.53 · กดตกลงแล้วเปิดกล้องทันที (ยังอยู่ใน user gesture) */ if (!(F.docCam || []).some(Boolean)) { const inp = document.querySelector('#k8SlDocs input[capture]'); if (inp) try { inp.click(); } catch (e) {} } } };
     m.querySelector('.is-ok').onclick = () => close(true); m.querySelector('.is-no').onclick = () => close(false);
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } });
     setTimeout(() => { const b = m.querySelector('.is-ok'); if (b) b.focus(); }, 30);
