@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.58'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.59'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8785,11 +8785,12 @@ function starWeekCompute_(sun, fri, today) {
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
   const all = getAllStudents().data || []; const stBy = {}; all.forEach(function (x) { stBy[nid(x.studentId)] = x; });
   const studs = all.filter(function (x) { return x && x.studentId && !/ลาออก|สำเร็จ|พ้นสภาพ|จำหน่าย|พักการเรียน/.test(String(x.status || '')) && (!/^\d{4}-\d{2}-\d{2}/.test(String(x.registeredAt || '')) || String(x.registeredAt).slice(0, 10) <= sun); });
-  const RANK = { ok: 3, ex: 2, late: 1, wp: 1, miss: 0 }; const rule = spRule_();
+  const RANK = { ok: 3, per: 2, ex: 2, late: 1, wp: 1, miss: 0 }; const rule = spRule_();
   const kindOf = function (r, ds) {
     const st = String(r[14] || '').trim();
     if (/อนุมัติ/.test(st) || /^PRY-APPR/.test(String(r[0]))) return 'late';
-    if (/อุซุร|ประจำเดือน|ป่วย|^ลา/.test(st)) return 'ex';
+    if (/อุซุร|ประจำเดือน/.test(st)) return 'per'; // v20.59 · แยกประจำเดือน (ดาวดวงที่ 3+ นับเป็นตรงเวลา)
+    if (/ป่วย|^ลา/.test(st)) return 'ex';
     if (/ขาด/.test(st)) return 'miss';
     const s0 = stBy[nid(r[1])]; const boyFri = new Date(ds + 'T12:00:00+07:00').getUTCDay() === 5 && jumuahGender_(s0) === 'ชาย';
     let late = /สาย|ช้า/.test(st);
@@ -8814,24 +8815,34 @@ function starWeekCompute_(sun, fri, today) {
   const onPeriod = function (sid, ds) { return periods.some(function (x) { return nid(x.studentId) === sid && ds >= String(x.start || '') && ds <= String(x.end || (x.status === 'active' && today) || x.start || ''); }); };
   // v19.88 · ดาว = เขียวครบทั้งสัปดาห์ · สาย/ขาด/ลาทุกกรณี (ลา อุซุร ป่วย ประจำเดือน ลาออกนอกหอ)/ผิดสถานที่/ไม่ได้เช็ค = ไม่ได้ดาว
   const WHY = { late: 'มาสาย', wp: 'ผิดสถานที่', miss: 'ขาด', none: 'ไม่ได้เช็ค', ex: 'ลา/อุซุร', lv: 'ลา (อนุมัติ)', per: 'ประจำเดือน' };
-  const win = [], why = {};
-  studs.forEach(function (st) {
+  const win = [], winP = [], why = {};
+  // v20.59 · perOk = นับช่วงประจำเดือน (อุซุร) เป็นตรงเวลา · ใช้กับดาวดวงที่ 3 ขึ้นไป (ตรงเวลาครบ 1 เดือน)
+  const check = function (st, perOk) {
     const sid = nid(st.studentId); const girl = periodIsGirl_(st); let ok = true, counted = 0, reason = '';
     days.forEach(function (ds) {
       if (!ok) return;
       if (onLeave(sid, ds)) { ok = false; reason = starDateTh_(ds) + ' · ' + WHY.lv; return; }
+      const perDay = girl && onPeriod(sid, ds);
       PRAYER_SLOTS_.forEach(function (slot0, si) {
         if (!ok) return; const sl = formatPrayerTimeThai(slot0); const kd = best[sid + '|' + ds + '|' + sl];
         if (kd === 'ok') counted++;
-        else if (kd) { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + WHY[kd]; }
+        else if (perOk && girl && (kd === 'per' || (!kd && perDay))) counted++;
+        else if (kd) { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + (WHY[kd] || WHY.ex); }
         else if (si === 0 && !girl) return; // ซุบฮิชาย: แอดมินเช็คชื่อให้
-        else { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + (girl && onPeriod(sid, ds) ? WHY.per : WHY.none); }
+        else { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + (perDay ? WHY.per : WHY.none); }
       });
     });
-    if (ok && counted > 0) win.push(st); else why[sid] = reason || 'ไม่มีบันทึกละหมาดในสัปดาห์นี้';
+    return { ok: ok && counted > 0, reason: reason };
+  };
+  studs.forEach(function (st) {
+    const sid = nid(st.studentId); const a = check(st, false);
+    if (a.ok) { win.push(st); winP.push(st); return; }
+    why[sid] = a.reason || 'ไม่มีบันทึกละหมาดในสัปดาห์นี้';
+    if (periodIsGirl_(st) && check(st, true).ok) winP.push(st);
   });
-  win.sort(function (a, b) { return String(a.grade).localeCompare(String(b.grade)) || String(a.fullName).localeCompare(String(b.fullName)); });
-  return { win: win, why: why, days: days };
+  const srt = function (a, b) { return String(a.grade).localeCompare(String(b.grade)) || String(a.fullName).localeCompare(String(b.fullName)); };
+  win.sort(srt); winP.sort(srt);
+  return { win: win, winP: winP, why: why, days: days };
 }
 function starWeekRange_(now) {
   const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
@@ -8843,15 +8854,16 @@ function starWeekRange_(now) {
 /** v20.57 · ดาวละหมาดดวงที่ 1–2: ตรงเวลาครบสัปดาห์ (เหมือนเดิม) · ดวงที่ 3 ขึ้นไป: ต้องตรงเวลาครบ 1 เดือน (4 สัปดาห์ติดกัน)
  *  นับสัปดาห์ติดกันใน Script Property STAR_STREAK_JSON = { sid: { n, last, aw } } */
 const STAR_MONTH_WEEKS_ = 4, STAR_FREE_WEEKLY_ = 2;
-function starStreakSplit_(sun, win) {
+function starStreakSplit_(sun, win, winP) {
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
   const have = {}; const sh = starSheet_();
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) { const m = String(r[0]).match(/^W-(\d{4}-\d{2}-\d{2})-(\d+)$/); if (m && m[1] !== sun) have[m[2]] = (have[m[2]] || 0) + 1; });
   let S = {}; try { S = JSON.parse(getProp_('STAR_STREAK_JSON') || '{}') || {}; } catch (e) { S = {}; }
-  const award = [], progress = []; const winIds = {};
-  win.forEach(function (x) {
-    const k = nid(x.studentId); winIds[k] = 1; const prev = have[k] || 0;
-    if (prev < STAR_FREE_WEEKLY_) { award.push({ x: x, nth: prev + 1, month: false }); return; }
+  const award = [], progress = []; const winIds = {}; const strict = {}; win.forEach(function (x) { strict[nid(x.studentId)] = 1; });
+  (winP || win).forEach(function (x) {
+    const k = nid(x.studentId); const prev = have[k] || 0;
+    if (prev < STAR_FREE_WEEKLY_) { if (strict[k]) { winIds[k] = 1; award.push({ x: x, nth: prev + 1, month: false }); } return; } // ดวง 1–2: กติกาเดิม (ประจำเดือนไม่นับ)
+    winIds[k] = 1;
     let t = S[k] || { n: 0, last: '' };
     if (t.last !== sun) { t = { n: (t.last && t.last < sun ? t.n : 0) + 1, last: sun }; if (t.n >= STAR_MONTH_WEEKS_) { t.aw = sun; t.n = 0; } }
     S[k] = t;
@@ -8861,14 +8873,14 @@ function starStreakSplit_(sun, win) {
   try { setProp_('STAR_STREAK_JSON', JSON.stringify(S)); } catch (e) {}
   return { award: award, progress: progress };
 }
-function starWeekPublish_(sun, fri, win0, now) {
+function starWeekPublish_(sun, fri, win0, now, winP) {
   const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
-  const sp = starStreakSplit_(sun, win0 || []);
+  const sp = starStreakSplit_(sun, win0 || [], winP);
   // ยังไม่ครบ 1 เดือน → แจ้งความคืบหน้า (ไม่ได้ดาว)
   sp.progress.forEach(function (o) {
     try { starNotify_('NTF-STAR-WP-' + nid(o.x.studentId) + '-' + sun, 'ละหมาดตรงเวลาครบสัปดาห์ · ' + o.n + '/' + STAR_MONTH_WEEKS_ + ' สัปดาห์',
-      'มาชาอัลลอฮ์ สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' คุณละหมาดตรงเวลาครบทุกเวลา\nดาวดวงที่ ' + o.nth + ' ต้องละหมาดตรงเวลาครบ 1 เดือน (' + STAR_MONTH_WEEKS_ + ' สัปดาห์ติดกัน) · ตอนนี้ได้ ' + o.n + ' สัปดาห์แล้ว อีก ' + (STAR_MONTH_WEEKS_ - o.n) + ' สัปดาห์ สู้ต่อนะ', [o.x.studentId], now, 'students'); } catch (e) {}
+      'มาชาอัลลอฮ์ สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' คุณละหมาดตรงเวลาครบทุกเวลา\nดาวดวงที่ ' + o.nth + ' ต้องละหมาดตรงเวลาครบ 1 เดือน (' + STAR_MONTH_WEEKS_ + ' สัปดาห์ติดกัน) · ช่วงมีประจำเดือนนับเป็นตรงเวลา · ตอนนี้ได้ ' + o.n + ' สัปดาห์แล้ว อีก ' + (STAR_MONTH_WEEKS_ - o.n) + ' สัปดาห์ สู้ต่อนะ', [o.x.studentId], now, 'students'); } catch (e) {}
   });
   const win = sp.award.map(function (o) { return o.x; }); const A = {}; sp.award.forEach(function (o) { A[nid(o.x.studentId)] = o; });
   if (!win.length) return;
@@ -8888,7 +8900,7 @@ function starWeekRun_(nowArg) {
   const now = nowArg || new Date(); const R = starWeekRange_(now);
   if (getProp_('STAR_WEEK_DONE') >= R.fri) return { skipped: true, week: R.sun };
   const res = starWeekCompute_(R.sun, R.fri, Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd'));
-  starWeekPublish_(R.sun, R.fri, res.win, now);
+  starWeekPublish_(R.sun, R.fri, res.win, now, res.winP);
   try { setProp_('STAR_WEEK_DONE', R.fri); } catch (e) {}
   return { week: R.sun, winners: res.win.map(function (x) { return x.studentId; }) };
 }
@@ -8911,7 +8923,7 @@ function recalcStarWeek_(d) {
     if (sh.getLastRow() > 1) { const col = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(); for (let i = col.length - 1; i >= 0; i--) { const m = String(col[i][0]).match(/^W-(\d{4}-\d{2}-\d{2})-\d+$/); if (m && m[1] === R.sun) sh.deleteRow(i + 2); } }
     const ns = getSpreadsheet().getSheetByName(SHEETS.NOTIFS);
     if (ns && ns.getLastRow() > 1) { const col = ns.getRange(2, 1, ns.getLastRow() - 1, 1).getValues(); const re = new RegExp('^NTF-STAR-(W|WS-\\d+|WP-\\d+)-' + R.sun + '$'); for (let i = col.length - 1; i >= 0; i--) if (re.test(String(col[i][0]))) ns.deleteRow(i + 2); }
-    starWeekPublish_(R.sun, R.fri, res.win, now);
+    starWeekPublish_(R.sun, R.fri, res.win, now, res.winP);
   } finally { unlock(); }
   out.applied = true; out.message = 'คำนวณใหม่แล้ว · ได้ดาว ' + res.win.length + ' คน';
   return out;
