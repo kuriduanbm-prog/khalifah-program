@@ -286,7 +286,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const lv = (ds) => { try { return !!(window.k8MyLeaveOn && window.k8MyLeaveOn(ds, '00:00', '23:59')); } catch (e) { return false; } };
     // สัปดาห์ที่จบแล้ว: เริ่มอาทิตย์ · จบศุกร์ (นับเมื่อถึงวันเสาร์)
     const end0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()); end0.setDate(end0.getDate() - ((end0.getDay() + 1) % 7)); // เสาร์ล่าสุด (วันนี้ถ้าเป็นเสาร์)
-    let n = 0, last = '';
+    const wk = []; // v20.57 · เก็บผลรายสัปดาห์ (ใหม่→เก่า) แล้วคิดดาวตามกติกา: ดวง 1–2 รายสัปดาห์ · ดวง 3+ ต้องครบ 4 สัปดาห์ติดกัน
     const earliest = prayers.reduce((m, p) => (!m || p.date < m ? p.date : m), '');
     for (let w = 0; w < 60; w++) {
       const sat = new Date(end0); sat.setDate(end0.getDate() - 7 * w); const sun = new Date(sat); sun.setDate(sat.getDate() - 6);
@@ -299,9 +299,11 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
         if (lv(ds)) { ok = false; break; }
         SLOT_ORDER.forEach((k) => { if (!ok) return; const r = byKey[ds + '|' + k]; if (r) { if (r.kind === 'ok' && !r.wp) counted++; else ok = false; } else if (!roll(k)) ok = false; });
       }
-      if (ok && counted > 0) { n++; if (!last) last = sunS; }
+      wk.push({ s: sunS, ok: ok && counted > 0 });
     }
-    return { n, last };
+    let n = 0, last = '', streak = 0;
+    wk.reverse().forEach((w) => { if (!w.ok) { streak = 0; return; } if (n < 2) { n++; last = w.s; return; } streak++; if (streak >= 4) { n++; last = w.s; streak = 0; } });
+    return { n, last, streak };
   }
   // v20.08 · ดาวบนบัตร: ใช้จำนวนจากประวัติดาวในระบบ (ตรงกับหน้ารายชื่อของแอดมิน) · ถ้ายังโหลดไม่ได้ ใช้การคำนวณในเครื่อง
   const SRV_STAR = {};
@@ -3823,7 +3825,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.57';
+  const APP_VERSION = '20.58';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8652,6 +8654,19 @@ window.k8RegBirthChange = function (v) {
     Q.busy = false; quotaPaint(); return Q.v;
   }
   window.k8PnQuota = quota;
+  // v20.57 · ใช้สิทธิ์แจ้งย้อนหลังครบแล้ว → หน้าต่างแจ้งเตือน (เห็นชัดกว่าข้อความมุมจอ)
+  function quotaPop(q, msg) {
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const d = (x) => { const p = String(x || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + M[+p[1] - 1] : ''; };
+    const lim = (q && q.limit) || 3; const old = document.getElementById('k8PnQPop'); if (old) old.remove();
+    const nx = q && q.weekEnd ? (() => { const t = new Date(q.weekEnd + 'T00:00:00'); t.setDate(t.getDate() + 2); return d(ymd(t)); })() : '';
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8PnQPop" role="alertdialog" aria-modal="true" aria-labelledby="k8PnQPopT" aria-describedby="k8PnQPopD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic is-warn" aria-hidden="true">⛔</span><h3 id="k8PnQPopT">ใช้สิทธิ์แจ้งย้อนหลังครบแล้ว</h3><p id="k8PnQPopD">' + (msg ? esc(msg) : 'แจ้งเหตุละหมาดย้อนหลังได้ <b>สัปดาห์ละ ' + lim + ' ครั้ง</b> · สัปดาห์นี้' + (q && q.weekStart ? ' (' + d(q.weekStart) + '–' + d(q.weekEnd) + ')' : '') + ' ใช้ครบ ' + lim + ' ครั้งแล้ว') + (nx ? '<br>ใช้สิทธิ์ได้อีกครั้งตั้งแต่วันอาทิตย์ที่ ' + nx : '') + '<br><small>เช็คละหมาดให้ตรงเวลาในแอปทุกครั้งนะ</small></p><div class="k8-sldorm-b"><button type="button" class="is-ok">รับทราบ</button></div></div></div>');
+    const m = document.getElementById('k8PnQPop'); const b = m.querySelector('.is-ok'); b.onclick = () => m.remove();
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.remove(); }); setTimeout(() => b.focus(), 30);
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
+  }
+  window.k8PnQuotaPop = quotaPop;
   function mine() {
     try { quota(false); } catch (e) {}
     const el = $('k8PnMineN'); if (!el) return;
@@ -8757,6 +8772,7 @@ window.k8RegBirthChange = function (v) {
     }
     if (!/ประจำเดือน|อุซุร/.test(reason)) { // v20.30 · เช็คสิทธิ์ก่อนส่ง (เซิร์ฟเวอร์ตรวจซ้ำอีกชั้น)
       const q = await quota(true);
+      if (q && q.left <= 0) { quotaPop(q); return; }
       if (q && todo.length > q.left) { toast(q.left <= 0 ? 'แจ้งละหมาดย้อนหลังได้สัปดาห์ละ ' + q.limit + ' ครั้ง · สัปดาห์นี้ใช้ครบแล้ว' : 'สัปดาห์นี้เหลือสิทธิ์แจ้งย้อนหลัง ' + q.left + ' ครั้ง · เลือกได้ไม่เกิน ' + q.left + ' เวลา', 'warning'); const qe = $('k8PnQuota'); if (qe) qe.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     }
     const sv = document.querySelector('.k8-pn-save');
@@ -8790,7 +8806,7 @@ window.k8RegBirthChange = function (v) {
     try { updateStudentPendingReqBadge(); } catch (e) {}
     try { refreshPrayerChipsStatus(); } catch (e) {}
     const msg = 'ส่งคำร้อง ' + todo.join(', ') + ' (' + thDate(date) + ') แล้ว · รอแอดมินอนุมัติ' + (dup.length ? ' · ข้าม ' + dup.join(', ') + ' (ส่งไปแล้ว)' : '');
-    if (rej.length && !ok && !fail) { toast(rej[0], 'warning'); return; }
+    if (rej.length && !ok && !fail) { if (/สัปดาห์ละ/.test(rej[0])) quotaPop(Q.v, rej[0]); else toast(rej[0], 'warning'); return; }
     toast(fail && !ok ? 'ส่งไม่สำเร็จ ระบบจะลองส่งใหม่อัตโนมัติ' : msg + (rej.length ? ' · ' + rej[0] : ''), fail && !ok ? 'warning' : 'success');
   };
 
@@ -13088,7 +13104,7 @@ window.k8HfMiss = function (slot) {
     const el = document.createElement('div'); el.id = 'k8Cele'; el.className = 'k8-cele'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'k8CeleT');
     const C = ['#facc15', '#22c55e', '#38bdf8', '#f472b6', '#a78bfa', '#fb923c'];
     let conf = ''; if (!reduce) for (let i = 0; i < 70; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + C[i % C.length] + ';animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's;animation-duration:' + (2.4 + Math.random() * 1.6).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></i>';
-    el.innerHTML = '<div class="k8-cele-conf" aria-hidden="true">' + conf + '</div><div class="k8-cele-card"><div class="k8-cele-star" aria-hidden="true">★</div><p class="k8-cele-ar" lang="ar" dir="rtl">مَا شَاءَ ٱللَّٰهُ</p><h2 id="k8CeleT">มาชาอัลลอฮ์ ยินดีด้วย!</h2><p>คุณละหมาดตรงเวลาครบหนึ่งสัปดาห์แล้ว<br>รับดาวเพิ่ม 1 ดวง' + (n > 1 ? ' · สะสม ' + n + ' ดวง' : '') + '</p><small>รักษาความดีนี้ต่อไปนะ ขออัลลอฮ์ทรงตอบแทน 🤲</small><button type="button" onclick="k8CeleClose()">อัลฮัมดุลิลลาฮ์ 🌟</button></div>';
+    el.innerHTML = '<div class="k8-cele-conf" aria-hidden="true">' + conf + '</div><div class="k8-cele-card"><div class="k8-cele-star" aria-hidden="true">★</div><p class="k8-cele-ar" lang="ar" dir="rtl">مَا شَاءَ ٱللَّٰهُ</p><h2 id="k8CeleT">มาชาอัลลอฮ์ ยินดีด้วย!</h2><p>' + (n >= 3 ? 'คุณละหมาดตรงเวลาครบ <b>1 เดือนเต็ม</b> (4 สัปดาห์ติดกัน)<br>ได้รับดาวดวงที่ ' + n : 'คุณละหมาดตรงเวลาครบหนึ่งสัปดาห์แล้ว<br>รับดาวเพิ่ม 1 ดวง' + (n > 1 ? ' · สะสม ' + n + ' ดวง' : '') + '<br><small>ดาวดวงที่ 3 ขึ้นไป ต้องละหมาดตรงเวลาครบ 1 เดือน</small>') + '</p><small>รักษาความดีนี้ต่อไปนะ ขออัลลอฮ์ทรงตอบแทน 🤲</small><button type="button" onclick="k8CeleClose()">อัลฮัมดุลิลลาฮ์ 🌟</button></div>';
     document.body.appendChild(el);
     setTimeout(() => { const b = el.querySelector('button'); if (b) b.focus(); }, 60);
     el.addEventListener('click', (e) => { if (e.target === el) window.k8CeleClose(); });
