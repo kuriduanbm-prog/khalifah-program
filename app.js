@@ -12360,7 +12360,8 @@ async function syncAllDataFromCloud(showToastMsg = false) {
           if (keepL.length) db.prayers = keepL.map(p => Object.assign({}, p, { _unsynced: true })).concat(db.prayers);
         }
       } catch (e) {}
-      k8SafeSetList('khalifah_prayer_history', db.prayers, db.prayers.filter(p => p && p._unsynced).length);
+      window.__k8PrMem = db.prayers; // v20.56 · เก็บในหน่วยความจำด้วย (ถ้าพื้นที่เก็บในเบราว์เซอร์เต็ม ข้อมูลยังไม่หาย)
+      if (!k8SafeSetList('khalifah_prayer_history', db.prayers, db.prayers.filter(p => p && p._unsynced).length)) { window.__k8StoreFull = true; try { if (!window.__k8StoreWarned && currentAdmin) { window.__k8StoreWarned = 1; showToast('พื้นที่เก็บข้อมูลของเบราว์เซอร์นี้เต็ม · ข้อมูลละหมาดจะโหลดจากระบบโดยตรง', 'warning'); } } catch (e) {} }
       const todayStr = new Date().toLocaleDateString('sv-SE');
       todayPrayers = db.prayers.filter(p => p.date === todayStr);
       // รายการที่ถ่ายแล้วแต่ยังส่งไม่ถึงระบบ (อยู่ในคิว) ต้องไม่หายไปจากหน้าจอ
@@ -13049,7 +13050,36 @@ function getAllCombinedPrayerHistory() {
     }
   });
 
+  // v20.56 · เติมข้อมูลจากระบบที่อยู่ในหน่วยความจำ (ผลซิงค์ล่าสุด + โหลดรายวัน) กรณีแคชในเครื่องเก่า/เต็ม
+  const addMem = (arr) => (Array.isArray(arr) ? arr : []).forEach(p => {
+    if (!p) return;
+    const sid = cleanIdString(p.studentId || '');
+    const slot = normalizePrayerSlotKey(p.prayerName || p.prayerTime || '');
+    const date = p.date || '';
+    if (sid && slot && date) { const k = `${sid}_${slot}_${date}`; if (!map[k]) map[k] = p; }
+  });
+  addMem(window.__k8PrMem);
+  try { Object.keys(window.__k8PrDay || {}).forEach(d => addMem(window.__k8PrDay[d].list)); } catch (e) {}
+
   return Object.values(map);
+}
+
+// v20.56 · หน้าติดตามละหมาดของแอดมิน: โหลดบันทึกของวันที่เลือกจากระบบโดยตรง (ไม่พึ่งแคชในเครื่องอย่างเดียว)
+function k8LoadPrayerDay(date, force) {
+  if (!date || !currentAdmin) return;
+  const D = window.__k8PrDay = window.__k8PrDay || {};
+  const today = new Date().toLocaleDateString('sv-SE');
+  const cur = D[date]; const ttl = date === today ? 60000 : 180000;
+  if (cur && (cur.busy || (!force && Date.now() - cur.at < ttl))) return;
+  D[date] = { at: Date.now(), busy: true, list: cur ? cur.list : [] };
+  gasApiCall('getPrayers', { date: date }, 45000).then(r => {
+    D[date].busy = false;
+    if (r && r.success && Array.isArray(r.data)) {
+      const before = (D[date].list || []).length; D[date].list = r.data.map(p => Object.assign({}, p, { date: p.date || date })); D[date].at = Date.now();
+      const sel = (document.getElementById('adminPrayerDateSelect') || {}).value || today;
+      if (sel === date && (r.data.length !== before || !cur)) { try { renderAdminPrayerDailyDashboard(); } catch (e) {} }
+    }
+  }).catch(() => { D[date].busy = false; });
 }
 
 function setAdminPrayerMode(mode) {
@@ -13175,6 +13205,7 @@ function renderAdminPrayerDailyDashboard() {
   // Retrieve matching prayer logs
   const allPrayers = getAllCombinedPrayerHistory();
   const dailyPrayers = allPrayers.filter(p => p.date === selectedDate);
+  try { k8LoadPrayerDay(selectedDate); } catch (e) {}
 
   // Group by student
   const studentMap = {};
