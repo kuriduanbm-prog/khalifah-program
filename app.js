@@ -3571,6 +3571,7 @@ function handleLateReqPhotoSelected(event) {
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, width, height);
+      { const bf = window.k8IsBlackFrame ? window.k8IsBlackFrame(canvas) : {}; if (bf.black) { try { event.target.value = ''; } catch (e) {} window.k8PhotoDarkAlert(bf); return; } } // v20.57
 
       tempLateReqPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
 
@@ -4606,10 +4607,26 @@ window.k8IsBlackFrame = function (canvas) {
     const w = 48, h = 36; const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(canvas, 0, 0, w, h);
     const d = x.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, dark = 0, mx = 0; const n = w * h;
-    for (let i = 0; i < d.length; i += 4) { const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; sum += l; sq += l * l; if (l < 14) dark++; if (l > mx) mx = l; }
+    let dim = 0; for (let i = 0; i < d.length; i += 4) { const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; sum += l; sq += l * l; if (l < 14) dark++; if (l < 40) dim++; if (l > mx) mx = l; }
     const mean = sum / n, sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
-    return { black: (mean < 8 && sd < 6 && mx < 40) || (dark / n > 0.985 && mx < 28), mean: Math.round(mean), sd: Math.round(sd) };
+    const black = (mean < 8 && sd < 6 && mx < 40) || (dark / n > 0.985 && mx < 28);
+    // v20.57 · มืดเกินไป (เกือบดำ มองไม่เห็นสถานที่) → ไม่บันทึก ให้ถ่ายใหม่ในที่มีแสง
+    const tooDark = !black && mean < 24 && dim / n > 0.9;
+    return { black: black || tooDark, tooDark: tooDark, mean: Math.round(mean), sd: Math.round(sd) };
   } catch (e) { return { black: false }; }
+};
+window.k8DarkFrameMsg = 'รูปมืดเกินไป มองไม่เห็นสถานที่ ระบบไม่บันทึก · เปิดไฟหรือหันไปทางที่มีแสง แล้วกดถ่ายใหม่';
+// v20.57 · แจ้งเตือนรูปดำ/มืดแบบหน้าต่าง (เห็นชัดกว่าข้อความมุมจอ)
+window.k8PhotoDarkAlert = function (res) {
+  const msg = res && res.tooDark ? window.k8DarkFrameMsg : window.k8BlackFrameMsg;
+  try { showToast(msg, 'error'); } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([80, 40, 80]); } catch (e) {}
+  try {
+    const old = document.getElementById('k8DarkPop'); if (old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8DarkPop" role="alertdialog" aria-modal="true" aria-labelledby="k8DarkPopT" aria-describedby="k8DarkPopD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic is-warn" aria-hidden="true">🌑</span><h3 id="k8DarkPopT">' + (res && res.tooDark ? 'รูปมืดเกินไป' : 'รูปเป็นสีดำ') + '</h3><p id="k8DarkPopD">' + msg + '</p><div class="k8-sldorm-b"><button type="button" class="is-ok">ตกลง ถ่ายใหม่</button></div></div></div>');
+    const m = document.getElementById('k8DarkPop'); const b = m.querySelector('.is-ok'); b.onclick = () => m.remove();
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.remove(); }); setTimeout(() => b.focus(), 30);
+  } catch (e) {}
 };
 window.k8BlackFrameMsg = 'ภาพถ่ายเป็นสีดำ ระบบไม่บันทึก · ตรวจว่าไม่มีอะไรปิดเลนส์ แล้วกดถ่ายใหม่ (ถ้ายังดำ ให้ปิดแล้วเปิดกล้องใหม่)';
 async function executePrayerCaptureStep2() {
@@ -4665,9 +4682,9 @@ async function executePrayerCaptureStep2() {
     await new Promise((r) => setTimeout(r, 700));
     const mir = (window.k8CamFacing || currentFacingMode) === 'user';
     ctx.save(); if (mir) { ctx.scale(-1, 1); ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height); } else ctx.drawImage(video, 0, 0, canvas.width, canvas.height); ctx.restore();
-    if (window.k8IsBlackFrame(canvas).black) {
-      showToast(window.k8BlackFrameMsg, 'error');
-      try { if (navigator.vibrate) navigator.vibrate([80, 40, 80]); } catch (e) {}
+    const bf2 = window.k8IsBlackFrame(canvas);
+    if (bf2.black) {
+      window.k8PhotoDarkAlert(bf2);
       try { window.dispatchEvent(new CustomEvent('k8-prayer-black-photo')); } catch (e) {}
       return;
     }
@@ -4932,7 +4949,7 @@ function captureAndRecordPrayer() {
   } else {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   }
-  if (window.k8IsBlackFrame && window.k8IsBlackFrame(canvas).black) { showToast(window.k8BlackFrameMsg, 'error'); return; } // v19.93
+  { const bf = window.k8IsBlackFrame ? window.k8IsBlackFrame(canvas) : {}; if (bf.black) { window.k8PhotoDarkAlert(bf); return; } } // v19.93
 
   // ปั๊มลายน้ำ (Watermark Overlay)
   const now = new Date();

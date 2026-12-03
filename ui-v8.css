@@ -8208,3 +8208,7 @@ html[data-theme="dark"] .k8-sl-rtdone { background: #052e1f !important; color: #
 html[data-theme="dark"] .k8-slrta-r label { border-color: #334155 !important; color: #e2e8f0 !important; }
 html[data-theme="dark"] .k8-slrta-r label:has(input:checked) { background: #0c4a6e !important; border-color: #38bdf8 !important; }
 html[data-theme="dark"] .k8-slrta-r input[type="text"] { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+
+/* v20.57 · แจ้งเตือนรูปดำ/มืด */
+.k8-sldorm-ic.is-warn { background: #fef3c7; }
+html[data-theme="dark"] .k8-sldorm-ic.is-warn { background: #3b2a06 !important; }
