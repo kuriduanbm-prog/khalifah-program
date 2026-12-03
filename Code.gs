@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.49'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.55'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1285,7 +1285,7 @@ const ACTION_ACCESS = {
   getMyDream: 'student', saveMyDream: 'student', getDreams: 'staff',
   getHalaqahSessions: 'student', halaqahCheckIn: 'student', getMyHalaqah: 'student',
   saveHalaqahSession: 'staff', deleteHalaqahSession: 'staff', getHalaqahQr: 'staff', getHalaqahRoster: 'staff', markHalaqah: 'staff', deleteHalaqahDay: 'staff', skipHalaqahDay: 'staff',
-  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', regradePrayerLate: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
+  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', retakeStudentLeaveDoc: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', regradePrayerLate: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
   sendNotification: 'admin', listSentNotifications: 'admin', deleteNotification: 'admin', deleteNotifications: 'admin', getPolicyAckSummary: 'staff',
   // แอดมินหลักเท่านั้น
   updateLogo: 'owner', batchSync: 'owner',
@@ -1783,6 +1783,7 @@ function dispatchAction_(action, req, data, session, ctx) {
       if (session.role === 'admin' && !session.limit) return { success: true, data: L.slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }) };
       return { success: true, data: L.filter(function (x) { return x.status === 'approved'; }).map(function (x) { return { id: x.id, sid: x.sid, name: x.name, grade: x.grade, from: x.from, to: x.to, allDay: x.allDay, tFrom: x.tFrom, tTo: x.tTo, type: x.type, where: x.where, reason: x.reason }; }) };
     }
+    case 'retakeStudentLeaveDoc': return retakeStudentLeaveDoc_(data, session); // v20.55
     case 'respondStudentLeave':
       return respondStudentLeave_(data, session);
     case 'bulkStudentLeave': return bulkStudentLeave_(data, session);
@@ -4248,10 +4249,29 @@ function attachStudentLeaveDoc_(d, session) {
   if ((cur.docs || []).length + inDocs.length > SL_DOC_MAX_) return { success: false, message: 'แนบได้สูงสุด ' + SL_DOC_MAX_ + ' รูปต่อคำขอ' };
   const urls = slDocsSave_(inDocs, session.userId, id); if (!urls.length) return { success: false, message: 'อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง' };
   let it = null;
-  const r = leaveLock_(function () { const L = readStuLeaves_(); it = L.filter(function (x) { return x.id === id; })[0]; if (!it) return { success: false, message: 'ไม่พบคำขอนี้' }; it.docs = (it.docs || []).concat(urls).slice(0, SL_DOC_MAX_); writeStuLeaves_(L); return { success: true }; });
+  const r = leaveLock_(function () { const L = readStuLeaves_(); it = L.filter(function (x) { return x.id === id; })[0]; if (!it) return { success: false, message: 'ไม่พบคำขอนี้' }; const wasRetake = !!it.retake; if (wasRetake) { it.retakeDone = { at: new Date().toISOString(), note: it.retake.note }; delete it.retake; it.docs = []; } it.docs = (it.docs || []).concat(urls).slice(0, SL_DOC_MAX_); writeStuLeaves_(L); return { success: true }; });
   if (!r.success) return r;
-  try { sendNotification_({ title: 'แนบหลักฐานการลา · ' + it.name, body: slTxt_(it) + ' · ' + it.type + ' · แนบรูปเพิ่ม ' + urls.length + ' รูป', audience: 'admins', values: [], expires: it.to }, { userId: session.userId, name: it.name }); } catch (e) {}
+  try { sendNotification_({ title: (it.retakeDone && Date.now() - Date.parse(it.retakeDone.at) < 60000 ? 'ส่งรูปหลักฐานใหม่แล้ว · ' : 'แนบหลักฐานการลา · ') + it.name, body: slTxt_(it) + ' · ' + it.type + ' · แนบรูปเพิ่ม ' + urls.length + ' รูป', audience: 'admins', values: [], expires: it.to }, { userId: session.userId, name: it.name }); } catch (e) {}
   return { success: true, item: it, message: 'แนบหลักฐานแล้ว' };
+}
+/** v20.55 · แอดมินขอให้นักเรียนถ่ายรูปหลักฐานการลาใหม่ (เช่น รูปมืด ไม่เห็นบรรยากาศในหอพัก)
+ *  d = { id, note } → it.retake = { at, by, note } · รูปเดิมย้ายไป it.oldDocs · แจ้งนักเรียนแบบด่วน */
+function retakeStudentLeaveDoc_(d, session) {
+  d = d || {}; const id = cleanVal(d.id); const note = cleanVal(d.note).substring(0, 200) || 'รูปไม่ชัด กรุณาถ่ายใหม่';
+  const by = (session && (session.name || session.fullName || session.userId)) || 'แอดมิน';
+  let it = null;
+  const r = leaveLock_(function () {
+    const L = readStuLeaves_(); it = L.filter(function (x) { return x.id === id; })[0];
+    if (!it) return { success: false, message: 'ไม่พบคำขอนี้' };
+    if (it.status !== 'pending' && it.status !== 'approved') return { success: false, message: 'คำขอนี้ปิดไปแล้ว' };
+    if ((it.docs || []).length) it.oldDocs = (it.oldDocs || []).concat(it.docs).slice(-8);
+    it.docs = []; it.retake = { at: new Date().toISOString(), by: String(by), note: note }; delete it.retakeDone;
+    writeStuLeaves_(L); return { success: true };
+  });
+  if (!r.success) return r;
+  try { sendNotification_({ title: '📷 ถ่ายรูปหลักฐานการลาใหม่', body: slTxt_(it) + ' · ' + it.type + (it.where ? ' · ลาอยู่' + it.where : '') + '\nเหตุผล: ' + note + '\nเปิดเมนู "แจ้งลาเรียน" แล้วกด "ถ่ายรูปใหม่"', audience: 'students', values: [it.sid], priority: 'urgent', expires: it.to }, { userId: session.userId, name: by }); } catch (e) {}
+  try { bumpDataVersion_(); } catch (e) {}
+  return { success: true, item: it, message: 'แจ้งให้ ' + (it.name || it.sid) + ' ถ่ายรูปใหม่แล้ว' };
 }
 function slTxt_(x) { return (x.from === x.to ? leaveDateTh_(x.from) : leaveDateTh_(x.from) + ' ถึง ' + leaveDateTh_(x.to)) + (x.allDay ? ' (ทั้งวัน)' : ' เวลา ' + x.tFrom + '–' + x.tTo + ' น.'); }
 function cancelStudentLeave_(id, session) {

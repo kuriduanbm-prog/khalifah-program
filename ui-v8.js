@@ -3823,7 +3823,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.54';
+  const APP_VERSION = '20.55';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -12667,7 +12667,7 @@ window.k8HfMiss = function (slot) {
   const DOC_DAYS = 7, DOC_MAX = 4;
   const fDays = () => F.range ? Math.round((new Date(F.to + 'T00:00:00') - new Date(F.from + 'T00:00:00')) / 864e5) + 1 : 1;
   const ICAM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9"/><circle cx="9" cy="10" r="2"/><path d="m21 13-4-4-8 8M19 16v6M16 19h6"/></svg>';
-  function shrinkDoc(file) { return new Promise((res) => { if (!file || !/^image\//.test(file.type || '')) { res(''); return; } const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => { const M = 1800; let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, M / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); res(c.toDataURL('image/jpeg', 0.8)); }; img.onerror = () => res(''); img.src = fr.result; }; fr.onerror = () => res(''); fr.readAsDataURL(file); }); }
+  function shrinkDoc(file) { return new Promise((res) => { if (!file || !/^image\//.test(file.type || '')) { res(''); return; } const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => { const M = 1800; let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, M / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); try { const t = document.createElement('canvas'); t.width = 24; t.height = 24; const tg = t.getContext('2d'); tg.drawImage(c, 0, 0, 24, 24); const D = tg.getImageData(0, 0, 24, 24).data; let L = 0; for (let i = 0; i < D.length; i += 4) L += 0.2126 * D[i] + 0.7152 * D[i + 1] + 0.0722 * D[i + 2]; shrinkDoc.lum = L / (D.length / 4); } catch (e) { shrinkDoc.lum = 255; } res(c.toDataURL('image/jpeg', 0.8)); }; img.onerror = () => res(''); img.src = fr.result; }; fr.onerror = () => res(''); fr.readAsDataURL(file); }); }
   function docsField() {
     const dorm = F.where === 'หอพัก', need = dorm || fDays() > DOC_DAYS; // v20.51 · ลาอยู่หอพักต้องแนบรูป
     return '<div class="k8-nf-f k8-sldoc' + (need && !F.docs.length ? ' is-need' : '') + '" id="k8SlDocs"><span>' + (dorm ? 'รูปหลักฐานว่าอยู่หอพัก' : 'แนบรูปหลักฐาน') + (need ? ' * <b class="k8-sldoc-req">จำเป็น · ' + (dorm ? 'ลาอยู่หอพัก' : 'ลาเกิน ' + DOC_DAYS + ' วัน') + '</b>' : ' (ไม่บังคับ)') + '</span>' +
@@ -12676,20 +12676,23 @@ window.k8HfMiss = function (slot) {
       (F.docs.length < DOC_MAX ? '<label class="k8-sldoc-add">' + ICAM + '<span>' + (dorm ? (F.docs.length ? 'ถ่ายเพิ่ม' : 'ถ่ายรูปในหอพัก') : F.docs.length ? 'เพิ่มรูป' : 'ถ่ายรูป / เลือกรูป') + '</span><small>' + F.docs.length + '/' + DOC_MAX + '</small>' + (dorm ? '<input type="file" accept="image/*" capture="environment" onchange="k8SlDocAdd(this, 1)">' : '<input type="file" accept="image/*" multiple onchange="k8SlDocAdd(this)">') + '</label>' : '') + '</div></div>';
   }
   // v20.51 · ลาอยู่หอพัก: ถ่ายจากกล้องเท่านั้น (รูปเก่าในเครื่องไม่รับ · ตรวจเวลาไฟล์ ≤ 5 นาที)
+  // v20.55 · รูปมืดเกินไป (ค่าความสว่างเฉลี่ย < 40/255) → ไม่รับ ให้ถ่ายใหม่
+  const DARK_LUM = 40; const tooDark = () => (shrinkDoc.lum == null ? 255 : shrinkDoc.lum) < DARK_LUM;
+  const darkWarn = () => toast('รูปมืดเกินไป มองไม่เห็นบรรยากาศ · เปิดไฟหรือหันไปทางที่มีแสง แล้วถ่ายใหม่', 'warning');
   const camFresh = (f) => f && f.lastModified && Math.abs(Date.now() - f.lastModified) <= 5 * 60000;
   window.k8SlDocAdd = async function (inp, cam) {
     const files = Array.from((inp && inp.files) || []).slice(0, DOC_MAX - F.docs.length); if (inp) inp.value = '';
     if (!F.docCam) F.docCam = [];
-    for (const f of files) { if (cam && !camFresh(f)) { toast('ลาอยู่หอพัก ต้องกดถ่ายรูปใหม่จากกล้องเท่านั้น ใช้รูปเก่าในเครื่องไม่ได้', 'warning'); continue; } const u = await shrinkDoc(f); if (u) { F.docs.push(u); F.docCam.push(!!cam); } else toast('ไฟล์นี้ไม่ใช่รูปภาพ', 'warning'); }
+    for (const f of files) { if (cam && !camFresh(f)) { toast('ลาอยู่หอพัก ต้องกดถ่ายรูปใหม่จากกล้องเท่านั้น ใช้รูปเก่าในเครื่องไม่ได้', 'warning'); continue; } const u = await shrinkDoc(f); if (u && cam && tooDark()) { darkWarn(); continue; } if (u) { F.docs.push(u); F.docCam.push(!!cam); } else toast('ไฟล์นี้ไม่ใช่รูปภาพ', 'warning'); }
     const el = document.getElementById('k8SlDocs'); if (el) el.outerHTML = docsField();
   };
   window.k8SlDocDel = function (i) { F.docs.splice(i, 1); if (F.docCam) F.docCam.splice(i, 1); const el = document.getElementById('k8SlDocs'); if (el) el.outerHTML = docsField(); };
   // แนบเพิ่มภายหลัง (คำขอที่ส่งแล้ว)
-  window.k8SlDocMore = async function (id, inp) {
-    const it = (MY || []).find((x) => x.id === id); const room = DOC_MAX - ((it && it.docs) || []).length;
+  window.k8SlDocMore = async function (id, inp, cam) {
+    const it = (MY || []).find((x) => x.id === id); const room = it && it.retake ? DOC_MAX : DOC_MAX - ((it && it.docs) || []).length;
     const files = Array.from((inp && inp.files) || []).slice(0, Math.max(0, room)); if (inp) inp.value = ''; if (!files.length) return;
-    const photos = []; for (const f of files) { const u = await shrinkDoc(f); if (u) photos.push(u); }
-    if (!photos.length) { toast('ไฟล์นี้ไม่ใช่รูปภาพ', 'warning'); return; }
+    const photos = []; for (const f of files) { if (cam && !camFresh(f)) { toast('ต้องกดถ่ายรูปใหม่จากกล้องเท่านั้น ใช้รูปเก่าในเครื่องไม่ได้', 'warning'); continue; } const u = await shrinkDoc(f); if (u && cam && tooDark()) { darkWarn(); continue; } if (u) photos.push(u); }
+    if (!photos.length) { if (!cam) toast('ไฟล์นี้ไม่ใช่รูปภาพ', 'warning'); return; }
     toast('กำลังอัปโหลด…', 'info');
     let r = null; try { r = await gasApiCall('attachStudentLeaveDoc', { data: { id, photos } }, 60000); } catch (e) {}
     if (r && r.success) { toast(r.message, 'success'); loadMine(); } else toast((r && r.message) || 'อัปโหลดไม่สำเร็จ', 'error');
@@ -12736,8 +12739,9 @@ window.k8HfMiss = function (slot) {
     return '<article class="k8-sl-req is-' + esc(x.status) + '" style="--tc:' + (TYC[x.type] || '#475569') + '"><div class="k8-sl-top"><b>' + icOf(x.type) + ' ' + esc(x.type) + '</b>' + pill(x.status) + '</div>' +
       '<small>' + esc(span(x)) + (x.where ? ' · อยู่' + esc(whereTxt(x.where)) : '') + (x.reason && x.reason !== x.type ? ' · ' + esc(x.reason) : '') + '</small>' +
       (x.by && x.status !== 'pending' ? '<small>' + (ST[x.status] || ST.pending)[0] + 'โดย ' + esc(x.by) + (x.note ? ' · ' + esc(x.note) : '') + '</small>' : '') +
+      (open && x.retake ? '<div class="k8-sl-retake" role="alert"><b>📷 แอดมินขอให้ถ่ายรูปหลักฐานใหม่</b><small>เหตุผล: ' + esc(x.retake.note || '') + '</small><label class="k8-sl-retake-btn">' + ICAM + '<span>ถ่ายรูปใหม่</span><input type="file" accept="image/*" capture="environment" onchange="k8SlDocMore(\'' + esc(x.id) + '\', this, 1)"></label></div>' : '') +
       window.k8LeaveDocsHtml(x.docs) +
-      track(x) + (open && (x.docs || []).length < DOC_MAX ? '<label class="k8-sldoc-more">' + ICAM + '<span>' + ((x.docs || []).length ? 'แนบหลักฐานเพิ่ม' : 'แนบรูปหลักฐาน') + '</span><input type="file" accept="image/*" multiple onchange="k8SlDocMore(\'' + esc(x.id) + '\', this)"></label>' : '') + (open ? '<button type="button" class="k8-sl-cancel" onclick="k8SlCancel(\'' + esc(x.id) + '\')">ยกเลิกคำขอ</button>' : '') + '</article>';
+      track(x) + (open && !x.retake && (x.docs || []).length < DOC_MAX ? (/^หอพัก/.test(x.where || '') ? '<label class="k8-sldoc-more">' + ICAM + '<span>ถ่ายรูปเพิ่ม</span><input type="file" accept="image/*" capture="environment" onchange="k8SlDocMore(\'' + esc(x.id) + '\', this, 1)"></label>' : '<label class="k8-sldoc-more">' + ICAM + '<span>' + ((x.docs || []).length ? 'แนบหลักฐานเพิ่ม' : 'แนบรูปหลักฐาน') + '</span><input type="file" accept="image/*" multiple onchange="k8SlDocMore(\'' + esc(x.id) + '\', this)"></label>') : '') + (open ? '<button type="button" class="k8-sl-cancel" onclick="k8SlCancel(\'' + esc(x.id) + '\')">ยกเลิกคำขอ</button>' : '') + '</article>';
   }
   function renderStu() {
     const B = document.getElementById('k8SlB'); if (!B) return;
@@ -12761,8 +12765,18 @@ window.k8HfMiss = function (slot) {
   // v18.29 · ลาเรียนที่อนุมัติของตัวเอง → การ์ดละหมาดแสดงสีม่วง (ได้รับอนุญาต)
   // v18.69 · ลาแต่อยู่ "หอพัก" → ละหมาดยังต้องถ่ายรูปรายงาน (ไม่ขึ้นม่วงลายทาง)
   window.k8MyLeaveOn = function (date, start, end) { let L = MY; if (!L) { try { L = JSON.parse(localStorage.getItem('k8_sl_mine') || '[]'); } catch (e) { L = []; } } return (L || []).some((x) => x && x.status === 'approved' && !/^หอพัก/.test(String(x.where || '')) && date >= x.from && date <= (x.to || x.from) && (x.allDay || !start || !end || !(toMin(end) <= toMin(x.tFrom) || toMin(start) >= toMin(x.tTo)))); };
-  async function loadMine() { let r = null; try { r = await gasApiCall('getMyStudentLeaves', {}, 20000); } catch (e) {} const had = JSON.stringify((MY || []).filter((x) => x.status === 'approved').map((x) => x.id)); MY = r && r.success ? r.data || [] : (MY || []); try { localStorage.setItem('k8_sl_mine', JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => ({ id: x.id, status: x.status, from: x.from, to: x.to, allDay: x.allDay, tFrom: x.tFrom, tTo: x.tTo })))); } catch (e) {} if (had !== JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => x.id))) { try { window.renderHomeF && window.renderHomeF(); } catch (e) {} } renderStu(); paintBadge(); }
+  async function loadMine() { let r = null; try { r = await gasApiCall('getMyStudentLeaves', {}, 20000); } catch (e) {} const had = JSON.stringify((MY || []).filter((x) => x.status === 'approved').map((x) => x.id)); MY = r && r.success ? r.data || [] : (MY || []); try { localStorage.setItem('k8_sl_mine', JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => ({ id: x.id, status: x.status, from: x.from, to: x.to, allDay: x.allDay, tFrom: x.tFrom, tTo: x.tTo })))); } catch (e) {} if (had !== JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => x.id))) { try { window.renderHomeF && window.renderHomeF(); } catch (e) {} } renderStu(); paintBadge(); retakePop(); }
   function paintBadge() { const e = document.getElementById('hfSlN'); if (!e || !MY) return; const n = MY.filter((x) => x.status === 'approved' && x.to >= ymd(new Date())).length; e.hidden = !n; e.textContent = n; }
+  // v20.55 · แอดมินขอรูปใหม่ → เด้งแจ้งนักเรียน (ครั้งเดียวต่อคำขอ) · ปุ่มเปิดกล้องได้ทันที
+  function retakePop() {
+    const it = (MY || []).find((x) => x.retake && (x.status === 'pending' || x.status === 'approved')); if (!it || document.getElementById('k8SlRt')) return;
+    const key = 'k8_sl_rt_' + it.id + '_' + it.retake.at; try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8SlRt" role="alertdialog" aria-modal="true" aria-labelledby="k8SlRtT" aria-describedby="k8SlRtD"><div class="k8-sldorm-box"><span class="k8-sldorm-ic" aria-hidden="true">📷</span><h3 id="k8SlRtT">ถ่ายรูปหลักฐานใหม่</h3><p id="k8SlRtD">แอดมินขอให้ถ่ายรูปหลักฐานการลา <b>' + esc(span(it)) + '</b> ใหม่<br>เหตุผล: <b>' + esc(it.retake.note || '') + '</b></p><div class="k8-sldorm-b"><button type="button" class="is-no">ไว้ทีหลัง</button><label class="is-ok k8-sldorm-cam">ถ่ายรูปใหม่<input type="file" accept="image/*" capture="environment"></label></div></div></div>');
+    const m = document.getElementById('k8SlRt'); const close = () => m.remove();
+    m.querySelector('.is-no').onclick = close; m.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    const inp = m.querySelector('input'); inp.onchange = () => { window.k8SlDocMore(it.id, inp, 1); setTimeout(close, 50); };
+    setTimeout(() => { const b = m.querySelector('.is-no'); if (b) b.focus(); }, 30);
+  }
   window.k8SlOpen = function () { const el = document.getElementById('k8Sl'); if (!el) return; el.hidden = false; document.documentElement.classList.add('k8-docs-open'); try { history.pushState({ k8sl: 1 }, ''); } catch (e) {} renderStu(); loadMine(); };
   window.k8SlF = function (k, v, soft) { F[k] = v; if (k === 'type' && v === 'กลับบ้าน' && !F.where) F.where = 'บ้าน'; if (k === 'from' && (!F.range || F.to < v)) F.to = v; if (k === 'range' && !v) F.to = F.from; if (!soft) renderStu(); else { paintSlip(); const el = document.getElementById('k8SlDocs'); if (el && /^(from|to|range)$/.test(k)) el.outerHTML = docsField(); } };
   // v20.50 · เลือก "ที่หอพัก" → เด้งข้อความให้นักเรียนกดตกลงรับทราบก่อน
@@ -12805,13 +12819,33 @@ window.k8HfMiss = function (slot) {
     let h = '<button type="button" class="k8-sl-ah" aria-expanded="' + ADM.open + '" onclick="k8SlAdmT()"><span class="k8-sl-ai" aria-hidden="true">🗓</span><b>คำขอลาเรียน</b>' + (pend.length ? '<em class="k8-sl-an">' + pend.length + ' รออนุมัติ</em>' : '<small>ไม่มีคำขอค้าง</small>') + (now.length ? '<small>· กำลังลา/จะลา ' + now.length + ' คน</small>' : '') + '<span class="k8-sl-cv" aria-hidden="true">' + (ADM.open ? '▾' : '▸') + '</span></button>';
     if (ADM.open) {
       h += '<div class="k8-sl-ab"><div class="k8h-mini-seg">' + [['pending', 'รออนุมัติ ' + pend.length], ['now', 'อนุมัติแล้ว (ยังไม่สิ้นสุด) ' + now.length], ['hist', 'ประวัติ']].map(([k, l]) => '<button type="button" aria-pressed="' + (ADM.tab === k) + '" onclick="k8SlAdmTab(\'' + k + '\')">' + l + '</button>').join('') + '</div>' +
-        (L.length ? '<ul class="k8-sl-list">' + L.map((x) => '<li><div class="k8-sl-top"><b>' + esc(x.name) + ' <small>' + esc(String(x.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.')) + ' · ' + esc(x.sid) + '</small></b>' + pill(x.status) + '</div><span class="k8-sl-when">' + esc(span(x)) + '</span><small>' + esc(x.type) + (x.where ? (/^หอพัก/.test(x.where) ? ' · <b class="k8-sl-dorm">อยู่หอพัก (ต้องเช็คละหมาด)</b>' : ' · อยู่' + esc(whereTxt(x.where))) : '') + (x.reason && x.reason !== x.type ? ' · ' + esc(x.reason) : '') + '</small>' + (x.createdAt && window.k8SlSent ? '<small class="k8-slsent">ส่งเมื่อ ' + esc(window.k8SlSent(x.createdAt)) + '</small>' : '') + (x.by && x.status !== 'pending' ? '<small>' + (ST[x.status] || ST.pending)[0] + 'โดย ' + esc(x.by) + '</small>' : '') + window.k8LeaveDocsHtml(x.docs) +
-          (x.status === 'pending' ? '<div class="k8-sl-acts"><button type="button" class="is-ok" onclick="k8SlAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button><button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : x.status === 'approved' && x.to >= t ? '<div class="k8-sl-acts"><button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'revoke\')">ยกเลิกการลา</button></div>' : '') + '</li>').join('') + '</ul>' : '<p class="k8-asum-empty">' + (ADM.tab === 'pending' ? 'ไม่มีคำขอรออนุมัติ' : 'ยังไม่มีรายการ') + '</p>') + '</div>';
+        (L.length ? '<ul class="k8-sl-list">' + L.map((x) => '<li><div class="k8-sl-top"><b>' + esc(x.name) + ' <small>' + esc(String(x.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.')) + ' · ' + esc(x.sid) + '</small></b>' + pill(x.status) + '</div><span class="k8-sl-when">' + esc(span(x)) + '</span><small>' + esc(x.type) + (x.where ? (/^หอพัก/.test(x.where) ? ' · <b class="k8-sl-dorm">อยู่หอพัก (ต้องเช็คละหมาด)</b>' : ' · อยู่' + esc(whereTxt(x.where))) : '') + (x.reason && x.reason !== x.type ? ' · ' + esc(x.reason) : '') + '</small>' + (x.createdAt && window.k8SlSent ? '<small class="k8-slsent">ส่งเมื่อ ' + esc(window.k8SlSent(x.createdAt)) + '</small>' : '') + window.k8SlRtBadge(x) + (x.by && x.status !== 'pending' ? '<small>' + (ST[x.status] || ST.pending)[0] + 'โดย ' + esc(x.by) + '</small>' : '') + window.k8LeaveDocsHtml(x.docs) +
+          (x.status === 'pending' ? '<div class="k8-sl-acts"><button type="button" class="is-ok" onclick="k8SlAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button>' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(\'' + esc(x.id) + '\')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : x.status === 'approved' && x.to >= t ? '<div class="k8-sl-acts"><button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'revoke\')">ยกเลิกการลา</button></div>' : '') + '</li>').join('') + '</ul>' : '<p class="k8-asum-empty">' + (ADM.tab === 'pending' ? 'ไม่มีคำขอรออนุมัติ' : 'ยังไม่มีรายการ') + '</p>') + '</div>';
     }
     box.innerHTML = h;
   }
   window.k8SlAdmT = function () { ADM.touched = true; ADM.open = !ADM.open; paintAdmin(); };
   window.k8SlAdmTab = function (k) { ADM.tab = k; paintAdmin(); };
+  // v20.55 · ขอให้นักเรียนถ่ายรูปหลักฐานใหม่ (รูปมืด / ไม่เห็นบรรยากาศในหอพัก)
+  const RT_REASONS = ['รูปมืด มองไม่เห็นบรรยากาศในหอพัก', 'รูปไม่ชัด / เบลอ', 'ไม่ใช่รูปในหอพัก', 'ถ่ายให้เห็นห้องพักและเตียง'];
+  window.k8SlRtBadge = function (x) { return x.retake ? '<div class="k8-sl-rtwait">⏳ รอนักเรียนถ่ายรูปใหม่ · ' + esc(x.retake.note || '') + '</div>' : x.retakeDone ? '<div class="k8-sl-rtdone">📷 ส่งรูปใหม่แล้ว</div>' : ''; };
+  window.k8SlRetake = function (id) {
+    const it = ADM.list.find((x) => x.id === id); if (!it) return;
+    const old = document.getElementById('k8SlRtA'); if (old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8SlRtA" role="dialog" aria-modal="true" aria-labelledby="k8SlRtAT"><div class="k8-sldorm-box k8-slrta"><span class="k8-sldorm-ic" aria-hidden="true">📷</span><h3 id="k8SlRtAT">ขอให้ถ่ายรูปใหม่</h3><p>' + esc(it.name || it.sid) + ' จะได้รับแจ้งเตือนให้กดถ่ายรูปหลักฐานใหม่ · รูปเดิมจะถูกนำออก</p><div class="k8-slrta-r" role="radiogroup" aria-label="เหตุผล">' + RT_REASONS.map((t, i) => '<label><input type="radio" name="k8SlRtR" value="' + esc(t) + '"' + (i ? '' : ' checked') + '><span>' + esc(t) + '</span></label>').join('') + '<label><input type="radio" name="k8SlRtR" value=""><span>อื่น ๆ</span></label><input type="text" id="k8SlRtO" maxlength="120" placeholder="พิมพ์เหตุผลเอง" aria-label="เหตุผลอื่น ๆ"></div><div class="k8-sldorm-b"><button type="button" class="is-no">ยกเลิก</button><button type="button" class="is-ok">ส่งแจ้งเตือน</button></div></div></div>');
+    const m = document.getElementById('k8SlRtA'); const close = () => m.remove();
+    const o = m.querySelector('#k8SlRtO'); o.addEventListener('input', () => { m.querySelector('input[name="k8SlRtR"][value=""]').checked = true; });
+    m.querySelector('.is-no').onclick = close; m.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    m.querySelector('.is-ok').onclick = async () => {
+      const sel = m.querySelector('input[name="k8SlRtR"]:checked'); const note = (sel && sel.value) || o.value.trim();
+      if (!note) { o.focus(); toast('พิมพ์เหตุผลก่อน', 'warning'); return; }
+      close(); const prev = { docs: it.docs, retake: it.retake }; it.retake = { at: new Date().toISOString(), note: note }; it.docs = []; try { paintOv(); paintAdmin(); } catch (e) {}
+      let r = null; try { r = await gasApiCall('retakeStudentLeaveDoc', { data: { id, note } }, 20000); } catch (e) {}
+      if (r && r.success) { toast(r.message, 'success'); loadApproved(true); }
+      else { it.docs = prev.docs; it.retake = prev.retake; try { paintOv(); paintAdmin(); } catch (e) {} toast(((r && r.message) || 'ส่งไม่สำเร็จ') + (r && /Unknown|ไม่รู้จัก|action/i.test(r.message || '') ? ' · ต้อง Deploy Code.gs ล่าสุดก่อน' : ''), 'error'); }
+    };
+    setTimeout(() => { const b = m.querySelector('.is-ok'); if (b) b.focus(); }, 30);
+  };
   window.k8SlAns = async function (id, action) {
     let note = '';
     if (action === 'reject') { const v = window.prompt('เหตุผลที่ไม่อนุมัติ (ไม่บังคับ)', ''); if (v === null) return; note = v; } // v18.23 · กดยกเลิก = ไม่ทำอะไร
@@ -12846,7 +12880,7 @@ window.k8HfMiss = function (slot) {
     const q = (v) => "'" + esc(v) + "'";
     let h = '<div class="hf-head"><h2 id="k8OvSlT">คำขอลาเรียนรออนุมัติ' + (pend.length ? ' <span class="k8-ov-sl-n">' + pend.length + '</span>' : '') + '</h2><button type="button" class="k8-ov-more" onclick="k8SldOpen()">สรุปการลารายวัน ›</button></div>';
     if (pend.length) {
-      h += pend.slice(0, 4).map((x) => '<article class="k8-ov-sl-it" style="--c:' + (OVC[x.type] || '#475569') + '"><div class="k8-ov-sl-top"><span class="k8-ov-sl-av" aria-hidden="true">' + esc(firstCh(x.name)) + '</span><div><b>' + esc(x.name || x.sid) + ' · ' + esc(sg(x.grade)) + '</b><small>' + (OVI[x.type] || '') + ' ' + esc(x.type) + ' · ' + esc(span2(x)) + '</small></div></div>' + metaRow(x) + (x.reason && x.reason !== x.type ? '<p>“' + esc(x.reason) + '”</p>' : '') + window.k8LeaveDocsHtml(x.docs, 'is-sm') + '<div class="k8-ov-sl-act"><button type="button" class="is-no" onclick="k8SlAns(' + q(x.id) + ',\'reject\')">ไม่อนุมัติ</button><button type="button" class="is-ok" onclick="k8SlAns(' + q(x.id) + ',\'approve\')">✓ อนุมัติ</button></div></article>').join('');
+      h += pend.slice(0, 4).map((x) => '<article class="k8-ov-sl-it" style="--c:' + (OVC[x.type] || '#475569') + '"><div class="k8-ov-sl-top"><span class="k8-ov-sl-av" aria-hidden="true">' + esc(firstCh(x.name)) + '</span><div><b>' + esc(x.name || x.sid) + ' · ' + esc(sg(x.grade)) + '</b><small>' + (OVI[x.type] || '') + ' ' + esc(x.type) + ' · ' + esc(span2(x)) + '</small></div></div>' + metaRow(x) + window.k8SlRtBadge(x) + (x.reason && x.reason !== x.type ? '<p>“' + esc(x.reason) + '”</p>' : '') + window.k8LeaveDocsHtml(x.docs, 'is-sm') + '<div class="k8-ov-sl-act">' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(' + q(x.id) + ')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(' + q(x.id) + ',\'reject\')">ไม่อนุมัติ</button><button type="button" class="is-ok" onclick="k8SlAns(' + q(x.id) + ',\'approve\')">✓ อนุมัติ</button></div></article>').join('');
       if (pend.length > 4) h += '<button type="button" class="k8-ov-more" onclick="k8BellGo(\'sleaves\')">และอีก ' + (pend.length - 4) + ' คำขอ ›</button>';
     } else h += '<p class="k8-ov-sl-empty">✓ ไม่มีคำขอลาเรียนค้าง</p>';
     h += '<small class="k8-ov-sl-foot">' + (now.length ? 'วันนี้ลาอยู่ ' + now.length + ' คน · ' + now.slice(0, 2).map((x) => esc(String(x.name || '').split(' ')[0]) + ' (' + esc(sg(x.grade)) + ')').join(' · ') + (now.length > 2 ? ' · และอีก ' + (now.length - 2) : '') : 'วันนี้ไม่มีนักเรียนลา') + '</small>';
