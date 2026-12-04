@@ -8212,3 +8212,14 @@ html[data-theme="dark"] .k8-slrta-r input[type="text"] { background: #0f172a !im
 /* v20.57 · แจ้งเตือนรูปดำ/มืด */
 .k8-sldorm-ic.is-warn { background: #fef3c7; }
 html[data-theme="dark"] .k8-sldorm-ic.is-warn { background: #3b2a06 !important; }
+
+/* v20.61 · พื้นที่เก็บข้อมูลของเบราว์เซอร์ */
+.k8-stpop .k8-stpop-l { list-style: none; margin: 0 0 14px; padding: 0; text-align: left; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.k8-stpop .k8-stpop-l li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 12px; font-size: 13.5px; color: #334155; }
+.k8-stpop .k8-stpop-l li + li { border-top: 1px solid #f1f5f9; }
+.k8-stpop .k8-stpop-l b { color: #0c4a6e; font-variant-numeric: tabular-nums; }
+.k8-stpop p small { color: #475569; }
+html[data-theme="dark"] .k8-stpop .k8-stpop-l { border-color: #334155 !important; }
+html[data-theme="dark"] .k8-stpop .k8-stpop-l li { color: #cbd5e1 !important; border-color: #1e293b !important; }
+html[data-theme="dark"] .k8-stpop .k8-stpop-l b { color: #bae6fd !important; }
+html[data-theme="dark"] .k8-stpop p small { color: #94a3b8 !important; }

@@ -5063,7 +5063,10 @@ function k8SafeSetList(key, list, keepPhotos) {
     ['photo', 'photoUrl', 'photoBase64'].forEach((k) => { if (isData(q[k])) q[k] = ''; });
     q.photoTrimmed = true; return q;
   });
-  const tries = [list, strip(list, keepPhotos == null ? 3 : keepPhotos), strip(list, 1), strip(list, 0)];
+  // v20.61 · ยังไม่พอ → เก็บในเครื่องเฉพาะช่วงหลัง (60 → 30 → 14 วัน) + รายการที่ยังไม่ซิงค์ · ข้อมูลเต็มอยู่ในหน่วยความจำ/โหลดจากระบบ
+  const recent = (arr, days) => { const cut = new Date(Date.now() - days * 864e5).toLocaleDateString('sv-SE'); return arr.filter((p) => !p || p._unsynced || !p.date || String(p.date).slice(0, 10) >= cut); };
+  const s0 = strip(list, 0);
+  const tries = [list, strip(list, keepPhotos == null ? 3 : keepPhotos), strip(list, 1), s0, recent(s0, 60), recent(s0, 30), recent(s0, 14)];
   for (let i = 0; i < tries.length; i++) {
     try { localStorage.setItem(key, JSON.stringify(tries[i])); return true; } catch (e) {
       if (i === tries.length - 1) { try { console.warn('[k8] storage full:', key, e && e.name); } catch (e2) {} }
@@ -5071,6 +5074,49 @@ function k8SafeSetList(key, list, keepPhotos) {
   }
   return false;
 }
+
+/** v20.61 · พื้นที่เก็บข้อมูลของเบราว์เซอร์: ดูขนาด + ล้างแคชที่โหลดใหม่จากระบบได้ (ไม่แตะการเข้าสู่ระบบ/ตั้งค่า/ข้อมูลที่ยังไม่ซิงค์) */
+const K8_CACHE_KEYS = ['khalifah_prayer_history', 'khalifah_prayer_approvals', 'khalifah_attendance_logs', 'khalifah_daily_attendance_logs', 'khalifah_student_act_logs', 'khalifah_behavior_cache', 'khalifah_hasanat_rows', 'khalifah_subject_grades_rows', 'khalifah_student_assignment_scores'];
+const K8_CACHE_PREFIX = ['k8_dream_', 'khalifah_docs_', 'khalifah_student_avatar_'];
+window.k8StorageReport = function () {
+  const rows = []; let total = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const v = localStorage.getItem(k) || ''; const b = (k.length + v.length) * 2; total += b; rows.push({ k, b }); } } catch (e) {}
+  rows.sort((a, b) => b.b - a.b);
+  const cache = rows.filter((r) => K8_CACHE_KEYS.indexOf(r.k) !== -1 || K8_CACHE_PREFIX.some((p) => r.k.indexOf(p) === 0));
+  return { total, rows, cacheBytes: cache.reduce((a, r) => a + r.b, 0) };
+};
+window.k8StorageClean = function () {
+  let freed = 0; const me = (typeof currentStudent !== 'undefined' && currentStudent && currentStudent.studentId) ? 'khalifah_student_avatar_' + currentStudent.studentId : '';
+  const keys = []; try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) {}
+  keys.forEach((k) => {
+    const isList = K8_CACHE_KEYS.indexOf(k) !== -1; const isPre = K8_CACHE_PREFIX.some((p) => k.indexOf(p) === 0) && k !== me;
+    if (!isList && !isPre) return;
+    const v = localStorage.getItem(k) || ''; const before = v.length * 2;
+    try {
+      if (isList) { let arr = null; try { arr = JSON.parse(v); } catch (e) {} const keep = Array.isArray(arr) ? arr.filter((x) => x && x._unsynced) : []; if (keep.length) localStorage.setItem(k, JSON.stringify(keep)); else localStorage.removeItem(k); freed += before - (keep.length ? JSON.stringify(keep).length * 2 : 0); }
+      else { localStorage.removeItem(k); freed += before; }
+    } catch (e) {}
+  });
+  window.__k8StoreFull = false; window.__k8StoreWarned = 0;
+  return freed;
+};
+window.k8StoragePop = function () {
+  const R0 = window.k8StorageReport(); const mb = (b) => (b / 1048576).toFixed(b > 1048576 ? 1 : 2) + ' MB';
+  const NAME = { khalifah_prayer_history: 'ประวัติละหมาด', khalifah_prayer_approvals: 'คำร้องละหมาด', khalifah_all_students: 'รายชื่อนักเรียน', khalifah_attendance_logs: 'เช็คชื่อเข้าเรียน', khalifah_daily_attendance_logs: 'เช็คชื่อรายวัน', khalifah_student_act_logs: 'กิจกรรม', khalifah_behavior_cache: 'พฤติกรรม', khalifah_activities: 'กิจกรรม', khalifah_custom_logo: 'โลโก้' };
+  const G = {}; R0.rows.forEach((r) => { const n = NAME[r.k] || (r.k.indexOf('k8_dream_') === 0 ? 'ความฝัน (แคช)' : r.k.indexOf('khalifah_student_avatar_') === 0 ? 'รูปโปรไฟล์ (แคช)' : r.k.indexOf('khalifah_docs_') === 0 ? 'เอกสาร (แคช)' : r.k); G[n] = (G[n] || 0) + r.b; });
+  const top = Object.keys(G).sort((a, b) => G[b] - G[a]).slice(0, 6).map((n) => '<li><span>' + n.replace(/[<>&]/g, '') + '</span><b>' + mb(G[n]) + '</b></li>').join('');
+  const old = document.getElementById('k8StPop'); if (old) old.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8StPop" role="dialog" aria-modal="true" aria-labelledby="k8StPopT"><div class="k8-sldorm-box k8-stpop"><span class="k8-sldorm-ic is-warn" aria-hidden="true">💾</span><h3 id="k8StPopT">พื้นที่เก็บข้อมูลของเบราว์เซอร์</h3><p>ใช้ไป <b>' + mb(R0.total) + '</b> · ล้างได้ <b>' + mb(R0.cacheBytes) + '</b><br><small>ข้อมูลทั้งหมดอยู่บนระบบครบ การล้างแคชไม่ทำให้ข้อมูลหาย · ไม่ต้องเข้าสู่ระบบใหม่ · รายการที่ยังส่งไม่สำเร็จจะเก็บไว้</small></p><ul class="k8-stpop-l">' + top + '</ul><div class="k8-sldorm-b"><button type="button" class="is-no">ปิด</button><button type="button" class="is-ok">ล้างแคช แล้วโหลดใหม่</button></div></div></div>');
+  const m = document.getElementById('k8StPop'); const close = () => m.remove();
+  m.querySelector('.is-no').onclick = close; m.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  m.querySelector('.is-ok').onclick = async () => {
+    const f = window.k8StorageClean(); close();
+    try { showToast('ล้างแคชแล้ว ' + mb(f) + ' · กำลังโหลดข้อมูลใหม่จากระบบ…', 'success'); } catch (e) {}
+    try { if (typeof syncAllDataFromCloud === 'function') await syncAllDataFromCloud(); } catch (e) {}
+    try { if (typeof renderAdminPrayerDailyDashboard === 'function') renderAdminPrayerDailyDashboard(); } catch (e) {}
+  };
+  setTimeout(() => { const b = m.querySelector('.is-ok'); if (b) b.focus(); }, 30);
+};
 
 function getCurrentPrayerTimeSlot() {
   const hour = new Date().getHours();
@@ -12384,7 +12430,7 @@ async function syncAllDataFromCloud(showToastMsg = false) {
         }
       } catch (e) {}
       window.__k8PrMem = db.prayers; // v20.56 · เก็บในหน่วยความจำด้วย (ถ้าพื้นที่เก็บในเบราว์เซอร์เต็ม ข้อมูลยังไม่หาย)
-      if (!k8SafeSetList('khalifah_prayer_history', db.prayers, db.prayers.filter(p => p && p._unsynced).length)) { window.__k8StoreFull = true; try { if (!window.__k8StoreWarned && currentAdmin) { window.__k8StoreWarned = 1; showToast('พื้นที่เก็บข้อมูลของเบราว์เซอร์นี้เต็ม · ข้อมูลละหมาดจะโหลดจากระบบโดยตรง', 'warning'); } } catch (e) {} }
+      if (!k8SafeSetList('khalifah_prayer_history', db.prayers, db.prayers.filter(p => p && p._unsynced).length)) { window.__k8StoreFull = true; try { if (!window.__k8StoreWarned && currentAdmin) { window.__k8StoreWarned = 1; window.k8StoragePop(); } } catch (e) {} }
       const todayStr = new Date().toLocaleDateString('sv-SE');
       todayPrayers = db.prayers.filter(p => p.date === todayStr);
       // รายการที่ถ่ายแล้วแต่ยังส่งไม่ถึงระบบ (อยู่ในคิว) ต้องไม่หายไปจากหน้าจอ
