@@ -3381,7 +3381,13 @@ let currentAdminPrayerApprovalFilter = 'pending';
 function getPrayerApprovalsList() {
   try {
     const data = localStorage.getItem('khalifah_prayer_approvals');
-    return data ? JSON.parse(data) : [];
+    const list = data ? JSON.parse(data) : [];
+    // v20.60 · คำร้องรออนุมัติที่ซ้ำ (นักเรียนคนเดิม เวลาเดิม วันเดิม) → แสดงรายการเดียว (ล่าสุด)
+    if (!Array.isArray(list)) return [];
+    const keep = {}; const kOf = (r) => String(r.studentId || '').replace(/^0+/, '') + '|' + String(r.prayerSlot || '').trim() + '|' + String(r.date || '').slice(0, 10);
+    const tOf = (r) => String(r.createdAt || r.submittedAtFormatted || '') + '|' + String(r.id || '');
+    list.forEach((r, i) => { if (!r || String(r.status || 'pending').toLowerCase() !== 'pending') return; const k = kOf(r); if (keep[k] == null || tOf(r) > tOf(list[keep[k]])) keep[k] = i; });
+    return list.filter((r, i) => !r || String(r.status || 'pending').toLowerCase() !== 'pending' || keep[kOf(r)] === i);
   } catch (e) {
     console.error('Error loading prayer approvals:', e);
     return [];

@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.59'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.60'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -7689,7 +7689,10 @@ function getPrayerApprovals() {
       photoSource: cleanVal(row[15]) || ''
     });
   }
-  return { success: true, status: 'success', data: list };
+  // v20.60 · คำร้องรออนุมัติที่ซ้ำ (คนเดิม เวลาเดิม วันเดิม) → ส่งเฉพาะรายการล่าสุด
+  const top = {}; const kOf = function (r) { return String(r.studentId).replace(/^0+/, '') + '|' + r.prayerSlot + '|' + r.date; };
+  list.forEach(function (r, i) { if (r.status !== 'pending') return; const k = kOf(r); if (top[k] == null || String(r.createdAt) >= String(list[top[k]].createdAt)) top[k] = i; });
+  return { success: true, status: 'success', data: list.filter(function (r, i) { return r.status !== 'pending' || top[kOf(r)] === i; }) };
 }
 
 /** v17.2 · รูปหลักฐานคำร้องละหมาด: เก็บลง Google Drive (ไม่ยัดรูปใหญ่ลงเซลล์) */
@@ -7813,8 +7816,14 @@ function savePrayerLateRequest(data) {
   }
 
   try {
-    const id = cleanVal(data.id || ('PREQ-' + Date.now() + '-' + Math.floor(Math.random() * 1e4)));
+    let id = cleanVal(data.id || ('PREQ-' + Date.now() + '-' + Math.floor(Math.random() * 1e4)));
     const studentId = cleanVal(data.studentId || '');
+    // v20.60 · กันคำร้องซ้ำ: นักเรียนคนเดิม เวลาเดิม วันเดิม ที่ยังรออนุมัติ → ใช้แถวเดิม (ไม่เพิ่มแถวใหม่)
+    const rows0 = sheet.getDataRange().getValues(); const dk = function (sid, sl, d) { return String(sid).replace(/^0+/, '') + '|' + String(sl).trim() + '|' + (formatSheetDate(d) || cleanVal(d)); };
+    if (cleanVal(data.status || 'pending') === 'pending' && !rows0.some(function (r, i) { return i > 0 && cleanVal(r[0]) === id; })) {
+      const want = dk(studentId, cleanVal(data.prayerSlot || ''), data.date);
+      for (let i = 1; i < rows0.length; i++) { if (cleanVal(rows0[i][10] || 'pending') === 'pending' && dk(cleanVal(rows0[i][1]), cleanVal(rows0[i][5]), rows0[i][6]) === want) { id = cleanVal(rows0[i][0]); break; } }
+    }
     const studentName = cleanVal(data.studentName || '');
     const grade = cleanVal(data.grade || '');
     const parentPhone = cleanVal(data.parentPhone || '');
@@ -7831,8 +7840,10 @@ function savePrayerLateRequest(data) {
     const approvedAt = cleanVal(data.approvedAt || '');
     const adminNote = cleanVal(data.adminNote || '');
 
-    const rows = sheet.getDataRange().getValues();
+    const rows = rows0;
     let updated = false;
+    // v20.60 · พิจารณาแล้ว → คำร้องซ้ำที่ค้างรออยู่ (คนเดิม เวลาเดิม วันเดิม) ปิดตามไปด้วย
+    if (status !== 'pending') { const want = dk(studentId, prayerSlot, date); for (let i = 1; i < rows.length; i++) { if (cleanVal(rows[i][0]) !== id && cleanVal(rows[i][10] || 'pending') === 'pending' && dk(cleanVal(rows[i][1]), cleanVal(rows[i][5]), rows[i][6]) === want) sheet.getRange(i + 1, 11, 1, 5).setValues([[status, cleanVal(rows[i][11]), approvedBy, approvedAt, 'ซ้ำกับคำร้อง ' + id]]); } }
     for (let i = 1; i < rows.length; i++) {
       if (cleanVal(rows[i][0]) === id) {
         sheet.getRange(i + 1, 2, 1, 15).setValues([[

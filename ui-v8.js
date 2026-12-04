@@ -3825,7 +3825,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.58';
+  const APP_VERSION = '20.60';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8771,7 +8771,7 @@ window.k8RegBirthChange = function (v) {
       if (early.length) { toast('ยังไม่ถึงเวลาละหมาด ' + early.join(', ') + ' ของวันที่เลือก', 'warning'); return; }
     }
     if (!/ประจำเดือน|อุซุร/.test(reason)) { // v20.30 · เช็คสิทธิ์ก่อนส่ง (เซิร์ฟเวอร์ตรวจซ้ำอีกชั้น)
-      const q = await quota(true);
+      busy = true; let q = null; try { q = await quota(true); } finally { busy = false; } // v20.60 · กันกดส่งซ้ำระหว่างรอเช็คสิทธิ์ (เคยทำให้คำร้องซ้ำ 2 รายการ)
       if (q && q.left <= 0) { quotaPop(q); return; }
       if (q && todo.length > q.left) { toast(q.left <= 0 ? 'แจ้งละหมาดย้อนหลังได้สัปดาห์ละ ' + q.limit + ' ครั้ง · สัปดาห์นี้ใช้ครบแล้ว' : 'สัปดาห์นี้เหลือสิทธิ์แจ้งย้อนหลัง ' + q.left + ' ครั้ง · เลือกได้ไม่เกิน ' + q.left + ' เวลา', 'warning'); const qe = $('k8PnQuota'); if (qe) qe.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     }
