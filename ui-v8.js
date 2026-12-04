@@ -314,11 +314,21 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
       gasApiCall('getMyStars', { studentId: st.studentId, data: { studentId: st.studentId } }, 20000).then((r) => { SRV_STAR[k] = { at: Date.now(), v: r && r.success ? { n: Number(r.prayer) || 0, last: r.last || '' } : (c && c.v) || null }; cb && cb(); }).catch(() => { SRV_STAR[k] = { at: Date.now(), v: (c && c.v) || null }; }); }
     return c && c.v;
   }
+  // v20.62 · ดาวดวงที่ 3 ขึ้นไป → โลโก้บนบัตร "เรืองแสงหายใจ" (ชัดจากเบลอ · เรืองทองเป็นจังหวะ · ลายน้ำเลื่อนช้า · ประกายรอบโลโก้)
+  function glow(on) {
+    const card = document.querySelector('#homeF .hf-lg1'); if (!card) return;
+    if (!on) { card.classList.remove('hf-glow'); return; }
+    if (card.classList.contains('hf-glow')) return;
+    const br = card.querySelector('.hf-lg1-brand');
+    if (br && !br.querySelector('.hf-gsp')) br.insertAdjacentHTML('beforeend', '<span class="hf-gsp hf-gsp1" aria-hidden="true"></span><span class="hf-gsp hf-gsp2" aria-hidden="true"></span><span class="hf-gsp hf-gsp3" aria-hidden="true"></span><span class="hf-gsp hf-gsp4" aria-hidden="true"></span>');
+    card.classList.add('hf-glow');
+  }
   function paintStars(prayers, st, now) {
     const host = document.querySelector('.hf-lg1-main'); if (!host || !st) return;
     const loc = weekStars(prayers, st, now); const sv = srvStars(st, () => { try { paintStars(prayers, st, now); } catch (e) {} });
     const r = sv ? { n: Math.max(sv.n, 0), last: sv.last || loc.last } : loc;
     let el = document.getElementById('hfStars');
+    glow(r.n >= 3);
     if (!r.n) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'hfStars'; el.className = 'hf-stars'; el.setAttribute('role', 'img'); host.prepend(el); }
     el.setAttribute('aria-label', 'ดาวละหมาดตรงเวลาครบสัปดาห์ ' + r.n + ' ดวง');
@@ -3825,7 +3835,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.61';
+  const APP_VERSION = '20.62';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
