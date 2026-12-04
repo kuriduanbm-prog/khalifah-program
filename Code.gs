@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.60'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.63'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8828,32 +8828,38 @@ function starWeekCompute_(sun, fri, today) {
   const WHY = { late: 'มาสาย', wp: 'ผิดสถานที่', miss: 'ขาด', none: 'ไม่ได้เช็ค', ex: 'ลา/อุซุร', lv: 'ลา (อนุมัติ)', per: 'ประจำเดือน' };
   const win = [], winP = [], why = {};
   // v20.59 · perOk = นับช่วงประจำเดือน (อุซุร) เป็นตรงเวลา · ใช้กับดาวดวงที่ 3 ขึ้นไป (ตรงเวลาครบ 1 เดือน)
-  const check = function (st, perOk) {
-    const sid = nid(st.studentId); const girl = periodIsGirl_(st); let ok = true, counted = 0, reason = '';
+  // v20.63 · tol = ดาวดวงที่ 1: ยอมให้ "ลา" ได้ 1 วัน (ลา/ป่วย/ประจำเดือน) และ "มาสาย" ได้ 1 ครั้ง · ขาด/ผิดสถานที่/ไม่เช็ค ยังไม่ได้
+  const check = function (st, perOk, tol) {
+    const sid = nid(st.studentId); const girl = periodIsGirl_(st); let ok = true, counted = 0, reason = ''; let lateN = 0; const lvDay = {};
+    const useLeave = function (ds) { if (lvDay[ds]) return true; if (Object.keys(lvDay).length >= 1) return false; lvDay[ds] = 1; return true; };
     days.forEach(function (ds) {
       if (!ok) return;
-      if (onLeave(sid, ds)) { ok = false; reason = starDateTh_(ds) + ' · ' + WHY.lv; return; }
+      if (onLeave(sid, ds)) { if (tol && useLeave(ds)) return; ok = false; reason = starDateTh_(ds) + ' · ' + WHY.lv + (tol ? ' (เกิน 1 ครั้ง)' : ''); return; }
       const perDay = girl && onPeriod(sid, ds);
       PRAYER_SLOTS_.forEach(function (slot0, si) {
         if (!ok) return; const sl = formatPrayerTimeThai(slot0); const kd = best[sid + '|' + ds + '|' + sl];
         if (kd === 'ok') counted++;
         else if (perOk && girl && (kd === 'per' || (!kd && perDay))) counted++;
-        else if (kd) { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + (WHY[kd] || WHY.ex); }
+        else if (tol && kd === 'late' && lateN < 1) lateN++;
+        else if (tol && (kd === 'ex' || kd === 'per' || (!kd && perDay)) && useLeave(ds)) {}
+        else if (kd) { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + (WHY[kd] || WHY.ex) + (tol && (kd === 'late' || kd === 'ex' || kd === 'per') ? ' (เกิน 1 ครั้ง)' : ''); }
         else if (si === 0 && !girl) return; // ซุบฮิชาย: แอดมินเช็คชื่อให้
         else { ok = false; reason = starDateTh_(ds) + ' ' + sl + ' · ' + (perDay ? WHY.per : WHY.none); }
       });
     });
     return { ok: ok && counted > 0, reason: reason };
   };
+  const winF = [], whyF = {}; // ดาวดวงที่ 1 (ผ่อนผัน ลา 1 วัน + สาย 1 ครั้ง)
   studs.forEach(function (st) {
     const sid = nid(st.studentId); const a = check(st, false);
-    if (a.ok) { win.push(st); winP.push(st); return; }
+    if (a.ok) { win.push(st); winP.push(st); winF.push(st); return; }
     why[sid] = a.reason || 'ไม่มีบันทึกละหมาดในสัปดาห์นี้';
     if (periodIsGirl_(st) && check(st, true).ok) winP.push(st);
+    const f = check(st, false, true); if (f.ok) winF.push(st); else whyF[sid] = f.reason || why[sid];
   });
   const srt = function (a, b) { return String(a.grade).localeCompare(String(b.grade)) || String(a.fullName).localeCompare(String(b.fullName)); };
-  win.sort(srt); winP.sort(srt);
-  return { win: win, winP: winP, why: why, days: days };
+  win.sort(srt); winP.sort(srt); winF.sort(srt);
+  return { win: win, winP: winP, winF: winF, why: why, whyF: whyF, days: days };
 }
 function starWeekRange_(now) {
   const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
@@ -8865,15 +8871,19 @@ function starWeekRange_(now) {
 /** v20.57 · ดาวละหมาดดวงที่ 1–2: ตรงเวลาครบสัปดาห์ (เหมือนเดิม) · ดวงที่ 3 ขึ้นไป: ต้องตรงเวลาครบ 1 เดือน (4 สัปดาห์ติดกัน)
  *  นับสัปดาห์ติดกันใน Script Property STAR_STREAK_JSON = { sid: { n, last, aw } } */
 const STAR_MONTH_WEEKS_ = 4, STAR_FREE_WEEKLY_ = 2;
-function starStreakSplit_(sun, win, winP) {
+function starStreakSplit_(sun, win, winP, winF) {
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
   const have = {}; const sh = starSheet_();
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) { const m = String(r[0]).match(/^W-(\d{4}-\d{2}-\d{2})-(\d+)$/); if (m && m[1] !== sun) have[m[2]] = (have[m[2]] || 0) + 1; });
   let S = {}; try { S = JSON.parse(getProp_('STAR_STREAK_JSON') || '{}') || {}; } catch (e) { S = {}; }
   const award = [], progress = []; const winIds = {}; const strict = {}; win.forEach(function (x) { strict[nid(x.studentId)] = 1; });
-  (winP || win).forEach(function (x) {
+  const first = {}; (winF || []).forEach(function (x) { first[nid(x.studentId)] = 1; });
+  const pool = {}; [].concat(winP || win, winF || []).forEach(function (x) { pool[nid(x.studentId)] = pool[nid(x.studentId)] || x; });
+  Object.keys(pool).map(function (k) { return pool[k]; }).forEach(function (x) {
     const k = nid(x.studentId); const prev = have[k] || 0;
-    if (prev < STAR_FREE_WEEKLY_) { if (strict[k]) { winIds[k] = 1; award.push({ x: x, nth: prev + 1, month: false }); } return; } // ดวง 1–2: กติกาเดิม (ประจำเดือนไม่นับ)
+    if (prev === 0) { if (strict[k] || first[k]) { winIds[k] = 1; award.push({ x: x, nth: 1, month: false, soft: !strict[k] }); } return; } // v20.63 · ดวงที่ 1: ลาได้ 1 วัน + สายได้ 1 ครั้ง
+    if (prev < STAR_FREE_WEEKLY_) { if (strict[k]) { winIds[k] = 1; award.push({ x: x, nth: prev + 1, month: false }); } return; } // ดวงที่ 2: ต้องเขียวครบ
+    if (!(winP || win).some(function (y) { return nid(y.studentId) === k; })) return;
     winIds[k] = 1;
     let t = S[k] || { n: 0, last: '' };
     if (t.last !== sun) { t = { n: (t.last && t.last < sun ? t.n : 0) + 1, last: sun }; if (t.n >= STAR_MONTH_WEEKS_) { t.aw = sun; t.n = 0; } }
@@ -8884,10 +8894,10 @@ function starStreakSplit_(sun, win, winP) {
   try { setProp_('STAR_STREAK_JSON', JSON.stringify(S)); } catch (e) {}
   return { award: award, progress: progress };
 }
-function starWeekPublish_(sun, fri, win0, now, winP) {
+function starWeekPublish_(sun, fri, win0, now, winP, winF) {
   const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
-  const sp = starStreakSplit_(sun, win0 || [], winP);
+  const sp = starStreakSplit_(sun, win0 || [], winP, winF);
   // ยังไม่ครบ 1 เดือน → แจ้งความคืบหน้า (ไม่ได้ดาว)
   sp.progress.forEach(function (o) {
     try { starNotify_('NTF-STAR-WP-' + nid(o.x.studentId) + '-' + sun, 'ละหมาดตรงเวลาครบสัปดาห์ · ' + o.n + '/' + STAR_MONTH_WEEKS_ + ' สัปดาห์',
@@ -8911,7 +8921,7 @@ function starWeekRun_(nowArg) {
   const now = nowArg || new Date(); const R = starWeekRange_(now);
   if (getProp_('STAR_WEEK_DONE') >= R.fri) return { skipped: true, week: R.sun };
   const res = starWeekCompute_(R.sun, R.fri, Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd'));
-  starWeekPublish_(R.sun, R.fri, res.win, now, res.winP);
+  starWeekPublish_(R.sun, R.fri, res.win, now, res.winP, res.winF);
   try { setProp_('STAR_WEEK_DONE', R.fri); } catch (e) {}
   return { week: R.sun, winners: res.win.map(function (x) { return x.studentId; }) };
 }
@@ -8923,6 +8933,11 @@ function recalcStarWeek_(d) {
   const sh = starSheet_(); const old = {};
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) { const m = String(r[0]).match(/^W-(\d{4}-\d{2}-\d{2})-(\d+)$/); if (m && m[1] === R.sun) old[m[2]] = { sid: String(r[3]), name: String(r[4]), grade: String(r[5]) }; });
   const res = starWeekCompute_(R.sun, R.fri, Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd'));
+  // v20.63 · ดาวดวงที่ 1 ผ่อนผัน: นักเรียนที่ยังไม่มีดาวก่อนสัปดาห์นี้ ใช้ winF (ลา 1 วัน + สาย 1 ครั้ง)
+  { const prevN = {}; if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { const m = String(r[0]).match(/^W-(\d{4}-\d{2}-\d{2})-(\d+)$/); if (m && m[1] < R.sun) prevN[m[2]] = (prevN[m[2]] || 0) + 1; });
+    const inW = {}; res.win.forEach(function (x) { inW[nid(x.studentId)] = 1; });
+    (res.winF || []).forEach(function (x) { const k = nid(x.studentId); if (!inW[k] && !prevN[k]) { res.win.push(x); inW[k] = 1; delete res.why[k]; } });
+    Object.keys(res.whyF || {}).forEach(function (k) { if (!prevN[k] && res.why[k]) res.why[k] = res.whyF[k]; }); }
   const nowIds = {}; res.win.forEach(function (x) { nowIds[nid(x.studentId)] = 1; });
   const removed = Object.keys(old).filter(function (k) { return !nowIds[k]; }).map(function (k) { return { sid: old[k].sid, name: old[k].name, grade: starGradeShort_(old[k].grade), reason: res.why[k] || '' }; });
   const added = res.win.filter(function (x) { return !old[nid(x.studentId)]; }).map(function (x) { return { sid: x.studentId, name: x.fullName, grade: starGradeShort_(x.grade) }; });
@@ -8934,7 +8949,7 @@ function recalcStarWeek_(d) {
     if (sh.getLastRow() > 1) { const col = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(); for (let i = col.length - 1; i >= 0; i--) { const m = String(col[i][0]).match(/^W-(\d{4}-\d{2}-\d{2})-\d+$/); if (m && m[1] === R.sun) sh.deleteRow(i + 2); } }
     const ns = getSpreadsheet().getSheetByName(SHEETS.NOTIFS);
     if (ns && ns.getLastRow() > 1) { const col = ns.getRange(2, 1, ns.getLastRow() - 1, 1).getValues(); const re = new RegExp('^NTF-STAR-(W|WS-\\d+|WP-\\d+)-' + R.sun + '$'); for (let i = col.length - 1; i >= 0; i--) if (re.test(String(col[i][0]))) ns.deleteRow(i + 2); }
-    starWeekPublish_(R.sun, R.fri, res.win, now, res.winP);
+    starWeekPublish_(R.sun, R.fri, res.win, now, res.winP, res.winF);
   } finally { unlock(); }
   out.applied = true; out.message = 'คำนวณใหม่แล้ว · ได้ดาว ' + res.win.length + ' คน';
   return out;
