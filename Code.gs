@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.70'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.71'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8859,7 +8859,7 @@ function starWeekCompute_(sun, fri, today) {
     const sid = nid(st.studentId); const a = check(st, false);
     if (a.ok) { win.push(st); winP.push(st); winF.push(st); win2.push(st); return; }
     why[sid] = a.reason || 'ไม่มีบันทึกละหมาดในสัปดาห์นี้';
-    if (periodIsGirl_(st) && check(st, true).ok) winP.push(st);
+    if (check(st, true, { late: 1, leave: 1 }).ok) winP.push(st); // v20.71 · ดาวดวงที่ 3+: ต่อสัปดาห์ สายได้ 1 ครั้ง ลาได้ 1 วัน · ประจำเดือนนับเป็นตรงเวลา
     const f = check(st, false, true); if (f.ok) winF.push(st); else whyF[sid] = f.reason || why[sid];
     if (check(st, false, { late: 2, leave: 0 }).ok) win2.push(st); // v20.70 · ดาวดวงที่ 2: สายได้ 2 ครั้ง
   });
@@ -8877,6 +8877,8 @@ function starWeekRange_(now) {
 /** v20.57 · ดาวละหมาดดวงที่ 1–2: ตรงเวลาครบสัปดาห์ (เหมือนเดิม) · ดวงที่ 3 ขึ้นไป: ต้องตรงเวลาครบ 1 เดือน (4 สัปดาห์ติดกัน)
  *  นับสัปดาห์ติดกันใน Script Property STAR_STREAK_JSON = { sid: { n, last, aw } } */
 const STAR_MONTH_WEEKS_ = 4, STAR_FREE_WEEKLY_ = 2;
+// v20.71 · ดาวดวงที่ 3 = ผ่าน 3 สัปดาห์ติดกัน · ดวงที่ 4 ขึ้นไป = 4 สัปดาห์ติดกัน (ต่อสัปดาห์: สาย 1 · ลา 1 วัน · ประจำเดือนนับตรงเวลา)
+function starNeedWeeks_(nth) { return nth <= 3 ? 3 : STAR_MONTH_WEEKS_; }
 function starStreakSplit_(sun, win, winP, winF, win2) {
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
   const have = {}; const sh = starSheet_();
@@ -8893,7 +8895,7 @@ function starStreakSplit_(sun, win, winP, winF, win2) {
     if (!(winP || win).some(function (y) { return nid(y.studentId) === k; })) return;
     winIds[k] = 1;
     let t = S[k] || { n: 0, last: '' };
-    if (t.last !== sun) { t = { n: (t.last && t.last < sun ? t.n : 0) + 1, last: sun }; if (t.n >= STAR_MONTH_WEEKS_) { t.aw = sun; t.n = 0; } }
+    if (t.last !== sun) { t = { n: (t.last && t.last < sun ? t.n : 0) + 1, last: sun }; if (t.n >= starNeedWeeks_(prev + 1)) { t.aw = sun; t.n = 0; } }
     S[k] = t;
     if (t.aw === sun) award.push({ x: x, nth: prev + 1, month: true }); else progress.push({ x: x, n: t.n, nth: prev + 1 });
   });
@@ -8905,21 +8907,21 @@ function starWeekPublish_(sun, fri, win0, now, winP, winF, win2) {
   const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
   const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
   const sp = starStreakSplit_(sun, win0 || [], winP, winF, win2);
-  // ยังไม่ครบ 1 เดือน → แจ้งความคืบหน้า (ไม่ได้ดาว)
+  // ยังไม่ครบจำนวนสัปดาห์ → แจ้งความคืบหน้า (ไม่ได้ดาว)
   sp.progress.forEach(function (o) {
-    try { starNotify_('NTF-STAR-WP-' + nid(o.x.studentId) + '-' + sun, 'ละหมาดตรงเวลาครบสัปดาห์ · ' + o.n + '/' + STAR_MONTH_WEEKS_ + ' สัปดาห์',
-      'มาชาอัลลอฮ์ สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' คุณละหมาดตรงเวลาครบทุกเวลา\nดาวดวงที่ ' + o.nth + ' ต้องละหมาดตรงเวลาครบ 1 เดือน (' + STAR_MONTH_WEEKS_ + ' สัปดาห์ติดกัน) · ช่วงมีประจำเดือนนับเป็นตรงเวลา · ตอนนี้ได้ ' + o.n + ' สัปดาห์แล้ว อีก ' + (STAR_MONTH_WEEKS_ - o.n) + ' สัปดาห์ สู้ต่อนะ', [o.x.studentId], now, 'students'); } catch (e) {}
+    try { starNotify_('NTF-STAR-WP-' + nid(o.x.studentId) + '-' + sun, 'ละหมาดตรงเวลาครบสัปดาห์ · ' + o.n + '/' + starNeedWeeks_(o.nth) + ' สัปดาห์',
+      'มาชาอัลลอฮ์ สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' คุณละหมาดตรงเวลาครบทุกเวลา\nดาวดวงที่ ' + o.nth + ' ต้องละหมาดตรงเวลาครบ ' + starNeedWeeks_(o.nth) + ' สัปดาห์ติดกัน (ต่อสัปดาห์ สายได้ 1 ครั้ง ลาได้ 1 วัน) · ช่วงมีประจำเดือนนับเป็นตรงเวลา · ตอนนี้ได้ ' + o.n + ' สัปดาห์แล้ว อีก ' + (starNeedWeeks_(o.nth) - o.n) + ' สัปดาห์ สู้ต่อนะ', [o.x.studentId], now, 'students'); } catch (e) {}
   });
   const win = sp.award.map(function (o) { return o.x; }); const A = {}; sp.award.forEach(function (o) { A[nid(o.x.studentId)] = o; });
   if (!win.length) return;
   const body = 'สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' · ละหมาดตรงเวลาครบทุกเวลา ' + win.length + ' คน\n' +
-    win.slice(0, 60).map(function (x, i) { const o = A[nid(x.studentId)]; return (i + 1) + '. ' + (x.fullName || x.studentId) + ' (' + starGradeShort_(x.grade) + (x.schoolName ? ' · ' + x.schoolName : '') + ')' + (o && o.month ? ' · ดาวดวงที่ ' + o.nth + ' ครบ 1 เดือน' : ''); }).join('\n') + (win.length > 60 ? '\nและอีก ' + (win.length - 60) + ' คน' : '');
+    win.slice(0, 60).map(function (x, i) { const o = A[nid(x.studentId)]; return (i + 1) + '. ' + (x.fullName || x.studentId) + ' (' + starGradeShort_(x.grade) + (x.schoolName ? ' · ' + x.schoolName : '') + ')' + (o && o.month ? ' · ดาวดวงที่ ' + o.nth + ' ครบ ' + starNeedWeeks_(o.nth) + ' สัปดาห์' : ''); }).join('\n') + (win.length > 60 ? '\nและอีก ' + (win.length - 60) + ' คน' : '');
   starNotify_('NTF-STAR-W-' + sun, 'นักเรียนได้ดาวละหมาดตรงเวลาครบสัปดาห์ ' + win.length + ' คน', body, win.map(function (x) { return x.studentId; }), now);
-  try { starLog_(win.map(function (x) { return { id: 'W-' + sun + '-' + nid(x.studentId), date: ymd(now), type: 'prayer', sid: x.studentId, name: x.fullName || x.studentId, grade: x.grade || '', school: x.schoolName || '', detail: (A[nid(x.studentId)].month ? 'ครบ 1 เดือน (' + STAR_MONTH_WEEKS_ + ' สัปดาห์ติดกัน) ถึง ' : 'สัปดาห์ ') + starDateTh_(sun) + ' – ' + starDateTh_(fri), stars: 1, from: sun, to: fri }; })); } catch (e) {}
+  try { starLog_(win.map(function (x) { return { id: 'W-' + sun + '-' + nid(x.studentId), date: ymd(now), type: 'prayer', sid: x.studentId, name: x.fullName || x.studentId, grade: x.grade || '', school: x.schoolName || '', detail: (A[nid(x.studentId)].month ? 'ครบ ' + starNeedWeeks_(A[nid(x.studentId)].nth) + ' สัปดาห์ติดกัน ถึง ' : 'สัปดาห์ ') + starDateTh_(sun) + ' – ' + starDateTh_(fri), stars: 1, from: sun, to: fri }; })); } catch (e) {}
   win.forEach(function (x) {
     const o = A[nid(x.studentId)];
-    if (o && o.month) { try { starNotify_('NTF-STAR-WS-' + nid(x.studentId) + '-' + sun, '🎉 ยินดีด้วย! คุณได้ดาวละหมาดดวงที่ ' + o.nth + ' · ตรงเวลาครบ 1 เดือน',
-      'มาชาอัลลอฮ์ ตะบาเราะกัลลอฮ์ คุณละหมาดตรงเวลาครบทุกเวลาติดต่อกัน ' + STAR_MONTH_WEEKS_ + ' สัปดาห์ (ถึง ' + starDateTh_(fri) + ') ได้รับดาวดวงที่ ' + o.nth + ' ขออัลลอฮ์ทรงตอบแทนความอดทนและความตั้งใจของคุณ รักษาความดีนี้ไว้ตลอดไปนะ', [x.studentId], now, 'students'); } catch (e) {} return; }
+    if (o && o.month) { try { starNotify_('NTF-STAR-WS-' + nid(x.studentId) + '-' + sun, '🎉 ยินดีด้วย! คุณได้ดาวละหมาดดวงที่ ' + o.nth + ' · ตรงเวลาครบ ' + starNeedWeeks_(o.nth) + ' สัปดาห์',
+      'มาชาอัลลอฮ์ ตะบาเราะกัลลอฮ์ คุณละหมาดตรงเวลาครบทุกเวลาติดต่อกัน ' + starNeedWeeks_(o.nth) + ' สัปดาห์ (ถึง ' + starDateTh_(fri) + ') ได้รับดาวดวงที่ ' + o.nth + ' ขออัลลอฮ์ทรงตอบแทนความอดทนและความตั้งใจของคุณ รักษาความดีนี้ไว้ตลอดไปนะ', [x.studentId], now, 'students'); } catch (e) {} return; }
     try { starNotify_('NTF-STAR-WS-' + nid(x.studentId) + '-' + sun, 'ขอชื่นชม คุณได้ดาวละหมาดตรงเวลาครบสัปดาห์',
       'มาชาอัลลอฮ์ สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' คุณละหมาดตรงเวลาครบทุกเวลา ขออัลลอฮ์ทรงตอบแทนความดีของคุณ รักษาความดีนี้ไว้ในสัปดาห์หน้านะ', [x.studentId], now, 'students'); } catch (e) {}
   });

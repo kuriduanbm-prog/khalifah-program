@@ -302,7 +302,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
       wk.push({ s: sunS, ok: ok && counted > 0 });
     }
     let n = 0, last = '', streak = 0;
-    wk.reverse().forEach((w) => { if (!w.ok) { streak = 0; return; } if (n < 2) { n++; last = w.s; return; } streak++; if (streak >= 4) { n++; last = w.s; streak = 0; } });
+    wk.reverse().forEach((w) => { if (!w.ok) { streak = 0; return; } if (n < 2) { n++; last = w.s; return; } streak++; if (streak >= (n === 2 ? 3 : 4)) { n++; last = w.s; streak = 0; } });
     return { n, last, streak };
   }
   // v20.08 · ดาวบนบัตร: ใช้จำนวนจากประวัติดาวในระบบ (ตรงกับหน้ารายชื่อของแอดมิน) · ถ้ายังโหลดไม่ได้ ใช้การคำนวณในเครื่อง
@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.70';
+  const APP_VERSION = '20.71';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -13117,7 +13117,7 @@ window.k8HfMiss = function (slot) {
     const el = document.createElement('div'); el.id = 'k8Cele'; el.className = 'k8-cele'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'k8CeleT');
     const C = ['#facc15', '#22c55e', '#38bdf8', '#f472b6', '#a78bfa', '#fb923c'];
     let conf = ''; if (!reduce) for (let i = 0; i < 70; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + C[i % C.length] + ';animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's;animation-duration:' + (2.4 + Math.random() * 1.6).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></i>';
-    el.innerHTML = '<div class="k8-cele-conf" aria-hidden="true">' + conf + '</div><div class="k8-cele-card"><div class="k8-cele-star" aria-hidden="true">★</div><p class="k8-cele-ar" lang="ar" dir="rtl">مَا شَاءَ ٱللَّٰهُ</p><h2 id="k8CeleT">มาชาอัลลอฮ์ ยินดีด้วย!</h2><p>' + (n >= 3 ? 'คุณละหมาดตรงเวลาครบ <b>1 เดือนเต็ม</b> (4 สัปดาห์ติดกัน)<br>ได้รับดาวดวงที่ ' + n : 'คุณละหมาดตรงเวลาครบหนึ่งสัปดาห์แล้ว<br>รับดาวเพิ่ม 1 ดวง' + (n > 1 ? ' · สะสม ' + n + ' ดวง' : '') + '<br><small>ดาวดวงที่ 2 สายได้ 2 ครั้ง · ดวงที่ 3 ขึ้นไป ต้องตรงเวลาครบ 1 เดือน</small>') + '</p><small>รักษาความดีนี้ต่อไปนะ ขออัลลอฮ์ทรงตอบแทน 🤲</small><button type="button" onclick="k8CeleClose()">อัลฮัมดุลิลลาฮ์ 🌟</button></div>';
+    el.innerHTML = '<div class="k8-cele-conf" aria-hidden="true">' + conf + '</div><div class="k8-cele-card"><div class="k8-cele-star" aria-hidden="true">★</div><p class="k8-cele-ar" lang="ar" dir="rtl">مَا شَاءَ ٱللَّٰهُ</p><h2 id="k8CeleT">มาชาอัลลอฮ์ ยินดีด้วย!</h2><p>' + (n >= 3 ? 'คุณละหมาดตรงเวลาครบ <b>' + (n === 3 ? '3' : '4') + ' สัปดาห์ติดกัน</b><br>ได้รับดาวดวงที่ ' + n : 'คุณละหมาดตรงเวลาครบหนึ่งสัปดาห์แล้ว<br>รับดาวเพิ่ม 1 ดวง' + (n > 1 ? ' · สะสม ' + n + ' ดวง' : '') + '<br><small>ดาวดวงที่ 2 สายได้ 2 ครั้ง · ดวงที่ 3 ต้องผ่าน 3 สัปดาห์ติดกัน · ดวงที่ 4 ขึ้นไป 4 สัปดาห์ติดกัน</small>') + '</p><small>รักษาความดีนี้ต่อไปนะ ขออัลลอฮ์ทรงตอบแทน 🤲</small><button type="button" onclick="k8CeleClose()">อัลฮัมดุลิลลาฮ์ 🌟</button></div>';
     document.body.appendChild(el);
     setTimeout(() => { const b = el.querySelector('button'); if (b) b.focus(); }, 60);
     el.addEventListener('click', (e) => { if (e.target === el) window.k8CeleClose(); });
@@ -16287,7 +16287,7 @@ window.k8PdWho = function (sid) {
     // v20.67 · ทำไมไม่ได้ดาว (ค้นหาชื่อได้) · รุ่น Code.gs · วันหยุดที่ไม่นับ
     if (r.code || r.holidays) h += '<p class="k8-sr-meta">Code.gs ' + esc(r.code || 'เก่ากว่า 20.67') + (r.holidays && r.holidays.length ? ' · วันหยุดที่ไม่นับ: ' + r.holidays.map((d) => esc(dS(d))).join(', ') : ' · ไม่มีวันหยุดในสัปดาห์นี้') + '</p>';
     if (r.miss && r.miss.length) h += '<details class="k8-sr-miss"><summary>ไม่ได้ดาว ' + r.miss.length + ' คน · ดูเหตุผล</summary><input type="search" id="k8SrQ" placeholder="ค้นหาชื่อหรือรหัส" aria-label="ค้นหานักเรียน" oninput="k8SrFilter(this.value)"><ul class="k8-sr-list is-rm" id="k8SrMiss">' + r.miss.map((x) => li(x, x.reason)).join('') + '</ul></details>';
-    h += '<p class="k8-sr-note">กติกา: อา.–ศ. ทุกเวลาต้องตรงเวลาตามเกณฑ์มาสายจริง (ดูจากเวลาที่เช็ค) · ซุฮริวันศุกร์ชายไม่เกิน 12:35 น. · ดาวดวงที่ 1: ลาได้ 1 วัน (ลา ป่วย ประจำเดือน) และมาสายได้ 1 ครั้ง · ดาวดวงที่ 2: มาสายได้ 2 ครั้ง (ลาไม่ได้) · ดาวดวงที่ 3 ขึ้นไป: ตรงเวลาครบ 4 สัปดาห์ติดกัน (ประจำเดือนนับเป็นตรงเวลา) · ขาด ผิดสถานที่ หรือไม่ได้เช็ค = ไม่ได้ดาวทุกกรณี · วันหยุดที่โรงเรียนประกาศไม่นับ (นับเฉพาะใบลาที่นักเรียนกดลาเอง) · ซุบฮิชายแอดมินเช็คให้</p>';
+    h += '<p class="k8-sr-note">กติกา: อา.–ศ. ทุกเวลาต้องตรงเวลาตามเกณฑ์มาสายจริง (ดูจากเวลาที่เช็ค) · ซุฮริวันศุกร์ชายไม่เกิน 12:35 น. · ดาวดวงที่ 1: ลาได้ 1 วัน (ลา ป่วย ประจำเดือน) และมาสายได้ 1 ครั้ง · ดาวดวงที่ 2: มาสายได้ 2 ครั้ง (ลาไม่ได้) · ดาวดวงที่ 3: ผ่าน 3 สัปดาห์ติดกัน · ดาวดวงที่ 4 ขึ้นไป: ผ่าน 4 สัปดาห์ติดกัน (ดวง 3+ ต่อสัปดาห์สายได้ 1 ครั้ง ลาได้ 1 วัน ประจำเดือนนับเป็นตรงเวลา) · ขาด ผิดสถานที่ หรือไม่ได้เช็ค = ไม่ได้ดาวทุกกรณี · วันหยุดที่โรงเรียนประกาศไม่นับ (นับเฉพาะใบลาที่นักเรียนกดลาเอง) · ซุบฮิชายแอดมินเช็คให้</p>';
     if (!same) h += '<div class="k8-cp-sub-acts"><button type="button" class="k8-cp-go" onclick="k8StarRecalcApply()"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? 'กำลังบันทึก…' : 'แก้ประวัติดาวให้ถูกต้อง (' + r.after + ' คน)') + '</button></div>';
     B.innerHTML = h;
   }
