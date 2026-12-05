@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.69'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.70'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8854,14 +8854,14 @@ function starWeekCompute_(sun, fri, today) {
     });
     return { ok: ok && counted > 0, reason: reason };
   };
-  const winF = [], whyF = {}, win2 = []; // ดาวดวงที่ 1 (ลา 1 วัน + สาย 1 ครั้ง) · ดาวดวงที่ 2 (สาย 1 ครั้ง ไม่มีลา)
+  const winF = [], whyF = {}, win2 = []; // ดาวดวงที่ 1 (ลา 1 วัน + สาย 1 ครั้ง) · ดาวดวงที่ 2 (สาย 2 ครั้ง ไม่มีลา)
   studs.forEach(function (st) {
     const sid = nid(st.studentId); const a = check(st, false);
     if (a.ok) { win.push(st); winP.push(st); winF.push(st); win2.push(st); return; }
     why[sid] = a.reason || 'ไม่มีบันทึกละหมาดในสัปดาห์นี้';
     if (periodIsGirl_(st) && check(st, true).ok) winP.push(st);
     const f = check(st, false, true); if (f.ok) winF.push(st); else whyF[sid] = f.reason || why[sid];
-    if (check(st, false, { late: 1, leave: 0 }).ok) win2.push(st);
+    if (check(st, false, { late: 2, leave: 0 }).ok) win2.push(st); // v20.70 · ดาวดวงที่ 2: สายได้ 2 ครั้ง
   });
   const srt = function (a, b) { return String(a.grade).localeCompare(String(b.grade)) || String(a.fullName).localeCompare(String(b.fullName)); };
   win.sort(srt); winP.sort(srt); winF.sort(srt); win2.sort(srt);
@@ -8889,7 +8889,7 @@ function starStreakSplit_(sun, win, winP, winF, win2) {
   Object.keys(pool).map(function (k) { return pool[k]; }).forEach(function (x) {
     const k = nid(x.studentId); const prev = have[k] || 0;
     if (prev === 0) { if (strict[k] || first[k]) { winIds[k] = 1; award.push({ x: x, nth: 1, month: false, soft: !strict[k] }); } return; } // v20.63 · ดวงที่ 1: ลาได้ 1 วัน + สายได้ 1 ครั้ง
-    if (prev < STAR_FREE_WEEKLY_) { if (strict[k] || second[k]) { winIds[k] = 1; award.push({ x: x, nth: prev + 1, month: false, soft: !strict[k] }); } return; } // v20.64 · ดวงที่ 2: สายได้ 1 ครั้ง (ลาไม่ได้)
+    if (prev < STAR_FREE_WEEKLY_) { if (strict[k] || second[k]) { winIds[k] = 1; award.push({ x: x, nth: prev + 1, month: false, soft: !strict[k] }); } return; } // v20.70 · ดวงที่ 2: สายได้ 2 ครั้ง (ลาไม่ได้)
     if (!(winP || win).some(function (y) { return nid(y.studentId) === k; })) return;
     winIds[k] = 1;
     let t = S[k] || { n: 0, last: '' };
