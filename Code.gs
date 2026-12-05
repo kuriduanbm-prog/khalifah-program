@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.65'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.66'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8924,9 +8924,16 @@ function starWeekPublish_(sun, fri, win0, now, winP, winF, win2) {
       'มาชาอัลลอฮ์ สัปดาห์ ' + starDateTh_(sun) + ' – ' + starDateTh_(fri) + ' คุณละหมาดตรงเวลาครบทุกเวลา ขออัลลอฮ์ทรงตอบแทนความดีของคุณ รักษาความดีนี้ไว้ในสัปดาห์หน้านะ', [x.studentId], now, 'students'); } catch (e) {}
   });
 }
+const STAR_RULE_V_ = '20.65'; // v20.65 · เปลี่ยนกติกาดาว → คิดดาวสัปดาห์ล่าสุดใหม่อัตโนมัติ 1 ครั้งหลัง Deploy (เพิ่มคนที่ผ่านกติกาใหม่)
 function starWeekRun_(nowArg) {
   const now = nowArg || new Date(); const R = starWeekRange_(now);
-  if (getProp_('STAR_WEEK_DONE') >= R.fri) return { skipped: true, week: R.sun };
+  if (getProp_('STAR_WEEK_DONE') >= R.fri) {
+    if (getProp_('STAR_RULE_V') !== STAR_RULE_V_ && !nowArg) {
+      try { setProp_('STAR_RULE_V', STAR_RULE_V_); const rr = recalcStarWeek_({ apply: true }); return { rerun: true, week: R.sun, added: (rr && rr.added || []).length }; } catch (e) { return { skipped: true, week: R.sun, err: String(e) }; }
+    }
+    return { skipped: true, week: R.sun };
+  }
+  try { setProp_('STAR_RULE_V', STAR_RULE_V_); } catch (e) {}
   const res = starWeekCompute_(R.sun, R.fri, Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd'));
   starWeekPublish_(R.sun, R.fri, res.win, now, res.winP, res.winF, res.win2);
   try { setProp_('STAR_WEEK_DONE', R.fri); } catch (e) {}
