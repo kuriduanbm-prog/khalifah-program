@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.76';
+  const APP_VERSION = '20.77';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -6538,7 +6538,7 @@ window.k8RegBirthChange = function (v) {
   const swapsOf = () => (T.data && T.data.swaps) || [];
   // v18.06 · รองรับสลับข้ามชั้น/ข้ามวัน: ชั้นเดียวกัน → สลับวิชา · ต่างชั้น → สอนแทนกัน
   const addD = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymdL(d); };
-  const swN = (x) => { const gA = String(x.grade), dA = Number(x.dow), gB = String(x.gB || x.grade), dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : dA; return { gA, dA, gB, dB, off: dB - dA }; };
+  const swN = (x) => { const gA = String(x.grade), dA = Number(x.dow), gB = String(x.gB || x.grade), dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : dA; return { gA, dA, gB, dB, off: (x.off === 0 || x.off) && !isNaN(Number(x.off)) ? Number(x.off) : dB - dA }; }; // v20.77 · ข้ามสัปดาห์
   function cellsOn(g, dow, p, ds) {
     const cells = gradeOf(g).cells || {};
     const base = onDate(cells[dow + '-' + p], ds);
@@ -11521,7 +11521,7 @@ window.k8HfMiss = function (slot) {
     const canAns = x.status === 'pending' && (x.tB === u);
     const canCancel = (x.status === 'pending' || x.status === 'approved') && (x.tA === u || x.tB === u);
     return '<article class="k8-sw-it"><div class="k8-sw-top"><b>' + esc(dTh(x.from)) + (x.from !== x.to ? ' – ' + esc(dTh(x.to)) + ' <small>(ทุกวัน' + DN[x.dow] + ')</small>' : '') + '</b><span style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div>' +
-      '<div class="k8-sw-pair"><div><small>' + esc(x.tnA) + '</small><b>คาบ ' + x.pA + ' · ' + esc(x.snA || '-') + '</b></div><span aria-hidden="true">⇄</span><div><small>' + esc(x.tnB) + '</small><b>คาบ ' + x.pB + ' · ' + esc(x.snB || '-') + '</b></div></div>' +
+      '<div class="k8-sw-pair"><div><small>' + esc(x.tnA) + '</small><b>คาบ ' + x.pA + ' · ' + esc(x.snA || '-') + '</b></div><span aria-hidden="true">⇄</span><div><small>' + esc(x.tnB) + '</small><b>คาบ ' + x.pB + ' · ' + esc(x.snB || '-') + '</b>' + (() => { const o = (x.off === 0 || x.off) ? Number(x.off) : null; const dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : Number(x.dow); if (o == null || o === dB - Number(x.dow)) return ''; const d = new Date(x.from + 'T00:00:00'); d.setDate(d.getDate() + o); return '<small class="k8-sw-xw">ต่างสัปดาห์ · ' + esc(dTh(ymd(d))) + '</small>'; })() + '</div></div>' +
       '<div class="k8-sw-meta">' + (String(x.gB || x.grade) === String(x.grade) && (x.dowB == null || Number(x.dowB) === Number(x.dow)) ? 'ม.' + esc(x.grade) + ' · คาบ ' + x.pA + ' (' + esc(pTime(x.pA)) + ') ⇄ คาบ ' + x.pB + ' (' + esc(pTime(x.pB)) + ')' : 'ม.' + esc(x.grade) + ' วัน' + DN[x.dow] + ' คาบ ' + x.pA + ' ⇄ ม.' + esc(x.gB || x.grade) + ' วัน' + DN[x.dowB == null ? x.dow : x.dowB] + ' คาบ ' + x.pB + (String(x.gB || x.grade) !== String(x.grade) ? ' · สอนแทนกัน' : '')) + (x.tB === u && x.status === 'pending' ? ' · <b>' + esc(x.tnA) + ' ขอสลับกับคุณ</b>' : '') + (x.note ? '<br>หมายเหตุ: ' + esc(x.note) : '') + (x.by && x.status !== 'pending' ? '<br>' + esc(ST[x.status][0]) + 'โดย ' + esc(x.by) : '') + '</div>' +
       ((canAns || canCancel) ? '<div class="k8-sw-acts">' + (canAns ? '<button type="button" class="is-ok" onclick="k8SwAns(\'' + x.id + '\',\'accept\')">ตอบรับ</button><button type="button" class="is-no" onclick="k8SwAns(\'' + x.id + '\',\'reject\')">ปฏิเสธ</button>' : '') + (canCancel && !canAns ? '<button type="button" class="is-no" onclick="k8SwAns(\'' + x.id + '\',\'cancel\')">ยกเลิก</button>' : '') + '</div>' : '') + '</article>';
   }
@@ -11573,7 +11573,7 @@ window.k8HfMiss = function (slot) {
     const same = F.gB === F.grade;
     h += '<p class="k8-sw-hint">' + (same ? 'ชั้นเดียวกัน · นักเรียน ม.' + F.grade + ' จะเรียนสลับวิชากันตามวันที่เลือก' : 'ต่างชั้น · สอนแทนกัน: ' + esc(Bc.tn || Bc.t) + ' สอน ม.' + F.grade + ' คาบของคุณ · คุณสอน ม.' + F.gB + ' คาบของ ' + esc(Bc.tn || Bc.t)) + '</p>';
     // ③
-    const off = Number(F.dowB) - Number(F.dow); const tdy = ymd(new Date());
+    const off = (F.offB === 0 || F.offB) ? Number(F.offB) : Number(F.dowB) - Number(F.dow); const tdy = ymd(new Date()); // v20.77 · offB = ระยะวันถึงคาบ B (ข้ามสัปดาห์)
     const addD2 = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
     const nd = nextDates(F.dow, 8).filter((d) => addD2(d, off) >= tdy).slice(0, 6);
     if (!F.from || new Date(F.from + 'T00:00:00').getDay() !== F.dow || addD2(F.from, off) < tdy) { F.from = nd[0]; F.to = nd[0]; }
@@ -11584,6 +11584,9 @@ window.k8HfMiss = function (slot) {
     if (F.mode !== 'range') h += '<div class="k8-sw2-days">' + nd.map((d) => '<button type="button" aria-pressed="' + (F.from === d) + '" onclick="k8SwDay(\'' + d + '\')">' + esc(dTh(d)) + '</button>').join('') + '</div>' +
       '<label class="k8-sw2-other"><span>หรือระบุวันที่ (วัน' + DN[F.dow] + ')</span><input type="date" value="' + esc(F.from || '') + '" min="' + ymd(new Date()) + '" onchange="k8SwOneDate(this.value)"></label>';
     else h += '<div class="k8-sw-dates"><label><span>ตั้งแต่วันที่</span><input type="date" value="' + F.from + '" min="' + ymd(new Date()) + '" onchange="k8SwF(\'from\', this.value)"></label><label><span>ถึงวันที่</span><input type="date" value="' + F.to + '" min="' + F.from + '" onchange="k8SwF(\'to\', this.value)"></label></div>';
+    // v20.77 · วันที่ของคาบที่จะสลับด้วย (คาบ B) · เลือกสัปดาห์อื่นได้
+    const dB0 = addD2(F.from, off);
+    h += '<div class="k8-sw2-bdate"><label><span>วันที่ของคาบที่สลับด้วย (วัน' + DN[F.dowB] + ' คาบ ' + esc(F.pB) + ')</span><input type="date" value="' + esc(dB0) + '" min="' + tdy + '" onchange="k8SwDateB(this.value)"></label><small>' + (off === Number(F.dowB) - Number(F.dow) ? 'สัปดาห์เดียวกัน' : 'ต่างสัปดาห์ · ' + (off > 0 ? 'หลัง' : 'ก่อน') + 'คาบของฉัน ' + Math.abs(off) + ' วัน') + (F.from !== F.to ? ' · ทุกครั้งในช่วงจะเลื่อนเท่ากัน' : '') + '</small></div>';
     const n = (() => { let c = 0; const d = new Date(F.from + 'T00:00:00'), e = new Date(F.to + 'T00:00:00'); while (d <= e) { c++; d.setDate(d.getDate() + 7); } return c; })();
     // สรุป
     h += '<div class="k8-sw2-sum"><small>สรุปคำขอ · ม.' + esc(F.grade) + ' · ' + esc(dTh(F.from)) + (F.to !== F.from ? ' – ' + esc(dTh(F.to)) + ' (' + n + ' ครั้ง)' : '') + '</small><div class="k8-sw-pair"><div><small>ฉัน · ' + esc(me().fullName || u) + '</small><b>คาบ ' + F.pA + ' · ' + esc(A ? A.e.sn : '') + '</b><small>ม.' + esc(F.grade) + ' · ' + esc(dTh(F.from)) + ' · ' + esc(pTime(Number(F.pA))) + '</small></div><span aria-hidden="true">⇄</span><div><small>' + esc(B.e.tn || B.e.t) + '</small><b>คาบ ' + B.p + ' · ' + esc(B.e.sn) + '</b><small>ม.' + esc(F.gB) + ' · ' + esc(dTh(addD2(F.from, off))) + ' · ' + esc(pTime(B.p)) + '</small></div></div></div>' +
@@ -11620,9 +11623,10 @@ window.k8HfMiss = function (slot) {
     clearInterval(W.poll); W.poll = setInterval(() => { const mm = document.getElementById('k8SwModal'); if (!mm || !mm.offsetParent && getComputedStyle(mm).position !== 'fixed' || (mm && getComputedStyle(mm).display === 'none')) { clearInterval(W.poll); return; } if (W.tab !== 'new') load(); }, 15000);
   };
   window.k8SwTab = function (k) { W.tab = k; if (k === 'new' && !W.form) W.form = { dow: null, from: '', to: '', grade: '', pA: '', pB: '', dowB: null, gB: '', ft: '', toTeacher: '', note: '', mode: 'one' }; render(); };
-  window.k8SwPickA = function (d, p, g) { const F = W.form; const ch = F.dow !== d || Number(F.pA) !== p || F.grade !== g; F.dow = d; F.pA = p; F.grade = g; if (ch) { F.pB = ''; F.dowB = null; F.toTeacher = ''; F.from = ''; F.to = ''; F.gB = ''; } render(); };
+  window.k8SwPickA = function (d, p, g) { const F = W.form; const ch = F.dow !== d || Number(F.pA) !== p || F.grade !== g; F.dow = d; F.pA = p; F.grade = g; if (ch) { F.pB = ''; F.dowB = null; F.toTeacher = ''; F.from = ''; F.to = ''; F.gB = ''; F.offB = null; } render(); };
   window.k8SwPickB = function (p, t) { W.form.pB = p; W.form.toTeacher = t; render(); };
-  window.k8SwPickB2 = function (d, p, t) { const F = W.form; F.dowB = d; F.pB = p; F.toTeacher = t; F.from = ''; F.to = ''; render(); };
+  window.k8SwPickB2 = function (d, p, t) { const F = W.form; F.dowB = d; F.pB = p; F.toTeacher = t; F.from = ''; F.to = ''; F.offB = null; render(); };
+  window.k8SwDateB = function (v) { const F = W.form; if (!v || !F.from) return; const d = new Date(v + 'T00:00:00'); if (d.getDay() !== Number(F.dowB)) { toast('วันที่นี้ไม่ใช่วัน' + DN[F.dowB] + ' · คาบที่สลับด้วยอยู่วัน' + DN[F.dowB], 'warning'); render(); return; } if (v < ymd(new Date())) { toast('วันที่นี้ผ่านไปแล้ว', 'warning'); render(); return; } F.offB = Math.round((d - new Date(F.from + 'T00:00:00')) / 864e5); render(); };
   window.k8SwFT = function (t) { const F = W.form; F.ft = t; F.pB = ''; F.dowB = null; F.toTeacher = ''; render(); };
   window.k8SwGB = function (g) { const F = W.form; F.gB = g; F.pB = ''; F.dowB = null; F.toTeacher = ''; render(); };
   window.k8SwMode = function (m) { W.form.mode = m; if (m === 'one') W.form.to = W.form.from; render(); };
@@ -11634,7 +11638,7 @@ window.k8HfMiss = function (slot) {
   window.k8SwSend = async function () {
     const F = W.form; if (!F.pA || !F.pB || F.dowB == null) return;
     W.busy = true; render();
-    let r = null; try { r = await gasApiCall('requestPeriodSwap', { data: { from: F.from, to: F.to, grade: F.grade, pA: F.pA, gradeB: F.gB, dowB: F.dowB, pB: F.pB, toTeacher: F.toTeacher, note: F.note } }, 30000); } catch (e) {}
+    let r = null; try { r = await gasApiCall('requestPeriodSwap', { data: { from: F.from, to: F.to, grade: F.grade, pA: F.pA, gradeB: F.gB, dowB: F.dowB, dateB: (F.offB === 0 || F.offB) ? (() => { const d = new Date(F.from + 'T00:00:00'); d.setDate(d.getDate() + Number(F.offB)); return ymd(d); })() : '', pB: F.pB, toTeacher: F.toTeacher, note: F.note } }, 30000); } catch (e) {}
     W.busy = false;
     if (r && r.success) { toast(r.message, 'success'); W.form = null; W.tab = 'out'; await load(); } else { toast((r && r.message) || 'ส่งคำขอไม่สำเร็จ', 'error'); render(); }
   };

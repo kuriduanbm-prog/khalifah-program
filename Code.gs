@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.75'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.77'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -4321,9 +4321,10 @@ function writeSwaps_(list) {
 // v18.06 · สลับคาบข้ามชั้น/ข้ามวันได้: คาบ A (ของผู้ขอ: gA/dowA) ⇄ คาบ B (อาจารย์อีกท่าน: gB/dowB)
 //   ชั้นเดียวกัน → นักเรียนเรียนสลับวิชากัน · ต่างชั้น → สอนแทนกัน (B สอนคาบ A, A สอนคาบ B)
 //   วันที่ from/to เป็นของคาบ A · คาบ B = วันเดียวกันในสัปดาห์เดียวกัน (เลื่อน off วัน)
-function swapNorm_(x) { const gB = x.gB || x.grade, dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : Number(x.dow); return { gA: String(x.grade), dA: Number(x.dow), gB: String(gB), dB: dB, off: dB - Number(x.dow) }; }
+function swapNorm_(x) { const gB = x.gB || x.grade, dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : Number(x.dow); return { gA: String(x.grade), dA: Number(x.dow), gB: String(gB), dB: dB, off: (x.off === 0 || x.off) && !isNaN(Number(x.off)) ? Number(x.off) : dB - Number(x.dow) }; } // v20.77 · off = จำนวนวันจากคาบ A ถึงคาบ B (ข้ามสัปดาห์ได้)
 function swapAdd_(ds, n) { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); }
 function swapTxt_(x) { const n = swapNorm_(x); const d = x.from === x.to ? leaveDateTh_(x.from) : leaveDateTh_(x.from) + ' ถึง ' + leaveDateTh_(x.to) + ' (ทุกวัน' + LEAVE_DAYN_[n.dA] + ')';
+  if (n.off !== n.dB - n.dA) return d + ' · ม.' + n.gA + ' คาบ ' + x.pA + ' ' + (x.snA || '') + ' ⇄ ม.' + n.gB + ' ' + leaveDateTh_(swapAdd_(x.from, n.off)) + ' คาบ ' + x.pB + ' ' + (x.snB || ''); // ต่างสัปดาห์
   if (n.gA === n.gB && n.dA === n.dB) return d + ' · ม.' + x.grade + ' · คาบ ' + x.pA + ' ' + (x.snA || '') + ' ⇄ คาบ ' + x.pB + ' ' + (x.snB || '');
   return d + ' · ม.' + n.gA + ' วัน' + LEAVE_DAYN_[n.dA] + ' คาบ ' + x.pA + ' ' + (x.snA || '') + ' ⇄ ม.' + n.gB + ' วัน' + LEAVE_DAYN_[n.dB] + ' คาบ ' + x.pB + ' ' + (x.snB || ''); }
 function requestPeriodSwap_(d, session) {
@@ -4334,9 +4335,12 @@ function requestPeriodSwap_(d, session) {
   const g = cleanVal(d.grade).replace(/\D/g, ''); const pA = Number(d.pA), pB = Number(d.pB);
   const dow = new Date(from + 'T00:00:00').getDay();
   const gB = cleanVal(d.gradeB || d.grade).replace(/\D/g, '');
-  const dowB = (d.dowB === 0 || d.dowB) && String(d.dowB) !== '' ? Number(d.dowB) : dow;
+  const dateB = /^\d{4}-\d{2}-\d{2}$/.test(cleanVal(d.dateB)) ? cleanVal(d.dateB) : ''; // v20.77 · วันที่ของคาบ B (สลับข้ามสัปดาห์)
+  const dowB = dateB ? new Date(dateB + 'T00:00:00').getDay() : (d.dowB === 0 || d.dowB) && String(d.dowB) !== '' ? Number(d.dowB) : dow;
   if (!/^[1-6]$/.test(g) || !/^[1-6]$/.test(gB) || !(dowB >= 0 && dowB <= 6) || !(pA >= 1 && pA <= 12) || !(pB >= 1 && pB <= 12) || (g === gB && dow === dowB && pA === pB)) return { success: false, message: 'เลือกคาบของตัวเองและคาบที่ต้องการสลับ' };
-  const off = dowB - dow;
+  const off = dateB ? Math.round((new Date(dateB + 'T00:00:00') - new Date(from + 'T00:00:00')) / 864e5) : dowB - dow;
+  if (Math.abs(off) > 120) return { success: false, message: 'วันที่ของสองคาบห่างกันเกิน 4 เดือน' };
+  if (off === 0 && g === gB && pA === pB) return { success: false, message: 'เลือกคาบของตัวเองและคาบที่ต้องการสลับ' };
   if (from < today || swapAdd_(from, off) < today) return { success: false, message: 'วันที่ของคาบใดคาบหนึ่งผ่านไปแล้ว · เลือกสัปดาห์ถัดไป' };
   const ttOf = function (gg) { let tt = null; try { tt = JSON.parse((getSettings().data || {})['Timetable_M' + gg] || 'null'); } catch (e) {} return tt; };
   const ttA = ttOf(g), ttB = gB === g ? ttA : ttOf(gB);
@@ -4346,7 +4350,7 @@ function requestPeriodSwap_(d, session) {
   if (!a && session.role !== 'admin') return { success: false, message: 'คาบ ' + pA + ' วัน' + LEAVE_DAYN_[dow] + ' ม.' + g + ' ไม่ใช่คาบที่คุณสอน' };
   const b = cell(ttB, dowB, pB).filter(function (e) { return e.t && String(e.t) !== me && (!d.toTeacher || String(e.t) === cleanVal(d.toTeacher)); })[0];
   if (!b) return { success: false, message: 'คาบ ' + pB + ' วัน' + LEAVE_DAYN_[dowB] + ' ม.' + gB + ' ไม่มีอาจารย์ท่านอื่นสอน' };
-  const item = { id: 'SW' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), grade: g, dow: dow, gB: gB, dowB: dowB, from: from, to: to,
+  const item = { id: 'SW' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), grade: g, dow: dow, gB: gB, dowB: dowB, off: off, from: from, to: to,
     pA: pA, sA: a ? a.s || '' : '', snA: a ? a.sn || '' : '', tA: me, tnA: cleanVal(session.name || me),
     pB: pB, sB: b.s || '', snB: b.sn || '', tB: String(b.t), tnB: cleanVal(b.tn || b.t),
     note: cleanVal(d.note || '').substring(0, 160), status: 'pending', createdAt: new Date().toISOString() };
@@ -4389,7 +4393,7 @@ function respondPeriodSwap_(d, session) {
   return { success: true, item: it, message: msg };
 }
 function swapsFor_(session) { const L = readSwaps_(); if (session.role === 'admin') return L; const me = String(session.userId); return L.filter(function (x) { return x.tA === me || x.tB === me; }); }
-function activeSwaps_() { const cut = Utilities.formatDate(new Date(Date.now() - 14 * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd'); return readSwaps_().filter(function (x) { return x.status === 'approved' && x.to >= cut; }).map(function (x) { const n = swapNorm_(x); return { grade: x.grade, dow: x.dow, gB: n.gB, dowB: n.dB, from: x.from, to: x.to, pA: x.pA, pB: x.pB, tA: x.tA, tB: x.tB, tnA: x.tnA, tnB: x.tnB }; }); }
+function activeSwaps_() { const cut = Utilities.formatDate(new Date(Date.now() - 14 * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd'); return readSwaps_().filter(function (x) { return x.status === 'approved' && (x.to >= cut || swapAdd_(x.to || x.from, swapNorm_(x).off) >= cut); }).map(function (x) { const n = swapNorm_(x); return { grade: x.grade, dow: x.dow, gB: n.gB, dowB: n.dB, off: n.off, from: x.from, to: x.to, pA: x.pA, pB: x.pB, tA: x.tA, tB: x.tB, tnA: x.tnA, tnB: x.tnB }; }); }
 function readLeaves_() {
   let v = []; try { v = JSON.parse((getSettings().data || {}).TeacherLeaves || '[]'); } catch (e) { v = []; }
   return Array.isArray(v) ? v : [];
@@ -8507,7 +8511,7 @@ function tsFindMisses_(dates, onlyUser) {
   const leaves = readLeaves_().filter(function (x) { return x && x.status === 'approved'; });
   const onLeave = function (u, ds, p) { return leaves.some(function (x) { return String(x.teacherId || '').toLowerCase() === u && x.date === ds && (x.allDay || !(x.slots || []).length || (x.slots || []).some(function (s) { return +s.p === +p; })); }); };
   const swaps = readSwaps_().filter(function (x) { return x && x.status === 'approved'; });
-  const swapped = function (u, ds) { return swaps.some(function (x) { return (String(x.tA || '').toLowerCase() === u || String(x.tB || '').toLowerCase() === u) && ds >= String(x.from || '') && ds <= String(x.to || x.from || ''); }); };
+  const swapped = function (u, ds) { return swaps.some(function (x) { if (String(x.tA || '').toLowerCase() !== u && String(x.tB || '').toLowerCase() !== u) return false; if (ds >= String(x.from || '') && ds <= String(x.to || x.from || '')) return true; const o = swapNorm_(x).off; return !!o && ds >= swapAdd_(x.from, o) && ds <= swapAdd_(x.to || x.from, o); }); }; // v20.77 · รวมวันที่ของคาบ B (ข้ามสัปดาห์)
   const hol = tsHolidays_();
   dates.forEach(function (ds) {
     if (isHolidayAt_(ds, '12:00')) return;

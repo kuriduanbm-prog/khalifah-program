@@ -8383,3 +8383,15 @@ html[data-theme="dark"] .k8-sje .k8-cp-sub-acts { background: #0f172a !important
 html[data-theme="dark"] .k8-sw2-date label, html[data-theme="dark"] .k8-sw2-other { color: #bae6fd !important; }
 html[data-theme="dark"] .k8-sw2-date input, html[data-theme="dark"] .k8-sw2-other input, html[data-theme="dark"] .k8-sw2-dclr { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
 html[data-theme="dark"] .k8-sw2-dnote { color: #cbd5e1 !important; }
+
+/* v20.77 · สลับคาบข้ามสัปดาห์ */
+.k8-sw2-bdate { display: grid; gap: 4px; margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: #f0f9ff; border: 1px solid #bae6fd; }
+.k8-sw2-bdate label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #0c4a6e; }
+.k8-sw2-bdate input { min-height: 42px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #0f172a; }
+.k8-sw2-bdate input:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+.k8-sw2-bdate small { font-size: 12.5px; color: #075985; }
+.k8-sw-xw { display: block; color: #b45309; font-weight: 600; }
+html[data-theme="dark"] .k8-sw2-bdate { background: #0c2a44 !important; border-color: #1e3a5f !important; }
+html[data-theme="dark"] .k8-sw2-bdate label, html[data-theme="dark"] .k8-sw2-bdate small { color: #bae6fd !important; }
+html[data-theme="dark"] .k8-sw2-bdate input { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+html[data-theme="dark"] .k8-sw-xw { color: #fcd34d !important; }
