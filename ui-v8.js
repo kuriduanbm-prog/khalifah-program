@@ -328,7 +328,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const loc = weekStars(prayers, st, now); const sv = srvStars(st, () => { try { paintStars(prayers, st, now); } catch (e) {} });
     const r = sv ? { n: Math.max(sv.n, 0), last: sv.last || loc.last } : loc;
     let el = document.getElementById('hfStars');
-    glow(r.n >= 3);
+    glow(r.n >= 3); try { window.k8SjBtn && window.k8SjBtn(r.n); } catch (e) {}
     if (!r.n) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'hfStars'; el.className = 'hf-stars'; el.setAttribute('role', 'img'); host.prepend(el); }
     el.setAttribute('aria-label', 'ดาวละหมาดตรงเวลาครบสัปดาห์ ' + r.n + ' ดวง');
@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.71';
+  const APP_VERSION = '20.72';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14671,7 +14671,7 @@ window.k8PdWho = function (sid) {
     if (!S.list) { B.innerHTML = '<p class="k8-sp-empty">' + (S.busy ? 'กำลังโหลดประวัติดาว…' : 'โหลดข้อมูลไม่สำเร็จ') + '</p>'; return; }
     const { R, L, people } = rows();
     const nPr = L.filter((x) => x.type === 'prayer').reduce((a, x) => a + (x.stars || 1), 0), nQu = L.filter((x) => x.type === 'quran').reduce((a, x) => a + (x.stars || 1), 0);
-    let h = '<div class="k8-star-rc"><p class="k8-star-range">' + esc(R.label) + '</p><button type="button" class="k8-btn-line k8-star-rcb" onclick="k8StarRecalc()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>ตรวจดาวละหมาดสัปดาห์ล่าสุด</button></div><div class="k8-star-kpis"><div class="k8-star-kpi is-main"><span>ดาวทั้งหมด</span><b>' + (nPr + nQu) + '<small> ดวง</small></b></div><div class="k8-star-kpi"><span>นักเรียนที่ได้ดาว</span><b>' + people.length + '<small> คน</small></b></div><div class="k8-star-kpi is-pr"><span>' + ICO.prayer + 'ละหมาดครบสัปดาห์</span><b>' + nPr + '</b></div><div class="k8-star-kpi is-qu"><span>' + ICO.quran + 'อัลกุรอานจบยุซ</span><b>' + nQu + '</b></div></div>';
+    let h = '<div class="k8-star-rc"><p class="k8-star-range">' + esc(R.label) + '</p><button type="button" class="k8-btn-line k8-star-rcb" onclick="k8SjEdit()">🏆 ของรางวัลพิชิตดาว</button><button type="button" class="k8-btn-line k8-star-rcb" onclick="k8StarRecalc()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>ตรวจดาวละหมาดสัปดาห์ล่าสุด</button></div><div class="k8-star-kpis"><div class="k8-star-kpi is-main"><span>ดาวทั้งหมด</span><b>' + (nPr + nQu) + '<small> ดวง</small></b></div><div class="k8-star-kpi"><span>นักเรียนที่ได้ดาว</span><b>' + people.length + '<small> คน</small></b></div><div class="k8-star-kpi is-pr"><span>' + ICO.prayer + 'ละหมาดครบสัปดาห์</span><b>' + nPr + '</b></div><div class="k8-star-kpi is-qu"><span>' + ICO.quran + 'อัลกุรอานจบยุซ</span><b>' + nQu + '</b></div></div>';
     if (!L.length) { B.innerHTML = h + '<div class="k8-sld-empty"><span class="k8-star-eico" aria-hidden="true">' + STAR + '</span><b>ยังไม่มีนักเรียนได้ดาวในช่วงนี้</b><small>ดาวละหมาดสรุปทุกวันเสาร์ 05:00 น. · ดาวอัลกุรอานขึ้นทันทีที่นักเรียนบันทึกจบยุซ</small></div>'; return; }
     h += '<section class="k8-star-sec"><h3>นักเรียนที่ได้ดาวมากที่สุด</h3><ol class="k8-star-top">' + people.slice(0, 10).map((p, i) => '<li><span class="k8-star-rk' + (i < 3 ? ' is-' + (i + 1) : '') + '">' + (i + 1) + '</span><button type="button" class="k8-star-who" onclick="k8StarWho(\'' + esc(p.sid) + '\')"><b>' + esc(p.name) + '</b><small>' + esc(gN(p.grade)) + ' · ' + esc(p.sid) + (p.school ? ' · ' + esc(p.school) : '') + '</small></button><span class="k8-star-mix">' + (p.pr ? '<em class="is-pr" title="ละหมาดครบสัปดาห์">' + ICO.prayer + p.pr + '</em>' : '') + (p.qu ? '<em class="is-qu" title="อัลกุรอานจบยุซ">' + ICO.quran + p.qu + '</em>' : '') + '</span><span class="k8-star-n">' + STAR + '<b>' + p.n + '</b></span></li>').join('') + '</ol>' + (people.length > 10 ? '<p class="k8-star-more">และอีก ' + (people.length - 10) + ' คน · ดูทั้งหมดในไฟล์ Excel</p>' : '') + '</section>';
     // ประวัติ: แยกตามวันที่ได้ดาว · ละหมาดรวมเป็นกลุ่มต่อสัปดาห์
@@ -16764,4 +16764,132 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
       window.__k8LastSyncAt = Date.now(); window.syncAllDataFromCloud(false);
     } catch (e) {}
   }, 60000);
+})();
+
+
+/* ============ v20.72 · พิชิตดาว (Reward Journey Map) · ปุ่มฝั่งนักเรียน + ของรางวัลเป็นรูปภาพ (แอดมินตั้งค่า) ============ */
+(function () {
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const STAGES = [
+    { k: 's1', n: 1, t: 'ด่านที่ 1', weeks: 'ผ่าน 1 สัปดาห์', rules: ['มาสายได้ 1 ครั้ง', 'ลาได้ 1 วัน'] },
+    { k: 's2', n: 2, t: 'ด่านที่ 2', weeks: 'ผ่าน 1 สัปดาห์', rules: ['มาสายได้ 2 ครั้ง', 'ลาไม่ได้'] },
+    { k: 's3', n: 3, t: 'ด่านที่ 3', weeks: 'ผ่าน 3 สัปดาห์ติดกัน', rules: ['มาสายได้ 1 ครั้ง', 'ลาได้ 1 วัน', 'ประจำเดือนนับเป็นตรงเวลา'] },
+    { k: 's4', n: 4, t: 'ด่านที่ 4', weeks: 'ผ่าน 4 สัปดาห์ติดกัน', rules: ['ต่อเนื่องตลอดเทอม', 'มาสายได้ 1 ครั้ง · ลาได้ 1 วัน', 'ประจำเดือนนับเป็นตรงเวลา'], plus: true }
+  ];
+  // จุดบนเส้นทาง (viewBox 360 × 1000)
+  const P = { start: [70, 70], s1: [285, 250], s2: [75, 440], s3: [285, 630], s4: [75, 790], fin: [250, 955] };
+  const PATH = 'M70 70 C 190 70, 300 130, 285 250 S 60 320, 75 440 S 300 500, 285 630 S 60 690, 75 790 S 250 860, 250 955';
+  const STAR = '<path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>';
+  const GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zm0 0c1.5-3 5-4 5-1.5S14 8 12 8z"/></svg>';
+  let RW = null, ME = null;
+  const me = () => { try { return (typeof currentStudent !== 'undefined' && currentStudent) || window.currentStudent || null; } catch (e) { return null; } };
+
+  // ปุ่มใต้บัตรนักเรียน
+  window.k8SjBtn = function (n) {
+    const card = document.querySelector('#homeF .hf-lg1'); if (!card) return;
+    let b = document.getElementById('hfJourney');
+    if (!b) { card.insertAdjacentHTML('afterend', '<button type="button" id="hfJourney" class="k8-sj-btn" onclick="k8SjOpen()"><span class="k8-sj-btn-ic" aria-hidden="true">🏆</span><span class="k8-sj-btn-t"><b>พิชิตดาว</b><small></small></span><span class="k8-sj-btn-go" aria-hidden="true">›</span></button>'); b = document.getElementById('hfJourney'); }
+    const nx = Math.min((n || 0) + 1, 4);
+    b.querySelector('small').textContent = (n || 0) ? 'มีดาว ' + n + ' ดวง · ภารกิจต่อไป ' + (n >= 4 ? 'ดาวดวงที่ ' + (n + 1) : 'ด่านที่ ' + nx) + ' · ดูของรางวัล' : 'เริ่มภารกิจสะสมดาว · ดูเส้นทางและของรางวัล';
+  };
+
+  function shell() {
+    let m = document.getElementById('k8SjModal'); if (m) return m;
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sj" id="k8SjModal" role="dialog" aria-modal="true" aria-labelledby="k8SjT" hidden><div class="k8-sj-box"><header class="k8-sj-hd"><div><h2 id="k8SjT">พิชิตดาว</h2><p>เส้นทางสะสมดาวละหมาดสู่รางวัลแห่งความสำเร็จ</p></div><button type="button" class="k8-sj-x" aria-label="ปิด" onclick="k8SjClose()">✕</button></header><div class="k8-sj-body" id="k8SjBody"></div></div></div>');
+    m = document.getElementById('k8SjModal');
+    m.addEventListener('click', (e) => { if (e.target === m) window.k8SjClose(); });
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.k8SjClose(); });
+    return m;
+  }
+  window.k8SjClose = function () { const m = document.getElementById('k8SjModal'); if (m) m.hidden = true; try { document.body.style.overflow = ''; } catch (e) {} const b = document.getElementById('hfJourney'); if (b) b.focus(); };
+  const pct = (xy) => 'left:' + (xy[0] / 360 * 100).toFixed(2) + '%;top:' + (xy[1] / 1000 * 100).toFixed(2) + '%';
+  const rwImg = (k, cls) => { const x = RW && RW[k]; return x && x.img ? '<img class="' + cls + '" src="' + esc(x.img) + '" alt="' + esc(x.title || 'ของรางวัล') + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="' + cls + ' is-ph">' + GIFT + '</span>'; };
+
+  function paint() {
+    const B = document.getElementById('k8SjBody'); if (!B) return;
+    const n = ME ? ME.prayer || 0 : 0; const streak = ME ? ME.streak || 0 : 0; const need = ME ? ME.need || 1 : 1;
+    const curIdx = Math.min(n, 4); // 0 = ยังไม่มีดาว (อยู่ที่ START)
+    const at = n === 0 ? 'start' : n >= 4 ? 's4' : STAGES[n - 1].k;
+    let h = '<div class="k8-sj-sum"><span class="k8-sj-me">' + (n ? '★ ' + n + ' ดวง' : 'ยังไม่มีดาว') + '</span><span>' + (n >= 2 && need > 1 ? 'ภารกิจดาวดวงที่ ' + (n + 1) + ': ผ่านแล้ว <b>' + streak + '/' + need + '</b> สัปดาห์' : n >= 4 ? 'รักษาความต่อเนื่องตลอดเทอม' : 'ภารกิจต่อไป: ด่านที่ ' + (n + 1)) + '</span></div>';
+    h += '<div class="k8-sj-map"><svg class="k8-sj-svg" viewBox="0 0 360 1000" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="k8SjG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#fef9c3"/></linearGradient></defs>' +
+      '<rect width="360" height="1000" rx="24" fill="url(#k8SjG)"/>' +
+      '<g fill="#bae6fd" opacity=".55"><circle cx="320" cy="60" r="26"/><circle cx="40" cy="300" r="18"/><circle cx="330" cy="470" r="14"/><circle cx="30" cy="660" r="22"/><circle cx="320" cy="850" r="18"/></g>' +
+      '<path d="' + PATH + '" fill="none" stroke="#0c4a6e" stroke-opacity=".15" stroke-width="30" stroke-linecap="round"/>' +
+      '<path d="' + PATH + '" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>' +
+      '<path d="' + PATH + '" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>' +
+      '<path class="k8-sj-done" d="' + PATH + '" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="' + [0, 19, 38, 57, 76, 100][curIdx] + ' 100"/>' +
+      '</svg>';
+    // START
+    h += '<div class="k8-sj-node is-start" style="' + pct(P.start) + '"><span class="k8-sj-flag">START</span></div>';
+    h += '<div class="k8-sj-sign is-start" style="left:30%;top:2.2%"><b>จุดเริ่มต้น</b><ul><li>ตั้งใจรักษาเวลาละหมาด</li><li>ปฏิบัติตามระเบียบของโปรแกรม</li></ul></div>';
+    STAGES.forEach((S, i) => {
+      const xy = P[S.k]; const done = n >= S.n; const cur = n === S.n - 1 || (S.plus && n >= 4);
+      h += '<div class="k8-sj-node' + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="' + pct(xy) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + STAR + '</svg><b>' + S.n + (S.plus ? '+' : '') + '</b></div>';
+      const right = xy[0] < 180; // ป้ายอยู่ฝั่งตรงข้ามกับหมุด
+      const top = ((xy[1] - 120) / 1000 * 100).toFixed(2);
+      h += '<div class="k8-sj-sign' + (right ? ' is-r' : ' is-l') + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="top:' + top + '%">' +
+        '<div class="k8-sj-sign-hd"><span>' + S.t + '</span><em>' + '★'.repeat(S.n) + (S.plus ? '+' : '') + '</em></div>' +
+        '<b class="k8-sj-wk">' + S.weeks + '</b><ul>' + S.rules.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' +
+        '<div class="k8-sj-rw">' + rwImg(S.k, 'k8-sj-rwimg') + '<span>' + esc((RW && RW[S.k] && RW[S.k].title) || 'ของรางวัล') + '</span></div>' +
+        (done ? '<span class="k8-sj-pass">ผ่านแล้ว ✓</span>' : cur && n >= 2 && need > 1 ? '<span class="k8-sj-prog">' + streak + '/' + need + ' สัปดาห์</span>' : '') + '</div>';
+    });
+    // ตัวละครนักเรียน
+    const mxy = P[at]; const st = me(); const ph = st && (st.photoUrl || st.photo || '');
+    h += '<div class="k8-sj-hero" style="left:' + (mxy[0] / 360 * 100).toFixed(2) + '%;top:' + ((mxy[1] - 52) / 1000 * 100).toFixed(2) + '%" aria-label="ตำแหน่งของคุณ">' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>') + '<span>ฉัน</span></div>';
+    // FINISH
+    h += '<div class="k8-sj-fin" style="' + pct(P.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer">' : '<span class="k8-sj-trophy" aria-hidden="true">🏆</span>') + '<span class="k8-sj-flag is-fin">FINISH</span></div>';
+    h += '</div>';
+    h += '<div class="k8-sj-goal"><b>พิชิตเป้าหมาย รับรางวัลแห่งความสำเร็จ</b>' + (RW && RW.fin && RW.fin.title ? '<span>รางวัลใหญ่: ' + esc(RW.fin.title) + '</span>' : '') + (RW && RW.note ? '<small>' + esc(RW.note) + '</small>' : '') + '</div>';
+    h += '<p class="k8-sj-foot">ทุกด่าน: ขาด · เช็คผิดสถานที่ · ไม่ได้เช็ค = ไม่ผ่าน · วันหยุดโรงเรียนไม่นับ · สัปดาห์ = อาทิตย์–ศุกร์</p>';
+    B.innerHTML = h;
+  }
+  async function load() {
+    const st = me(); const sid = st && st.studentId;
+    const [a, b] = await Promise.all([
+      gasApiCall('getStarRewards', {}, 20000).catch(() => null),
+      sid ? gasApiCall('getMyStars', { studentId: sid }, 20000).catch(() => null) : Promise.resolve(null)
+    ]);
+    if (a && a.success) { RW = a.rewards || {}; RW.note = a.note || ''; }
+    if (b && b.success) ME = b;
+    paint();
+  }
+  window.k8SjOpen = function () {
+    const m = shell(); m.hidden = false; try { document.body.style.overflow = 'hidden'; } catch (e) {}
+    paint(); load();
+    setTimeout(() => { const x = m.querySelector('.k8-sj-x'); if (x) x.focus(); }, 30);
+  };
+
+  // ===== แอดมิน: ตั้งค่าของรางวัล (รูป + ชื่อ) =====
+  const LBL = { s1: 'ด่านที่ 1 · ดาว 1 ดวง', s2: 'ด่านที่ 2 · ดาว 2 ดวง', s3: 'ด่านที่ 3 · ดาว 3 ดวง', s4: 'ด่านที่ 4 · ดาว 4 ดวงขึ้นไป', fin: 'เส้นชัย · รางวัลใหญ่' };
+  const ED = { rw: {}, up: {}, rm: {}, note: '' };
+  function shrink(file) {
+    return new Promise((res) => { const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => { const MX = 900; let w = img.width, h = img.height; if (w > MX || h > MX) { const r = Math.min(MX / w, MX / h); w = Math.round(w * r); h = Math.round(h * r); } const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); res(c.toDataURL('image/jpeg', 0.85)); }; img.onerror = () => res(''); img.src = fr.result; }; fr.onerror = () => res(''); fr.readAsDataURL(file); });
+  }
+  function edPaint() {
+    const B = document.getElementById('k8SjEdB'); if (!B) return;
+    B.innerHTML = Object.keys(LBL).map((k) => { const x = ED.rw[k] || {}; const src = ED.up[k] || (!ED.rm[k] && x.img) || ''; return '<div class="k8-sje-row"><div class="k8-sje-ph">' + (src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer">' : GIFT) + '</div><div class="k8-sje-f"><label for="k8SjeT_' + k + '">' + LBL[k] + '</label><input id="k8SjeT_' + k + '" type="text" maxlength="80" placeholder="ชื่อของรางวัล เช่น เกียรติบัตร · ทุนการศึกษา" value="' + esc(x.title || '') + '"><div class="k8-sje-b"><label class="k8-sje-up">' + (src ? 'เปลี่ยนรูป' : 'เลือกรูป') + '<input type="file" accept="image/*" onchange="k8SjePick(\'' + k + '\', this)"></label>' + (src ? '<button type="button" onclick="k8SjeRm(\'' + k + '\')">ลบรูป</button>' : '') + '</div></div></div>'; }).join('') +
+      '<div class="k8-sje-row is-note"><div class="k8-sje-f"><label for="k8SjeNote">ข้อความใต้เส้นชัย (ไม่บังคับ)</label><input id="k8SjeNote" type="text" maxlength="200" placeholder="เช่น มอบรางวัลในพิธีปิดภาคเรียน" value="' + esc(ED.note || '') + '"></div></div>';
+  }
+  const keepTitles = () => { Object.keys(LBL).forEach((k) => { const i = document.getElementById('k8SjeT_' + k); if (i) { ED.rw[k] = ED.rw[k] || {}; ED.rw[k].title = i.value; } }); const n = document.getElementById('k8SjeNote'); if (n) ED.note = n.value; };
+  window.k8SjePick = async function (k, inp) { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; keepTitles(); const u = await shrink(f); if (!u) { toast('ไฟล์นี้ไม่ใช่รูปภาพ', 'warning'); return; } ED.up[k] = u; ED.rm[k] = false; edPaint(); };
+  window.k8SjeRm = function (k) { keepTitles(); delete ED.up[k]; ED.rm[k] = true; edPaint(); };
+  window.k8SjEdit = async function () {
+    let m = document.getElementById('k8SjEd');
+    if (!m) { document.body.insertAdjacentHTML('beforeend', '<div class="k8-ra-modal" id="k8SjEd" role="dialog" aria-modal="true" aria-labelledby="k8SjEdT" hidden style="z-index:10070"><div class="k8-ra-box k8-sje"><header><h3 id="k8SjEdT">ของรางวัลพิชิตดาว</h3><button type="button" class="k8-ra-x" aria-label="ปิด" onclick="document.getElementById(\'k8SjEd\').hidden=true">✕</button></header><p class="k8-sje-lead">ใส่รูปและชื่อของรางวัลแต่ละด่าน นักเรียนจะเห็นในหน้า "พิชิตดาว"</p><div id="k8SjEdB"><p class="k8-cp-empty">กำลังโหลด…</p></div><div class="k8-cp-sub-acts"><button type="button" class="k8-btn-line" onclick="k8SjOpen()">ดูแบบนักเรียน</button><button type="button" class="k8-cp-go" id="k8SjeSave" onclick="k8SjeSave()">บันทึก</button></div></div></div>'); m = document.getElementById('k8SjEd'); m.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.hidden = true; }); }
+    m.hidden = false; ED.up = {}; ED.rm = {};
+    const r = await gasApiCall('getStarRewards', {}, 20000).catch(() => null);
+    if (r && r.success) { ED.rw = JSON.parse(JSON.stringify(r.rewards || {})); ED.note = r.note || ''; edPaint(); }
+    else document.getElementById('k8SjEdB').innerHTML = '<p class="k8-cp-warn">' + ((r && /Unknown|ไม่รู้จัก/i.test(String(r.error || r.message || ''))) ? 'ต้อง Deploy Code.gs (20.72 ขึ้นไป) ก่อน' : 'โหลดไม่สำเร็จ ลองอีกครั้ง') + '</p>';
+    setTimeout(() => { const x = m.querySelector('.k8-ra-x'); if (x) x.focus(); }, 30);
+  };
+  window.k8SjeSave = async function () {
+    keepTitles(); const btn = document.getElementById('k8SjeSave'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก…'; }
+    const rewards = {}; Object.keys(LBL).forEach((k) => { rewards[k] = { title: (ED.rw[k] || {}).title || '' }; if (ED.up[k]) rewards[k].img = ED.up[k]; else if (ED.rm[k]) rewards[k].remove = true; });
+    const r = await gasApiCall('saveStarRewards', { data: { rewards, note: ED.note } }, 90000).catch(() => null);
+    if (btn) { btn.disabled = false; btn.textContent = 'บันทึก'; }
+    if (r && r.success) { toast(r.message || 'บันทึกแล้ว', 'success'); ED.rw = r.rewards || ED.rw; ED.up = {}; ED.rm = {}; RW = Object.assign({}, r.rewards, { note: r.note || '' }); edPaint(); }
+    else toast((r && r.message) || 'บันทึกไม่สำเร็จ', 'error');
+  };
 })();

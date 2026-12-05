@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.71'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.72'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1267,7 +1267,7 @@ const ACTION_ACCESS = {
   // เช็คชื่อละหมาดแทนนักเรียนทั้งห้อง (เช่น ซุบฮิ ที่นักเรียนไม่มีโทรศัพท์)
   getPrayerRoll: 'staff', savePrayerRoll: 'staff', previewAsStudent: 'admin', previewAsStaff: 'admin', setEvalOpen: 'admin', saveGeoZones: 'admin', getStudentLinks: 'staff', setStudentLink: 'admin', getPlaceRestrict: 'admin', savePlaceRestrict: 'admin', getPreviewAllowed: 'admin', savePreviewAllowed: 'owner',
   // ตารางสอน: แอดมินสร้าง · อาจารย์และนักเรียนดู (ตามที่แอดมินเปิดการมองเห็น)
-  getTimetable: 'student', saveTimetable: 'admin', saveTimetableConfig: 'admin', getTimetableTerms: 'admin', getStarHistory: 'admin', deleteStar: 'admin', recalcStarWeek: 'admin', exportReport: 'staff', deleteMyPrayer: 'student', checkMyPrayers: 'student', getMyStars: 'student', getPrayerLateQuota: 'student', listPrayerFails: 'staff', scanDormPrayers: 'admin', scanJumuah: 'admin', scanOwnerMismatch: 'admin', girlPlacePenalty: 'admin', fixOwnerMismatch: 'admin', cancelBehaviorRange: 'admin', scanPlacePenalties: 'admin', cancelBehaviorLogs: 'admin', restoreBehaviorLog: 'admin', getTeacherScores: 'admin', getBehaviorAppeals: 'admin', decideBehaviorAppeal: 'admin', requestBehaviorAppeal: 'student', decideTeacherExcuse: 'admin', getMyTeacherScore: 'staff', requestTeacherExcuse: 'staff', getTimetableArchive: 'admin', setTimetableTerm: 'admin', startTimetableTerm: 'admin', restoreTimetableArchive: 'admin', deleteTimetableArchive: 'admin', saveTimetableExtra: 'admin', deleteTimetableExtra: 'admin',
+  getTimetable: 'student', saveTimetable: 'admin', saveTimetableConfig: 'admin', getTimetableTerms: 'admin', getStarHistory: 'admin', deleteStar: 'admin', getStarRewards: 'student', saveStarRewards: 'admin', recalcStarWeek: 'admin', exportReport: 'staff', deleteMyPrayer: 'student', checkMyPrayers: 'student', getMyStars: 'student', getPrayerLateQuota: 'student', listPrayerFails: 'staff', scanDormPrayers: 'admin', scanJumuah: 'admin', scanOwnerMismatch: 'admin', girlPlacePenalty: 'admin', fixOwnerMismatch: 'admin', cancelBehaviorRange: 'admin', scanPlacePenalties: 'admin', cancelBehaviorLogs: 'admin', restoreBehaviorLog: 'admin', getTeacherScores: 'admin', getBehaviorAppeals: 'admin', decideBehaviorAppeal: 'admin', requestBehaviorAppeal: 'student', decideTeacherExcuse: 'admin', getMyTeacherScore: 'staff', requestTeacherExcuse: 'staff', getTimetableArchive: 'admin', setTimetableTerm: 'admin', startTimetableTerm: 'admin', restoreTimetableArchive: 'admin', deleteTimetableArchive: 'admin', saveTimetableExtra: 'admin', deleteTimetableExtra: 'admin',
   // บุคลากร
   getAllStudents: 'staff', getSubAdmins: 'staff', getTeachers: 'staff', getPendingRegistrations: 'staff',
   registerStudent: 'staff', updateStudentFull: 'staff', setStudentGenders: 'admin', normalizeStudentNames: 'admin', updateStudentStatus: 'staff',
@@ -1300,7 +1300,7 @@ const READ_ONLY_ACTIONS = ['ping', 'checkSpreadsheet', 'getSpreadsheetInfo', 'ge
   'loginStudent', 'adminLogin', 'staffLogin'];
 
 const INSPECTOR_EXTRA_ACTIONS = ['getFullDatabase', 'whoami', 'getMyNotifications', 'markNotificationRead', 'updateSubAdminPhoto'];
-READ_ONLY_ACTIONS.push('getMyPrayerReacts', 'getPrayerLateQuota', 'aiChat', 'aiStatus', 'aiTicket', 'aiLog', 'getPrayerRoll', 'getTimetable', 'getTimetableTerms', 'getStarHistory', 'getTeacherScores', 'getMyTeacherScore', 'checkMyPrayers', 'getMyStars', 'listPrayerFails', 'getBehaviorAppeals', 'getTimetableArchive', 'getMySubjects', 'getMyTeaching', 'getHasanatDay', 'getEnrollments', 'getMyEnrollments', 'getHalaqahSessions', 'getMyHalaqah', 'getHalaqahQr', 'getHalaqahRoster', 'getStudyFile', 'getMyDream', 'getDreams', 'getBehaviorData', 'getMyBehavior', 'listStudyDocs', 'getStudyDocsConfig', 'getMyNotifications', 'getPolicy', 'listSentNotifications', 'getPolicyAckSummary');
+READ_ONLY_ACTIONS.push('getStarRewards', 'getMyPrayerReacts', 'getPrayerLateQuota', 'aiChat', 'aiStatus', 'aiTicket', 'aiLog', 'getPrayerRoll', 'getTimetable', 'getTimetableTerms', 'getStarHistory', 'getTeacherScores', 'getMyTeacherScore', 'checkMyPrayers', 'getMyStars', 'listPrayerFails', 'getBehaviorAppeals', 'getTimetableArchive', 'getMySubjects', 'getMyTeaching', 'getHasanatDay', 'getEnrollments', 'getMyEnrollments', 'getHalaqahSessions', 'getMyHalaqah', 'getHalaqahQr', 'getHalaqahRoster', 'getStudyFile', 'getMyDream', 'getDreams', 'getBehaviorData', 'getMyBehavior', 'listStudyDocs', 'getStudyDocsConfig', 'getMyNotifications', 'getPolicy', 'listSentNotifications', 'getPolicyAckSummary');
 
 function jsonOut_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -1873,6 +1873,8 @@ function dispatchAction_(action, req, data, session, ctx) {
     case 'scanOwnerMismatch': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return ownerMismatch_(data, false, session);
     case 'fixOwnerMismatch': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return ownerMismatch_(data, true, session);
     case 'getPrayerLateQuota': return Object.assign({ success: true }, prayerLateQuota_(isStudent ? session.userId : (data.studentId || ''), data.date || '', ''));
+    case 'getStarRewards': return getStarRewards_(); // v20.72
+    case 'saveStarRewards': return saveStarRewards_(data, session);
     case 'getMyStars': return myStars_(isStudent ? session.userId : (data.studentId || (data.data || {}).studentId));
     case 'checkMyPrayers': if (!isStudent) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะนักเรียน' }; return checkMyPrayers_(data, session);
     case 'deleteMyPrayer': if (!isStudent) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะนักเรียน' }; return deleteMyPrayer_(data, session);
@@ -8685,7 +8687,30 @@ function myStars_(sid) {
     if (/อัลกุรอาน/.test(String(r[2]))) { quran += Number(r[8]) || 1; return; }
     n += Number(r[8]) || 1; const m = String(r[0]).match(/^W-(\d{4}-\d{2}-\d{2})-/); const d = m ? m[1] : (formatSheetDate(r[1]) || ''); if (d > last) last = d;
   });
-  return { success: true, studentId: k, prayer: n, last: last, quran: quran };
+  let streak = 0; try { const S = JSON.parse(getProp_('STAR_STREAK_JSON') || '{}') || {}; if (S[k] && !(S[k].aw && S[k].aw === S[k].last)) streak = Number(S[k].n) || 0; } catch (e) {}
+  return { success: true, studentId: k, prayer: n, last: last, quran: quran, streak: streak, need: n >= 2 ? starNeedWeeks_(n + 1) : 1 }; // v20.72 · ความคืบหน้าสู่ดาวดวงถัดไป
+}
+/** v20.72 · พิชิตดาว (Reward Journey): ของรางวัลแต่ละด่าน + เส้นชัย · รูปเก็บใน Drive · ตั้งค่าโดยแอดมิน */
+const STAR_REWARD_KEYS_ = ['s1', 's2', 's3', 's4', 'fin'];
+function getStarRewards_() {
+  let o = {}; try { o = JSON.parse(getProp_('STAR_REWARDS_JSON') || '{}') || {}; } catch (e) { o = {}; }
+  const out = {}; STAR_REWARD_KEYS_.forEach(function (k) { const x = o[k] || {}; out[k] = { title: String(x.title || ''), img: String(x.img || '') }; });
+  return { success: true, rewards: out, note: String(o.note || '') };
+}
+function saveStarRewards_(d, session) {
+  d = (d && d.rewards) ? d : (d && d.data) || d || {};
+  let cur = {}; try { cur = JSON.parse(getProp_('STAR_REWARDS_JSON') || '{}') || {}; } catch (e) { cur = {}; }
+  STAR_REWARD_KEYS_.forEach(function (k) {
+    const x = (d.rewards || {})[k]; if (!x) return; const c = cur[k] || {};
+    if (x.title != null) c.title = cleanVal(x.title).substring(0, 80);
+    if (x.remove) c.img = '';
+    else if (x.img && /^data:image\//.test(String(x.img))) { const u = savePrayerRequestPhoto_(x.img, 'reward', k + '_' + Date.now()); if (u) c.img = u; }
+    cur[k] = c;
+  });
+  if (d.note != null) cur.note = cleanVal(d.note).substring(0, 200);
+  setProp_('STAR_REWARDS_JSON', JSON.stringify(cur));
+  try { bumpDataVersion_(); } catch (e) {}
+  const r = getStarRewards_(); r.message = 'บันทึกของรางวัลแล้ว'; return r;
 }
 function getStarHistory_(data) {
   try { starBackfill_(); } catch (e) {}
