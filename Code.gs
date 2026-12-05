@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.64'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.65'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8820,7 +8820,10 @@ function starWeekCompute_(sun, fri, today) {
     const k = nid(r[1]) + '|' + ds + '|' + formatPrayerTimeThai(r[4]); const kd = kindOf(r, ds);
     if (!best[k] || RANK[kd] > RANK[best[k]]) best[k] = kd;
   });
-  const leaves = readStuLeaves_().filter(function (x) { return x && x.status === 'approved' && !/^หอพัก/.test(String(x.where || '')); });
+  // v20.65 · นับเฉพาะใบลาที่นักเรียนกดลาเอง · วันหยุดที่โรงเรียนประกาศ (วันหยุดการเรียน / แอดมินลาให้ทั้งชั้น) ไม่นับในสัปดาห์
+  const leaves = readStuLeaves_().filter(function (x) { return x && x.status === 'approved' && !/^หอพัก/.test(String(x.where || '')) && !/^SLB/.test(String(x.batch || '')); });
+  let hol = null; try { hol = tsHolidays_(); } catch (e) { hol = null; }
+  const gOf = function (st) { return String((st && st.grade) || '').replace(/\D/g, '').slice(-1); };
   const onLeave = function (sid, ds) { return leaves.some(function (x) { return nid(x.sid) === sid && ds >= x.from && ds <= (x.to || x.from); }); };
   let periods = []; try { periods = periodList_(); } catch (e) {}
   const onPeriod = function (sid, ds) { return periods.some(function (x) { return nid(x.studentId) === sid && ds >= String(x.start || '') && ds <= String(x.end || (x.status === 'active' && today) || x.start || ''); }); };
@@ -8835,6 +8838,7 @@ function starWeekCompute_(sun, fri, today) {
     const useLeave = function (ds) { if (!T || !T.leave) return false; if (lvDay[ds]) return true; if (Object.keys(lvDay).length >= T.leave) return false; lvDay[ds] = 1; return true; };
     days.forEach(function (ds) {
       if (!ok) return;
+      if (hol && hol(ds, gOf(st))) return; // วันหยุดโรงเรียน: ไม่นับ
       if (onLeave(sid, ds)) { if (tol && useLeave(ds)) return; ok = false; reason = starDateTh_(ds) + ' · ' + WHY.lv + (tol ? ' (เกิน 1 ครั้ง)' : ''); return; }
       const perDay = girl && onPeriod(sid, ds);
       PRAYER_SLOTS_.forEach(function (slot0, si) {
