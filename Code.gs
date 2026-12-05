@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.67'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.69'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8614,7 +8614,7 @@ function prayerPenaltyMaybe_() {
     if (cache.get('pm_run')) return null;
     cache.put('pm_run', '1', 600);
     const lock = LockService.getScriptLock(); if (!lock.tryLock(100)) return null;
-    try { const r = prayerPenaltyRun_(); try { starWeekRun_(); } catch (e) {} try { tsRun_(); } catch (e) {} return r; } finally { try { lock.releaseLock(); } catch (e) {} }
+    try { const r = prayerPenaltyRun_(); try { starWeekRun_(); } catch (e) {} try { tsRun_(); } catch (e) {} try { absPenaltyRun_(); } catch (e) {} return r; } finally { try { lock.releaseLock(); } catch (e) {} }
   } catch (e) { return null; }
 }
 
@@ -8991,6 +8991,58 @@ function starQuranMaybe_(sid, prevStars, stars, juz, khatam, dateStr) {
     'มาชาอัลลอฮ์ คุณอ่านอัลกุรอานจบ' + (juz ? 'ยุซที่ ' + juz : (got > 1 ? ' ' + got + ' ยุซ' : ' 1 ยุซ')) + ' แล้ว · ดาวสะสม ' + b + ' ดวง ขออัลลอฮ์ทรงตอบแทน อ่านต่อไปจนถึงค็อตม์นะ', [st.studentId], null, 'students'); } catch (e) {}
   return starNotify_('NTF-STAR-Q-' + String(sid).replace(/\D/g, '').replace(/^0+/, '') + '-' + b, 'นักเรียนได้ดาวอ่านอัลกุรอาน: ' + (st.fullName || st.studentId),
     who + ' อ่านอัลกุรอานจบ ' + (got > 1 ? got + ' ยุซ' : '1 ยุซ') + (juz ? ' (ยุซที่ ' + juz + ')' : '') + ' · ดาวสะสม ' + b + ' ดวง' + (Number(khatam) > 0 ? ' · ค็อตม์ ' + khatam + ' ครั้ง' : '') + ' · บันทึกวันที่ ' + starDateTh_(dateStr), [st.studentId]);
+}
+/** v20.69 · ขาดเรียนโดยไม่แจ้งลา ≥ 2 ครั้ง (คาบวิชา) ในสัปดาห์เดียวกัน (อา.–ส.) → หักคะแนนพฤติกรรมอัตโนมัติ 2 คะแนน (สัปดาห์ละครั้ง)
+ *  เริ่มสัปดาห์ 6 ธ.ค. 2569 · ไม่นับคาบที่มีใบลาอนุมัติ (ลาเอง/แอดมินลาให้) หรือวันหยุดโรงเรียน
+ *  ภายหลังถ้าอาจารย์แก้สถานะ/ใบลาอนุมัติจนเหลือไม่ถึง 2 ครั้ง → คืนคะแนนเอง · id = AB-<sid>-<วันอาทิตย์> */
+const ABS_PEN_FROM_ = '2026-12-06', ABS_PEN_MIN_ = 2, ABS_PEN_PTS_ = 2;
+function absPenaltyRun_(nowArg) {
+  const now = nowArg || new Date(); const ymd = function (d) { return Utilities.formatDate(d, 'Asia/Bangkok', 'yyyy-MM-dd'); };
+  const today = ymd(now); if (today < ABS_PEN_FROM_) return { skipped: true };
+  const nid = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
+  const sunOf = function (ds) { const d = new Date(ds + 'T12:00:00+07:00'); return ymd(new Date(d.getTime() - d.getUTCDay() * 864e5)); };
+  // สัปดาห์นี้ + สัปดาห์ก่อน (อาจารย์เช็คชื่อย้อนหลังได้)
+  const wk0 = sunOf(today); const wk1 = ymd(new Date(new Date(wk0 + 'T12:00:00+07:00').getTime() - 7 * 864e5));
+  const weeks = [wk1, wk0].filter(function (w) { return w >= ABS_PEN_FROM_; }); if (!weeks.length) return { skipped: true };
+  const lo = weeks[0], hi = ymd(new Date(new Date(wk0 + 'T12:00:00+07:00').getTime() + 6 * 864e5));
+  const ss = getSpreadsheet(); const ash = ss.getSheetByName(SHEETS.ATTENDANCE); const bsh = ss.getSheetByName(SHEETS.BEHAVIOR);
+  if (!ash || !bsh) return { added: 0 };
+  const leaves = readStuLeaves_().filter(function (x) { return x && x.status === 'approved'; });
+  const onLeave = function (sid, ds) { return leaves.some(function (x) { return nid(x.sid) === sid && ds >= x.from && ds <= (x.to || x.from); }); };
+  let hol = null; try { hol = tsHolidays_(); } catch (e) {}
+  const cnt = {}; // sid|week -> { n, list[], st }
+  if (ash.getLastRow() > 1) ash.getRange(2, 1, ash.getLastRow() - 1, Math.min(12, Math.max(8, ash.getLastColumn()))).getValues().forEach(function (r) {
+    const ds = formatSheetDate(r[4]); if (!ds || ds < lo || ds > hi || ds < ABS_PEN_FROM_) return;
+    if (!/ขาด/.test(String(r[6] || ''))) return;
+    const sid = nid(r[1]); if (!sid) return;
+    const g = String(r[3] || '').replace(/\D/g, '').slice(-1);
+    if (hol && hol(ds, g)) return;
+    if (onLeave(sid, ds)) return;
+    const subj = cleanVal(r[9] || r[8] || '') || 'คาบเรียน'; const per = cleanVal(r[11] || '');
+    const k = sid + '|' + sunOf(ds); const o = cnt[k] = cnt[k] || { n: 0, seen: {}, list: [], sid: cleanVal(r[1]), name: cleanVal(r[2]), grade: cleanVal(r[3]) };
+    const u = ds + '|' + per + '|' + subj; if (o.seen[u]) return; o.seen[u] = 1; o.n++; o.list.push(thaiShortDate_(ds) + ' ' + subj);
+  });
+  const done = {}; const n0 = bsh.getLastRow();
+  const vals = n0 > 1 ? bsh.getRange(2, 1, n0 - 1, 15).getValues() : [];
+  vals.forEach(function (r, i) { const m = String(r[0] || '').match(/^AB-(\d+)-(\d{4}-\d{2}-\d{2})$/); if (m) done[m[1] + '|' + m[2]] = { row: i + 2, st: cleanVal(r[14]) }; });
+  const stamp = Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss'); const term = currentTerm_(); const rows = []; const notify = [];
+  Object.keys(cnt).forEach(function (k) {
+    const o = cnt[k]; if (o.n < ABS_PEN_MIN_ || done[k]) return; const wk = k.split('|')[1];
+    done[k] = { new: 1 };
+    rows.push(['AB-' + k.replace('|', '-'), today, stamp, term, o.sid, o.name, o.grade, 'conduct', 'class-absent', 'ขาดเรียนโดยไม่แจ้งลา ' + o.n + ' คาบ (สัปดาห์ ' + thaiShortDate_(wk) + ')', -ABS_PEN_PTS_, 'หักอัตโนมัติ: ขาดเรียน ' + ABS_PEN_MIN_ + ' คาบขึ้นไปในสัปดาห์โดยไม่แจ้งลา · ' + o.list.slice(0, 8).join(', '), 'system', 'ระบบอัตโนมัติ', 'active', '', '', '']);
+    notify.push(o);
+  });
+  if (rows.length) bsh.getRange(bsh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+  // คืนคะแนน: สัปดาห์ที่ตรวจอยู่ แต่ตอนนี้ขาดไม่ถึง 2 ครั้งแล้ว
+  let healed = 0; const fix = 'ระบบ: ' + Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+  Object.keys(done).forEach(function (k) {
+    const d = done[k]; if (!d.row || d.st === 'cancelled') return; const wk = k.split('|')[1]; if (weeks.indexOf(wk) === -1) return;
+    if ((cnt[k] && cnt[k].n) >= ABS_PEN_MIN_) return;
+    bsh.getRange(d.row, 15, 1, 2).setValues([['cancelled', fix + ' · คืนคะแนน: ขาดเรียนไม่ถึง ' + ABS_PEN_MIN_ + ' คาบแล้ว (แก้สถานะ/มีใบลา)']]); healed++;
+  });
+  notify.forEach(function (o) { try { sendNotification_({ title: 'หักคะแนนพฤติกรรม ' + ABS_PEN_PTS_ + ' คะแนน · ขาดเรียน', body: 'สัปดาห์นี้ขาดเรียนโดยไม่แจ้งลา ' + o.n + ' คาบ: ' + o.list.slice(0, 6).join(', ') + '\nถ้าลาจริง ให้ส่งใบลาในเมนู "แจ้งลาเรียน" เมื่อใบลาอนุมัติ ระบบจะคืนคะแนนให้', audience: 'students', values: [o.sid], priority: 'urgent' }, { userId: 'system', name: 'ระบบอัตโนมัติ' }); } catch (e) {} });
+  if (rows.length || healed) { try { bumpDataVersion_(); } catch (e) {} }
+  return { added: rows.length, healed: healed };
 }
 function prayerPenaltyRun_(nowArg) {
   const now = nowArg || new Date();
