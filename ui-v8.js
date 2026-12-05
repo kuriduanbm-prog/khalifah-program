@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.74';
+  const APP_VERSION = '20.75';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8263,7 +8263,8 @@ window.k8RegBirthChange = function (v) {
 (function () {
   const KEY = 'k8_preview_stash';
   const stash = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
-  const isPreview = () => { let s = null; try { s = currentStudent; } catch (e) {} return !!(stash() && s); };
+  const isPv = () => { let s = null; try { s = currentStudent; } catch (e) {} return !!(stash() && s); };
+  const isPreview = () => isPv() && !(stash() || {}).edit; // v20.75 · โหมดแก้ไขแทน = ไม่จำลอง (บันทึกจริง)
   window.k8IsPreview = isPreview;
   window.k8PreviewStudent = async function (id, grade) {
     try { window.k8SimClear && window.k8SimClear(); } catch (e) {}
@@ -8303,11 +8304,14 @@ window.k8RegBirthChange = function (v) {
     location.reload();
   };
   function banner() {
-    if (!isPreview()) { const b = document.getElementById('k8PvBar'); if (b) b.remove(); document.documentElement.classList.remove('k8-preview'); return; }
+    if (!isPv()) { const b = document.getElementById('k8PvBar'); if (b) b.remove(); document.documentElement.classList.remove('k8-preview'); return; }
     document.documentElement.classList.add('k8-preview');
     if (document.getElementById('k8PvBar')) return;
     const b = document.createElement('div'); b.id = 'k8PvBar'; b.setAttribute('role', 'status');
-    b.innerHTML = '<span><b>โหมดดูตัวอย่าง</b><small>เห็นแบบ ' + String(stash().name || 'นักเรียน').replace(/[<>&"]/g, '') + ' · กดได้ทุกปุ่มแบบจำลอง ไม่บันทึกจริง · ออกแล้วล้างทิ้ง</small></span><button type="button" onclick="k8PreviewExit()">กลับหน้าแอดมิน</button>';
+    const nm = String(stash().name || 'นักเรียน').replace(/[<>&"]/g, ''); const ed = !!stash().edit; let sid = ''; try { sid = (currentStudent && currentStudent.studentId) || ''; } catch (e) {}
+    if (ed) b.classList.add('is-edit');
+    b.innerHTML = ed ? '<span><b>โหมดแก้ไขแทน</b><small>ทำรายการในชื่อ ' + nm + ' · บันทึกจริง · ระบบเก็บบันทึกว่าแอดมินเป็นผู้ทำ</small></span><span class="k8-pv-acts"><button type="button" class="is-ro" onclick="k8PreviewEdit(false)">กลับเป็นดูอย่างเดียว</button><button type="button" onclick="k8PreviewExit()">กลับหน้าแอดมิน</button></span>'
+      : '<span><b>โหมดดูตัวอย่าง</b><small>เห็นแบบ ' + nm + ' · กดได้ทุกปุ่มแบบจำลอง ไม่บันทึกจริง · ออกแล้วล้างทิ้ง</small></span><span class="k8-pv-acts">' + (sid && sid !== 'DEMO' ? '<button type="button" class="is-ed" onclick="k8PreviewEdit(true)">✏️ แก้ไขแทน</button>' : '') + '<button type="button" onclick="k8PreviewExit()">กลับหน้าแอดมิน</button></span>';
     document.body.appendChild(b);
   }
   const block = (what) => { try { showToast('โหมดดูตัวอย่าง · ' + (what || 'ไม่ได้บันทึกจริง'), 'info'); } catch (e) {} };
@@ -12554,7 +12558,9 @@ window.k8HfMiss = function (slot) {
     document.documentElement.classList.add('k8-preview');
     if (document.getElementById('k8PvBar')) return;
     const b = document.createElement('div'); b.id = 'k8PvBar'; b.setAttribute('role', 'status');
-    b.innerHTML = '<span><b>โหมดดูตัวอย่าง</b><small>เห็นแบบ ' + esc(stash().name || 'อาจารย์') + ' · ดูได้อย่างเดียว ไม่บันทึกจริง</small></span><button type="button" onclick="k8PreviewStaffExit()">ออกจากโหมดนี้</button>';
+    const ed = !!stash().edit; if (ed) b.classList.add('is-edit');
+    b.innerHTML = ed ? '<span><b>โหมดแก้ไขแทน</b><small>ทำรายการในชื่อ ' + esc(stash().name || 'อาจารย์') + ' · บันทึกจริง · ระบบเก็บบันทึกว่าแอดมินเป็นผู้ทำ</small></span><span class="k8-pv-acts"><button type="button" class="is-ro" onclick="k8PreviewEdit(false)">กลับเป็นดูอย่างเดียว</button><button type="button" onclick="k8PreviewStaffExit()">ออกจากโหมดนี้</button></span>'
+      : '<span><b>โหมดดูตัวอย่าง</b><small>เห็นแบบ ' + esc(stash().name || 'อาจารย์') + ' · ดูได้อย่างเดียว ไม่บันทึกจริง</small></span><span class="k8-pv-acts"><button type="button" class="is-ed" onclick="k8PreviewEdit(true)">✏️ แก้ไขแทน</button><button type="button" onclick="k8PreviewStaffExit()">ออกจากโหมดนี้</button></span>';
     document.body.appendChild(b);
   }
   ['adminLogout', 'teacherLogout'].forEach((fn) => { const lo = window[fn]; if (typeof lo === 'function') window[fn] = function () { if (isStaffPv()) { exitStaff(); return; } return lo.apply(this, arguments); }; });
@@ -16897,5 +16903,34 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     if (btn) { btn.disabled = false; btn.textContent = 'บันทึก'; }
     if (r && r.success) { toast(r.message || 'บันทึกแล้ว', 'success'); ED.rw = r.rewards || ED.rw; ED.up = {}; ED.rm = {}; RW = Object.assign({}, r.rewards, { note: r.note || '' }); edPaint(); }
     else toast((r && r.message) || 'บันทึกไม่สำเร็จ', 'error');
+  };
+})();
+
+
+/* ============ v20.75 · โหมดแก้ไขแทน: แอดมินแก้ไข/ทำรายการแทนนักเรียนหรืออาจารย์ได้จริง (สลับจากโหมดดูตัวอย่าง) ============ */
+(function () {
+  const KEY = 'k8_preview_stash';
+  const stash = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  window.k8PreviewEdit = async function (on) {
+    const st = stash(); if (!st || !st.token) return;
+    const nm = st.name || 'ผู้ใช้นี้';
+    if (on && !confirm('เปิดโหมดแก้ไขแทน ' + nm + ' ?\n\nทุกอย่างที่กดบันทึก/ส่ง จะบันทึกจริงในชื่อ ' + nm + '\nระบบจะเก็บบันทึกว่าแอดมินเป็นผู้ทำ (ชีต "บันทึกการแก้ไขแทนผู้ใช้")')) return;
+    let a = null, s = null; try { a = currentAdmin; } catch (e) {} try { s = currentStudent; } catch (e) {}
+    const cur = localStorage.getItem('khalifah_session_token');
+    localStorage.setItem('khalifah_session_token', st.token); // ขอโทเค็นใหม่ด้วยสิทธิ์แอดมินเดิม
+    let r = null;
+    try {
+      if (st.staff || (a && a.staffPreview)) r = await gasApiCall('previewAsStaff', { data: { username: (a && a.username) || '', edit: !!on } }, 25000);
+      else r = await gasApiCall('previewAsStudent', { data: { studentId: (s && s.studentId) || '', edit: !!on } }, 25000);
+    } catch (e) { r = null; }
+    if (!r || !r.success || !r.token || (on && !r.edit)) {
+      localStorage.setItem('khalifah_session_token', cur);
+      try { showToast((r && r.message) || (on ? 'เปิดโหมดแก้ไขแทนไม่ได้ · ต้อง Deploy Code.gs (20.75 ขึ้นไป)' : 'สลับโหมดไม่สำเร็จ'), 'error'); } catch (e) {}
+      return;
+    }
+    localStorage.setItem('khalifah_session_token', r.token);
+    st.edit = !!on; localStorage.setItem(KEY, JSON.stringify(st));
+    try { if (!on && window.k8SimClear) window.k8SimClear(); } catch (e) {}
+    location.reload();
   };
 })();

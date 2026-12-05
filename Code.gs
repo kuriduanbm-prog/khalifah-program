@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.72'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.75'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -936,7 +936,7 @@ function signToken_(body) {
 }
 
 /** role: 'student' | 'teacher' | 'admin' */
-function issueToken_(role, userId, name, owner, preview, limit) {
+function issueToken_(role, userId, name, owner, preview, limit, editBy) {
   const payload = {
     r: role,
     o: owner ? 1 : 0,
@@ -947,6 +947,7 @@ function issueToken_(role, userId, name, owner, preview, limit) {
   };
   if (limit) payload.x = limit; // v17.48 · บัญชีสิทธิ์จำกัดที่เข้าทางแท็บแอดมิน: 'exec' ผู้บริหาร · 'act' ฝ่ายกิจกรรม
   if (preview) payload.pv = 1; // โหมดดูตัวอย่างของแอดมิน: อ่านได้อย่างเดียว
+  if (editBy) { payload.pv = 2; payload.ad = cleanVal(editBy); } // v20.75 · โหมดแก้ไขแทน: แอดมินทำรายการแทนนักเรียน/อาจารย์ได้จริง (บันทึกผู้ทำในบันทึกตรวจสอบ)
   const body = b64urlEncode_(JSON.stringify(payload));
   return 'v1.' + body + '.' + signToken_(body);
 }
@@ -961,7 +962,7 @@ function verifyToken_(token) {
     if (!p || !p.r || !p.u) return null;
     if (Date.now() > Number(p.exp || 0)) return null;
     if ((p.ep || '0') !== (getProp_('SESSION_EPOCH') || '0')) return null;
-    return { role: p.r, userId: p.u, name: p.n || '', owner: !p.x && p.r === 'admin' && (!!p.o || p.u === 'MasterAdmin'), preview: !!p.pv, limit: p.x || '' };
+    return { role: p.r, userId: p.u, name: p.n || '', owner: !p.x && p.r === 'admin' && (!!p.o || p.u === 'MasterAdmin'), preview: p.pv === 1 || p.pv === true, editBy: p.pv === 2 ? String(p.ad || '') : '', limit: p.x || '' };
   } catch (e) {
     return null;
   }
@@ -1368,6 +1369,7 @@ function routeRequest_(action, req, method) {
     if (session && session.limit === 'school') session.school = stSchoolOf_(session.userId);
     if (session) prayerPenaltyMaybe_(); // v18.29 · หักคะแนนไม่เช็คละหมาด (ทำงานไม่เกินทุก 10 นาที)
     // โหมดดูตัวอย่าง (แอดมินดูแอปแบบนักเรียน): ห้ามเขียนข้อมูลใด ๆ
+    if (session && session.editBy && READ_ONLY_ACTIONS.indexOf(action) === -1 && !/^get[A-Z]/.test(action) && ['whoami', 'refreshToken'].indexOf(action) === -1) { try { editAsAudit_(session, action, data || req); } catch (e) {} }
     if (session && session.preview && READ_ONLY_ACTIONS.indexOf(action) === -1 && ['whoami', 'refreshToken'].indexOf(action) === -1 && !/^get[A-Z]/.test(action)) { // v18.03 · อ่านได้ทุกคำสั่ง get*
       return { success: false, preview: true, code: 'PREVIEW', message: 'โหมดดูตัวอย่าง · ไม่ได้บันทึกจริง' };
     }
@@ -1422,7 +1424,7 @@ function dispatchAction_(action, req, data, session, ctx) {
     }
     case 'whoami':
       // ต่ออายุโทเค็นทุกครั้งที่แอปเปิด เพื่อให้อยู่ในระบบได้ต่อเนื่องจนกว่าจะออกจากระบบเอง
-      return session ? { success: true, session: { role: session.role, userId: session.userId, name: session.name, owner: !!session.owner }, token: issueToken_(session.role, session.userId, session.name, !!session.owner, !!session.preview, session.limit || ''), preview: !!session.preview, limit: session.limit || '', school: session.limit === 'school' ? (session.school || '') : undefined } : { success: false, authRequired: true, code: 'AUTH_REQUIRED' };
+      return session ? { success: true, session: { role: session.role, userId: session.userId, name: session.name, owner: !!session.owner }, token: issueToken_(session.role, session.userId, session.name, !!session.owner, !!session.preview, session.limit || '', session.editBy || ''), preview: !!session.preview, editBy: session.editBy || '', limit: session.limit || '', school: session.limit === 'school' ? (session.school || '') : undefined } : { success: false, authRequired: true, code: 'AUTH_REQUIRED' };
 
     // ---------- เข้าสู่ระบบ ----------
     case 'loginStudent':
@@ -1925,7 +1927,7 @@ function dispatchAction_(action, req, data, session, ctx) {
     case 'previewAsStaff': {
       // v18.03 · แอดมินดูแอปในมุมมองอาจารย์/บุคลากร (อ่านอย่างเดียว) · สิทธิ์เดียวกับดูมุมมองนักเรียน
       if (!ctx.isOwner) { let l = []; try { l = JSON.parse((getSettings().data || {}).PreviewAllowedAdmins || '[]') || []; } catch (e) {} if (l.indexOf(String(session.userId).toLowerCase()) === -1) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมินสูงสุด หรือแอดมินที่ได้รับสิทธิ์เท่านั้น' }; }
-      return previewAsStaff_(cleanVal((data || {}).username));
+      return previewAsStaff_(cleanVal((data || {}).username), (data || {}).edit ? session.userId : '');
     }
     case 'previewAsStudent': {
       // เฉพาะแอดมินสูงสุด หรือแอดมินที่แอดมินสูงสุดให้สิทธิ์
@@ -1941,7 +1943,8 @@ function dispatchAction_(action, req, data, session, ctx) {
       for (let i = 1; i < rows.length; i++) {
         if (!isCodeMatch(rows[i][0], sid)) continue;
         const st = buildStudentObjectFromRow(rows[i], getLatestHasanatMapByStudent(ss), getLatestGradesMapByStudent(ss));
-        return { success: true, token: issueToken_('student', st.studentId, st.fullName, false, true), student: st, preview: true };
+        const eb = (data || {}).edit ? session.userId : ''; // v20.75 · โหมดแก้ไขแทนนักเรียน
+        return { success: true, token: issueToken_('student', st.studentId, st.fullName, false, !eb, '', eb), student: st, preview: true, edit: !!eb };
       }
       return { success: false, message: 'ไม่พบนักเรียนรหัสนี้' };
     }
@@ -5935,7 +5938,14 @@ function verifyAdminLogin(password, username) {
     : { success: false, field: 'username', message: 'ไม่พบบัญชีผู้ใช้นี้ในระบบ' };
 }
 
-function previewAsStaff_(username) {
+/** v20.75 · บันทึกตรวจสอบ: แอดมินทำรายการแทนนักเรียน/อาจารย์ (โหมดแก้ไขแทน) */
+function editAsAudit_(session, action, data) {
+  const ss = getSpreadsheet(); let sh = ss.getSheetByName('บันทึกการแก้ไขแทนผู้ใช้');
+  if (!sh) { sh = ss.insertSheet('บันทึกการแก้ไขแทนผู้ใช้'); sh.appendRow(['เวลา', 'แอดมินผู้ทำ', 'ทำแทน (บทบาท)', 'ทำแทน (รหัส/ชื่อผู้ใช้)', 'ชื่อ', 'คำสั่ง', 'รายละเอียด']); sh.setFrozenRows(1); }
+  let det = ''; try { det = JSON.stringify(data && (data.data || data)).replace(/"data:image[^"]{40,}"/g, '"[รูป]"').substring(0, 400); } catch (e) {}
+  sh.appendRow([Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss'), session.editBy, session.role, "'" + session.userId, session.name || '', action, det]);
+}
+function previewAsStaff_(username, editBy) {
   const u = cleanVal(username).toLowerCase();
   if (!u) return { success: false, message: 'ไม่พบชื่อผู้ใช้' };
   const ss = getSpreadsheet();
@@ -5953,7 +5963,7 @@ function previewAsStaff_(username) {
       const lim = limitOfRole_(roleVal);
       const tokenRole = (lim === 'exec' || lim === 'school') ? 'admin' : (lim === 'act' || lim === 'night') ? 'teacher' : staffTokenRole_(roleVal);
       return { success: true, preview: true,
-        token: issueToken_(tokenRole, cleanVal(rows[i][1]), cleanVal(rows[i][3]), false, true, lim),
+        token: issueToken_(tokenRole, cleanVal(rows[i][1]), cleanVal(rows[i][3]), false, !editBy, lim, editBy || ''), edit: !!editBy,
         limited: lim, school: lim === 'school' ? stSchoolOf_(cleanVal(rows[i][1])) : undefined, isSubAdmin: !lim && tokenRole === 'admin', isOwner: false, role: roleVal, id: cleanVal(rows[i][0]),
         username: cleanVal(rows[i][1]), fullName: cleanVal(rows[i][3]), phone: normalizePhone(rows[i][kind === 'legacy' ? 7 : 5] || ''), email: cleanVal(rows[i][6] || ''),
         assignedSubjects: Array.isArray(subj) ? subj : [], avatarUrl: (kind === 'teacher' || kind === 'admin') ? cleanVal(rows[i][10] || '') : '' };
