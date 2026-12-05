@@ -2055,13 +2055,16 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     return map;
   }
   // v20.07 · ดาวละหมาดตรงเวลา (จากประวัติดาว) · โหลดครั้งเดียว แล้ววาดรายชื่อใหม่
-  let STAR = null, starLoading = false;
+  let STAR = null, starLoading = false, starAt = 0;
+  // v20.68 · ดาวในรายชื่อนักเรียน: โหลดใหม่ทุก 3 นาที / หลังซิงค์ / หลังแก้ประวัติดาว (เดิมโหลดครั้งเดียวต่อการเปิดแอป)
+  window.k8StuStarReset = function () { starAt = 0; if (!starLoading) { starInfo(); } };
+  window.addEventListener('k8-data-synced', () => { if (Date.now() - starAt > 60000) window.k8StuStarReset(); });
   function starInfo() {
-    if (STAR === null && !starLoading) { starLoading = true; gasApiCall('getStarHistory', {}, 30000).then((r) => {
+    if ((STAR === null || Date.now() - starAt > 180000) && !starLoading) { starLoading = true; starAt = Date.now(); gasApiCall('getStarHistory', {}, 30000).then((r) => {
       const by = {}; let last = '';
       ((r && r.success && r.list) || []).filter((x) => x.type === 'prayer').forEach((x) => { const k = norm(x.sid); const o = by[k] = by[k] || { n: 0, last: '', name: x.name, grade: x.grade, items: [] }; o.items.push(x); o.n += Number(x.stars) || 1; const d = String(x.from || x.date || ''); if (d > o.last) o.last = d; if (d > last) last = d; });
-      STAR = { by, last }; starLoading = false; try { render(lastList); } catch (e) {}
-    }).catch(() => { STAR = { by: {}, last: '' }; starLoading = false; }); }
+      STAR = { by, last }; starLoading = false; starAt = Date.now(); try { render(lastList); } catch (e) {}
+    }).catch(() => { if (!STAR) STAR = { by: {}, last: '' }; starLoading = false; }); }
     return STAR || { by: {}, last: '' };
   }
   // v20.09 · แอดมินลบดาว: แตะป้ายดาวหลังชื่อ → รายการดาวรายสัปดาห์ + ปุ่มลบ
@@ -3835,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.67';
+  const APP_VERSION = '20.68';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14692,7 +14695,7 @@ window.k8PdWho = function (sid) {
   }
   window.k8StarOpen = function () { try { window.k8StarPopX && window.k8StarPopX(); } catch (e) {} shell(); openModal('k8StarModal'); paint(); load(true); setTimeout(() => { const b = document.querySelector('#k8StarModal .k8-sheet-x'); if (b) b.focus(); }, 60); };
   window.k8StarClose = function () { try { closeModal('k8StarModal'); } catch (e) {} };
-  window.k8StarReload = function () { load(true); }; // v19.79
+  window.k8StarReload = function () { load(true); try { window.k8StuStarReset && window.k8StuStarReset(); } catch (e) {} }; // v19.79
   window.k8StarSet = function (k, v, soft) { S[k] = v; paint(!!soft); };
   window.k8StarTog = function (k) { S.open[k] = S.open[k] === false; paint(true); };
   window.k8StarWho = function (sid) { if (window.k8SpOpen) { try { window.k8SpOpen(sid); return; } catch (e) {} } };
