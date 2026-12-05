@@ -8354,3 +8354,10 @@ html[data-theme="dark"] .k8-sje-f input[type="text"], html[data-theme="dark"] .k
 html[data-theme="dark"] .k8-sj-map.is-sea .k8-sj-sign { background: #1e293b !important; }
 html[data-theme="dark"] .k8-sj-map.is-sea .k8-sj-sign.is-done { background: #3b2a06 !important; }
 .k8-sj-map.is-sea .k8-sj-sign { width: 50%; }
+
+/* v20.74 · หน้าตั้งค่าของรางวัล: เลื่อนดูได้ ปุ่มบันทึกอยู่ล่างเสมอ */
+.k8-sje .k8-sje-lead { flex: none; padding: 10px 16px 0; }
+.k8-sje #k8SjEdB { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 16px 8px; }
+.k8-sje .k8-cp-sub-acts { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e2e8f0; background: #fff; }
+.k8-sje .k8-sje-f input[type="text"] { width: 100%; }
+html[data-theme="dark"] .k8-sje .k8-cp-sub-acts { background: #0f172a !important; border-color: #334155 !important; }
