@@ -8395,3 +8395,5 @@ html[data-theme="dark"] .k8-sw2-bdate { background: #0c2a44 !important; border-c
 html[data-theme="dark"] .k8-sw2-bdate label, html[data-theme="dark"] .k8-sw2-bdate small { color: #bae6fd !important; }
 html[data-theme="dark"] .k8-sw2-bdate input { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
 html[data-theme="dark"] .k8-sw-xw { color: #fcd34d !important; }
+.k8-sw-xw.is-a { color: #075985; } /* v20.78 · วันที่ของแต่ละฝั่งในรายการสลับคาบ */
+html[data-theme="dark"] .k8-sw-xw.is-a { color: #bae6fd !important; }

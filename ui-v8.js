@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.77';
+  const APP_VERSION = '20.78';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -11521,7 +11521,7 @@ window.k8HfMiss = function (slot) {
     const canAns = x.status === 'pending' && (x.tB === u);
     const canCancel = (x.status === 'pending' || x.status === 'approved') && (x.tA === u || x.tB === u);
     return '<article class="k8-sw-it"><div class="k8-sw-top"><b>' + esc(dTh(x.from)) + (x.from !== x.to ? ' – ' + esc(dTh(x.to)) + ' <small>(ทุกวัน' + DN[x.dow] + ')</small>' : '') + '</b><span style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div>' +
-      '<div class="k8-sw-pair"><div><small>' + esc(x.tnA) + '</small><b>คาบ ' + x.pA + ' · ' + esc(x.snA || '-') + '</b></div><span aria-hidden="true">⇄</span><div><small>' + esc(x.tnB) + '</small><b>คาบ ' + x.pB + ' · ' + esc(x.snB || '-') + '</b>' + (() => { const o = (x.off === 0 || x.off) ? Number(x.off) : null; const dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : Number(x.dow); if (o == null || o === dB - Number(x.dow)) return ''; const d = new Date(x.from + 'T00:00:00'); d.setDate(d.getDate() + o); return '<small class="k8-sw-xw">ต่างสัปดาห์ · ' + esc(dTh(ymd(d))) + '</small>'; })() + '</div></div>' +
+      '<div class="k8-sw-pair"><div><small>' + esc(x.tnA) + '</small><b>คาบ ' + x.pA + ' · ' + esc(x.snA || '-') + '</b><small class="k8-sw-xw is-a">' + esc(dTh(x.from)) + (x.from !== x.to ? ' – ' + esc(dTh(x.to)) : '') + '</small></div><span aria-hidden="true">⇄</span><div><small>' + esc(x.tnB) + '</small><b>คาบ ' + x.pB + ' · ' + esc(x.snB || '-') + '</b>' + (() => { const dB = (x.dowB === 0 || x.dowB) ? Number(x.dowB) : Number(x.dow); const o0 = (x.off === 0 || x.off) ? Number(x.off) : null; const o = o0 == null ? dB - Number(x.dow) : o0; const d = new Date(x.from + 'T00:00:00'); d.setDate(d.getDate() + o); return '<small class="k8-sw-xw">' + (o === dB - Number(x.dow) ? '' : 'ต่างสัปดาห์ · ') + esc(dTh(ymd(d))) + '</small>'; })() + '</div></div>' +
       '<div class="k8-sw-meta">' + (String(x.gB || x.grade) === String(x.grade) && (x.dowB == null || Number(x.dowB) === Number(x.dow)) ? 'ม.' + esc(x.grade) + ' · คาบ ' + x.pA + ' (' + esc(pTime(x.pA)) + ') ⇄ คาบ ' + x.pB + ' (' + esc(pTime(x.pB)) + ')' : 'ม.' + esc(x.grade) + ' วัน' + DN[x.dow] + ' คาบ ' + x.pA + ' ⇄ ม.' + esc(x.gB || x.grade) + ' วัน' + DN[x.dowB == null ? x.dow : x.dowB] + ' คาบ ' + x.pB + (String(x.gB || x.grade) !== String(x.grade) ? ' · สอนแทนกัน' : '')) + (x.tB === u && x.status === 'pending' ? ' · <b>' + esc(x.tnA) + ' ขอสลับกับคุณ</b>' : '') + (x.note ? '<br>หมายเหตุ: ' + esc(x.note) : '') + (x.by && x.status !== 'pending' ? '<br>' + esc(ST[x.status][0]) + 'โดย ' + esc(x.by) : '') + '</div>' +
       ((canAns || canCancel) ? '<div class="k8-sw-acts">' + (canAns ? '<button type="button" class="is-ok" onclick="k8SwAns(\'' + x.id + '\',\'accept\')">ตอบรับ</button><button type="button" class="is-no" onclick="k8SwAns(\'' + x.id + '\',\'reject\')">ปฏิเสธ</button>' : '') + (canCancel && !canAns ? '<button type="button" class="is-no" onclick="k8SwAns(\'' + x.id + '\',\'cancel\')">ยกเลิก</button>' : '') + '</div>' : '') + '</article>';
   }
