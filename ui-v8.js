@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.72';
+  const APP_VERSION = '20.73';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16796,7 +16796,7 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
 
   function shell() {
     let m = document.getElementById('k8SjModal'); if (m) return m;
-    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sj" id="k8SjModal" role="dialog" aria-modal="true" aria-labelledby="k8SjT" hidden><div class="k8-sj-box"><header class="k8-sj-hd"><div><h2 id="k8SjT">พิชิตดาว</h2><p>เส้นทางสะสมดาวละหมาดสู่รางวัลแห่งความสำเร็จ</p></div><button type="button" class="k8-sj-x" aria-label="ปิด" onclick="k8SjClose()">✕</button></header><div class="k8-sj-body" id="k8SjBody"></div></div></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sj" id="k8SjModal" role="dialog" aria-modal="true" aria-labelledby="k8SjT" hidden><div class="k8-sj-box"><header class="k8-sj-hd"><div><h2 id="k8SjT">พิชิตดาว</h2><p>ล่องเรือผ่านหมู่เกาะ สะสมดาวละหมาด ไปให้ถึงหีบสมบัติ</p></div><button type="button" class="k8-sj-x" aria-label="ปิด" onclick="k8SjClose()">✕</button></header><div class="k8-sj-body" id="k8SjBody"></div></div></div>');
     m = document.getElementById('k8SjModal');
     m.addEventListener('click', (e) => { if (e.target === m) window.k8SjClose(); });
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.k8SjClose(); });
@@ -16812,34 +16812,40 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     const curIdx = Math.min(n, 4); // 0 = ยังไม่มีดาว (อยู่ที่ START)
     const at = n === 0 ? 'start' : n >= 4 ? 's4' : STAGES[n - 1].k;
     let h = '<div class="k8-sj-sum"><span class="k8-sj-me">' + (n ? '★ ' + n + ' ดวง' : 'ยังไม่มีดาว') + '</span><span>' + (n >= 2 && need > 1 ? 'ภารกิจดาวดวงที่ ' + (n + 1) + ': ผ่านแล้ว <b>' + streak + '/' + need + '</b> สัปดาห์' : n >= 4 ? 'รักษาความต่อเนื่องตลอดเทอม' : 'ภารกิจต่อไป: ด่านที่ ' + (n + 1)) + '</span></div>';
-    h += '<div class="k8-sj-map"><svg class="k8-sj-svg" viewBox="0 0 360 1000" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs><linearGradient id="k8SjG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#fef9c3"/></linearGradient></defs>' +
-      '<rect width="360" height="1000" rx="24" fill="url(#k8SjG)"/>' +
-      '<g fill="#bae6fd" opacity=".55"><circle cx="320" cy="60" r="26"/><circle cx="40" cy="300" r="18"/><circle cx="330" cy="470" r="14"/><circle cx="30" cy="660" r="22"/><circle cx="320" cy="850" r="18"/></g>' +
-      '<path d="' + PATH + '" fill="none" stroke="#0c4a6e" stroke-opacity=".15" stroke-width="30" stroke-linecap="round"/>' +
-      '<path d="' + PATH + '" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>' +
-      '<path d="' + PATH + '" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>' +
-      '<path class="k8-sj-done" d="' + PATH + '" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="' + [0, 19, 38, 57, 76, 100][curIdx] + ' 100"/>' +
+    // v20.73 · แบบ D "ล่องเรือหมู่เกาะสมบัติ": เกาะ = ด่าน · เรือ = ตำแหน่งนักเรียน · หีบสมบัติ = เส้นชัย
+    const H = 1320; const IS = { start: [72, 1250], s1: [272, 1030], s2: [92, 800], s3: [268, 570], s4: [96, 340], fin: [250, 92] };
+    const pc = (xy) => 'left:' + (xy[0] / 3.6).toFixed(2) + '%;top:' + (xy[1] / H * 100).toFixed(2) + '%';
+    const RT = 'M72 1250 C 170 1230, 300 1150, 272 1030 S 60 910, 92 800 S 300 690, 268 570 S 60 450, 96 340 S 250 200, 250 110';
+    const isl = (xy, on, cur) => '<g transform="translate(' + xy[0] + ' ' + xy[1] + ')"><ellipse rx="62" ry="24" cy="6" fill="#0369a1" opacity=".35"/><ellipse rx="58" ry="22" fill="#fde68a"/><ellipse rx="46" ry="15" cy="-5" fill="' + (on ? '#4ade80' : cur ? '#86efac' : '#bbf7d0') + '"/>' + (on || cur ? '<line x1="-10" y1="-6" x2="-10" y2="-44" stroke="#78350f" stroke-width="3"/><path d="M-10 -44 l26 7 -26 7z" fill="' + (on ? '#f59e0b' : '#fff') + '"/>' : '') + '<circle cx="22" cy="-8" r="5" fill="#16a34a"/><circle cx="30" cy="-6" r="4" fill="#22c55e"/></g>';
+    const doneFrac = [0, 22, 44, 64, 84, 100][curIdx];
+    h += '<div class="k8-sj-map is-sea" style="padding-top:' + (H / 3.6).toFixed(2) + '%"><svg class="k8-sj-svg" viewBox="0 0 360 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="k8SjSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>' +
+      '<rect width="360" height="' + H + '" rx="24" fill="url(#k8SjSea)"/>' +
+      '<g fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity=".75"><path class="k8-sj-wave" d="M24 120q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M290 300q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M30 470q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M300 640q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M150 860q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M200 980q10-6 20 0t20 0"/></g>' +
+      '<path d="' + RT + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round" opacity=".9"/>' +
+      '<path d="' + RT + '" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="' + doneFrac + ' 100"/>' +
+      '<g transform="translate(' + IS.start[0] + ' ' + IS.start[1] + ')"><ellipse rx="58" ry="22" fill="#fde68a"/><ellipse rx="46" ry="15" cy="-5" fill="#86efac"/></g>' +
+      STAGES.map((S) => isl(IS[S.k], n >= S.n, n === S.n - 1 || (S.plus && n >= 4))).join('') +
       '</svg>';
-    // START
-    h += '<div class="k8-sj-node is-start" style="' + pct(P.start) + '"><span class="k8-sj-flag">START</span></div>';
-    h += '<div class="k8-sj-sign is-start" style="left:30%;top:2.2%"><b>จุดเริ่มต้น</b><ul><li>ตั้งใจรักษาเวลาละหมาด</li><li>ปฏิบัติตามระเบียบของโปรแกรม</li></ul></div>';
-    STAGES.forEach((S, i) => {
-      const xy = P[S.k]; const done = n >= S.n; const cur = n === S.n - 1 || (S.plus && n >= 4);
-      h += '<div class="k8-sj-node' + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="' + pct(xy) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + STAR + '</svg><b>' + S.n + (S.plus ? '+' : '') + '</b></div>';
-      const right = xy[0] < 180; // ป้ายอยู่ฝั่งตรงข้ามกับหมุด
-      const top = ((xy[1] - 120) / 1000 * 100).toFixed(2);
+    h += '<div class="k8-sj-node is-start" style="' + pc([IS.start[0], IS.start[1] - 4]) + '"><span class="k8-sj-flag">START</span></div>';
+    h += '<div class="k8-sj-sign is-start is-r" style="top:' + ((IS.start[1] - 150) / H * 100).toFixed(2) + '%;width:48%"><b>จุดเริ่มต้น</b><ul><li>ตั้งใจรักษาเวลาละหมาด</li><li>ปฏิบัติตามระเบียบของโปรแกรม</li></ul></div>';
+    STAGES.forEach((S) => {
+      const xy = IS[S.k]; const done = n >= S.n; const cur = n === S.n - 1 || (S.plus && n >= 4);
+      h += '<div class="k8-sj-badge' + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="' + pc([xy[0] + 30, xy[1] + 12]) + '">' + '★'.repeat(Math.min(S.n, 4)) + (S.plus ? '+' : '') + '</div>';
+      const right = xy[0] < 180; const top = ((xy[1] - 150) / H * 100).toFixed(2);
       h += '<div class="k8-sj-sign' + (right ? ' is-r' : ' is-l') + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="top:' + top + '%">' +
-        '<div class="k8-sj-sign-hd"><span>' + S.t + '</span><em>' + '★'.repeat(S.n) + (S.plus ? '+' : '') + '</em></div>' +
+        '<div class="k8-sj-sign-hd"><span>เกาะที่ ' + S.n + (S.plus ? '+' : '') + '</span><em>' + '★'.repeat(S.n) + (S.plus ? '+' : '') + '</em></div>' +
         '<b class="k8-sj-wk">' + S.weeks + '</b><ul>' + S.rules.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' +
         '<div class="k8-sj-rw">' + rwImg(S.k, 'k8-sj-rwimg') + '<span>' + esc((RW && RW[S.k] && RW[S.k].title) || 'ของรางวัล') + '</span></div>' +
-        (done ? '<span class="k8-sj-pass">ผ่านแล้ว ✓</span>' : cur && n >= 2 && need > 1 ? '<span class="k8-sj-prog">' + streak + '/' + need + ' สัปดาห์</span>' : '') + '</div>';
+        (done ? '<span class="k8-sj-pass">ขึ้นเกาะแล้ว ✓</span>' : cur && n >= 2 && need > 1 ? '<span class="k8-sj-prog">กำลังล่องเรือ ' + streak + '/' + need + ' สัปดาห์</span>' : cur ? '<span class="k8-sj-prog">กำลังล่องเรือมาเกาะนี้</span>' : '') + '</div>';
     });
-    // ตัวละครนักเรียน
-    const mxy = P[at]; const st = me(); const ph = st && (st.photoUrl || st.photo || '');
-    h += '<div class="k8-sj-hero" style="left:' + (mxy[0] / 360 * 100).toFixed(2) + '%;top:' + ((mxy[1] - 52) / 1000 * 100).toFixed(2) + '%" aria-label="ตำแหน่งของคุณ">' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>') + '<span>ฉัน</span></div>';
-    // FINISH
-    h += '<div class="k8-sj-fin" style="' + pct(P.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer">' : '<span class="k8-sj-trophy" aria-hidden="true">🏆</span>') + '<span class="k8-sj-flag is-fin">FINISH</span></div>';
+    // เรือของนักเรียน: อยู่ระหว่างเกาะปัจจุบันกับเกาะถัดไป
+    const from = IS[n === 0 ? 'start' : n >= 4 ? 's4' : STAGES[n - 1].k]; const to = n >= 4 ? IS.fin : IS[STAGES[Math.min(n, 3)].k];
+    const t = n >= 4 ? 0.25 : (need > 1 ? Math.min(0.85, 0.2 + 0.65 * (streak / need)) : 0.35);
+    const bx = from[0] + (to[0] - from[0]) * t * 0.5, by = from[1] + (to[1] - from[1]) * t; // แนวนอนเลื่อนครึ่งเดียว ไม่ให้เรือทับป้าย
+    const st = me(); const ph = st && (st.photoUrl || st.photo || '');
+    h += '<div class="k8-sj-boat" style="' + pc([bx, by]) + '" aria-label="เรือของคุณ"><span class="k8-sj-boat-me">' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>') + '</span><svg class="k8-sj-boat-hull" viewBox="0 0 64 40" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="26" stroke="#78350f" stroke-width="2.5"/><path d="M33 3 L52 24 H33z" fill="#fff"/><path d="M6 26 H58 L48 38 H16z" fill="#b45309"/><path d="M6 26 H58" stroke="#fde68a" stroke-width="2"/></svg><span class="k8-sj-boat-t">ฉัน</span></div>';
+    h += '<div class="k8-sj-fin" style="' + pc(IS.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer">' : '<span class="k8-sj-trophy" aria-hidden="true">🧰</span>') + '<span class="k8-sj-flag is-fin">หีบสมบัติ · FINISH</span></div>';
     h += '</div>';
     h += '<div class="k8-sj-goal"><b>พิชิตเป้าหมาย รับรางวัลแห่งความสำเร็จ</b>' + (RW && RW.fin && RW.fin.title ? '<span>รางวัลใหญ่: ' + esc(RW.fin.title) + '</span>' : '') + (RW && RW.note ? '<small>' + esc(RW.note) + '</small>' : '') + '</div>';
     h += '<p class="k8-sj-foot">ทุกด่าน: ขาด · เช็คผิดสถานที่ · ไม่ได้เช็ค = ไม่ผ่าน · วันหยุดโรงเรียนไม่นับ · สัปดาห์ = อาทิตย์–ศุกร์</p>';

@@ -8333,3 +8333,24 @@ html[data-theme="dark"] .k8-sj-foot, html[data-theme="dark"] .k8-sje-lead { colo
 html[data-theme="dark"] .k8-sje-row { border-color: #1e293b !important; }
 html[data-theme="dark"] .k8-sje-f label { color: #bae6fd !important; }
 html[data-theme="dark"] .k8-sje-f input[type="text"], html[data-theme="dark"] .k8-sje-b button, html[data-theme="dark"] .k8-sje-up { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+
+/* v20.73 · พิชิตดาวแบบ D: ล่องเรือหมู่เกาะสมบัติ */
+.k8-sj-map.is-sea .k8-sj-sign { background: rgba(255, 255, 255, .96); }
+.k8-sj-map.is-sea .k8-sj-sign.is-done { background: #fffbeb; }
+.k8-sj-map.is-sea .k8-sj-sign.is-cur { border: 2px solid #fde68a; box-shadow: 0 0 0 3px rgba(3, 105, 161, .35), 0 6px 16px rgba(15, 23, 42, .12); }
+.k8-sj-badge { position: absolute; transform: translate(-50%, -50%); z-index: 2; padding: 1px 8px; border-radius: 999px; background: #fff; color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 1px; box-shadow: 0 2px 6px rgba(15, 23, 42, .2); white-space: nowrap; }
+.k8-sj-badge.is-done { background: #f59e0b; color: #fff; }
+.k8-sj-badge.is-cur { background: #0c4a6e; color: #fde68a; }
+.k8-sj-boat { position: absolute; transform: translate(-50%, -60%); z-index: 4; width: 64px; display: flex; flex-direction: column; align-items: center; animation: k8SjSail 3s ease-in-out infinite; }
+.k8-sj-boat-me { width: 30px; height: 30px; margin-bottom: -12px; margin-left: -16px; border-radius: 50%; overflow: hidden; border: 3px solid #fff; background: #e0f2fe; box-shadow: 0 2px 6px rgba(15, 23, 42, .3); z-index: 1; }
+.k8-sj-boat-me img, .k8-sj-boat-me svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.k8-sj-boat-hull { width: 64px; height: 40px; display: block; filter: drop-shadow(0 4px 4px rgba(12, 74, 110, .35)); }
+.k8-sj-boat-t { margin-top: -2px; padding: 0 8px; border-radius: 999px; background: #0c4a6e; color: #fde68a; font-size: 11px; font-weight: 700; }
+@keyframes k8SjSail { 0%, 100% { transform: translate(-50%, -60%) rotate(-3deg); } 50% { transform: translate(-50%, calc(-60% - 4px)) rotate(3deg); } }
+.k8-sj-wave { animation: k8SjWave 4s ease-in-out infinite; }
+@keyframes k8SjWave { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+.k8-sj-map.is-sea .k8-sj-flag.is-fin { background: #b45309; font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .k8-sj-boat, .k8-sj-wave { animation: none; } }
+html[data-theme="dark"] .k8-sj-map.is-sea .k8-sj-sign { background: #1e293b !important; }
+html[data-theme="dark"] .k8-sj-map.is-sea .k8-sj-sign.is-done { background: #3b2a06 !important; }
+.k8-sj-map.is-sea .k8-sj-sign { width: 50%; }
