@@ -3835,7 +3835,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.65';
+  const APP_VERSION = '20.67';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16281,6 +16281,9 @@ window.k8PdWho = function (sid) {
     if (r.removed.length) h += '<h4 class="k8-sr-h">ไม่ควรได้ดาว ' + r.removed.length + ' คน <small>(เหตุผลแรกที่พบ)</small></h4><ul class="k8-sr-list is-rm">' + r.removed.map((x) => li(x, x.reason)).join('') + '</ul>';
     if (r.added.length) h += '<h4 class="k8-sr-h">ควรได้ดาวเพิ่ม ' + r.added.length + ' คน</h4><ul class="k8-sr-list is-add">' + r.added.map((x) => li(x)).join('') + '</ul>';
     if (r.winners.length) h += '<h4 class="k8-sr-h">ได้ดาวตามกติกา ' + r.winners.length + ' คน</h4><ul class="k8-sr-list">' + r.winners.map((x) => li(x)).join('') + '</ul>';
+    // v20.67 · ทำไมไม่ได้ดาว (ค้นหาชื่อได้) · รุ่น Code.gs · วันหยุดที่ไม่นับ
+    if (r.code || r.holidays) h += '<p class="k8-sr-meta">Code.gs ' + esc(r.code || 'เก่ากว่า 20.67') + (r.holidays && r.holidays.length ? ' · วันหยุดที่ไม่นับ: ' + r.holidays.map((d) => esc(dS(d))).join(', ') : ' · ไม่มีวันหยุดในสัปดาห์นี้') + '</p>';
+    if (r.miss && r.miss.length) h += '<details class="k8-sr-miss"><summary>ไม่ได้ดาว ' + r.miss.length + ' คน · ดูเหตุผล</summary><input type="search" id="k8SrQ" placeholder="ค้นหาชื่อหรือรหัส" aria-label="ค้นหานักเรียน" oninput="k8SrFilter(this.value)"><ul class="k8-sr-list is-rm" id="k8SrMiss">' + r.miss.map((x) => li(x, x.reason)).join('') + '</ul></details>';
     h += '<p class="k8-sr-note">กติกา: อา.–ศ. ทุกเวลาต้องตรงเวลาตามเกณฑ์มาสายจริง (ดูจากเวลาที่เช็ค) · ซุฮริวันศุกร์ชายไม่เกิน 12:35 น. · ดาวดวงที่ 1: ลาได้ 1 วัน (ลา ป่วย ประจำเดือน) และมาสายได้ 1 ครั้ง · ดาวดวงที่ 2: มาสายได้ 1 ครั้ง (ลาไม่ได้) · ดาวดวงที่ 3 ขึ้นไป: ตรงเวลาครบ 4 สัปดาห์ติดกัน (ประจำเดือนนับเป็นตรงเวลา) · ขาด ผิดสถานที่ หรือไม่ได้เช็ค = ไม่ได้ดาวทุกกรณี · วันหยุดที่โรงเรียนประกาศไม่นับ (นับเฉพาะใบลาที่นักเรียนกดลาเอง) · ซุบฮิชายแอดมินเช็คให้</p>';
     if (!same) h += '<div class="k8-cp-sub-acts"><button type="button" class="k8-cp-go" onclick="k8StarRecalcApply()"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? 'กำลังบันทึก…' : 'แก้ประวัติดาวให้ถูกต้อง (' + r.after + ' คน)') + '</button></div>';
     B.innerHTML = h;
@@ -16292,6 +16295,7 @@ window.k8PdWho = function (sid) {
     R.res = r; paint();
     if (apply && r && r.applied) { toast(r.message, 'success'); try { window.k8StarReload && window.k8StarReload(); } catch (e) {} }
   }
+  window.k8SrFilter = function (q) { q = String(q || '').trim().toLowerCase(); document.querySelectorAll('#k8SrMiss li').forEach((li) => { li.hidden = !!q && li.textContent.toLowerCase().indexOf(q) === -1; }); };
   window.k8StarRecalc = function () { shell().hidden = false; run(false); setTimeout(() => { const x = document.querySelector('#k8SrModal .k8-ra-x'); if (x) x.focus(); }, 30); };
   window.k8StarRecalcApply = function () {
     const r = R.res; if (!r || !r.success) return;

@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.66'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.67'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -8957,6 +8957,14 @@ function recalcStarWeek_(d) {
   const removed = Object.keys(old).filter(function (k) { return !nowIds[k]; }).map(function (k) { return { sid: old[k].sid, name: old[k].name, grade: starGradeShort_(old[k].grade), reason: res.why[k] || '' }; });
   const added = res.win.filter(function (x) { return !old[nid(x.studentId)]; }).map(function (x) { return { sid: x.studentId, name: x.fullName, grade: starGradeShort_(x.grade) }; });
   const out = { success: true, sun: R.sun, fri: R.fri, before: Object.keys(old).length, after: res.win.length, winners: res.win.map(function (x) { return { sid: x.studentId, name: x.fullName, grade: starGradeShort_(x.grade) }; }), removed: removed, added: added };
+  // v20.67 · ตรวจสอบ: เหตุผลที่ไม่ได้ดาวของทุกคน + วันหยุดที่ไม่นับ + รุ่น Code.gs
+  try {
+    const stAll = (getAllStudents().data || []); const stBy = {}; stAll.forEach(function (x) { stBy[nid(x.studentId)] = x; });
+    out.miss = Object.keys(res.why).filter(function (k) { return !nowIds[k]; }).map(function (k) { const x = stBy[k] || {}; return { sid: x.studentId || k, name: x.fullName || k, grade: starGradeShort_(x.grade), reason: res.why[k] }; }).slice(0, 600);
+    let hol = null; try { hol = tsHolidays_(); } catch (e) {}
+    out.holidays = (res.days || []).filter(function (ds) { return hol && hol(ds, 'x:'); });
+    out.code = CODE_VERSION;
+  } catch (e) {}
   if (!d.apply) return out;
   const unlock = lockEnter_(30000);
   try {
