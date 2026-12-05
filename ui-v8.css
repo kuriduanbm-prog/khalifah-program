@@ -8370,3 +8370,16 @@ html[data-theme="dark"] .k8-sje .k8-cp-sub-acts { background: #0f172a !important
 #k8PvBar.is-edit button:not(.is-ro) { color: #9a3412; }
 #k8PvBar button:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
 @media (max-width: 520px) { #k8PvBar { flex-wrap: wrap; } #k8PvBar > .k8-pv-acts { width: 100%; } #k8PvBar > .k8-pv-acts button { flex: 1; } }
+
+/* v20.76 · สลับคาบ: ระบุวันที่ */
+.k8-sw2-date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 4px 0 10px; }
+.k8-sw2-date label, .k8-sw2-other { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #0c4a6e; }
+.k8-sw2-date input, .k8-sw2-other input { min-height: 42px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 16px; color: #0f172a; background: #fff; }
+.k8-sw2-dnote { font-size: 13px; color: #334155; padding-bottom: 10px; }
+.k8-sw2-dclr { min-height: 38px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #475569; font: inherit; font-size: 13px; cursor: pointer; margin-bottom: 2px; }
+.k8-sw2-dclr:focus-visible, .k8-sw2-date input:focus-visible, .k8-sw2-other input:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+.k8-sw2-dh.is-day { color: #fff !important; background: #0369a1; border-radius: 8px; }
+.k8-sw2-other { margin-top: 8px; }
+html[data-theme="dark"] .k8-sw2-date label, html[data-theme="dark"] .k8-sw2-other { color: #bae6fd !important; }
+html[data-theme="dark"] .k8-sw2-date input, html[data-theme="dark"] .k8-sw2-other input, html[data-theme="dark"] .k8-sw2-dclr { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+html[data-theme="dark"] .k8-sw2-dnote { color: #cbd5e1 !important; }

@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.75';
+  const APP_VERSION = '20.76';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -11537,10 +11537,13 @@ window.k8HfMiss = function (slot) {
     const any = days.some((d) => P.some((p) => myAt(d, p)));
     let h = '<section class="k8-sw-form k8-sw2">';
     // ①
-    h += '<div class="k8-sw2-step"><span class="k8-sw2-n">1</span><div><b>เลือกคาบของฉันที่จะสลับ</b><small>แตะช่องวิชาในตารางสอนของคุณ</small></div></div>';
+    h += '<div class="k8-sw2-step"><span class="k8-sw2-n">1</span><div><b>เลือกวันที่และคาบของฉันที่จะสลับ</b><small>ระบุวันที่ก่อน (ไม่บังคับ) แล้วแตะช่องวิชาในตารางสอนของคุณ</small></div></div>';
     if (!any) return h + '<p class="k8-asum-empty">ยังไม่มีคาบสอนของคุณในตารางสอน</p></section>';
+    // v20.76 · ระบุวันที่ที่จะสลับได้ตั้งแต่ต้น → แถววันนั้นเด่นขึ้น และใช้วันที่นี้ในขั้นที่ 3
+    const pdw = F.pickDate ? new Date(F.pickDate + 'T00:00:00').getDay() : null;
+    h += '<div class="k8-sw2-date"><label><span>วันที่จะสลับ</span><input type="date" value="' + esc(F.pickDate || '') + '" min="' + ymd(new Date()) + '" onchange="k8SwPickDate(this.value)"></label>' + (F.pickDate ? '<span class="k8-sw2-dnote">' + (pdw === 6 || !days.includes(pdw) ? '⚠️ วัน' + DN[pdw] + 'ไม่มีคาบเรียน' : 'วัน' + DN[pdw] + ' · แตะคาบในแถว <b>' + DS[pdw] + '</b>') + '</span><button type="button" class="k8-sw2-dclr" onclick="k8SwPickDate(\'\')">ล้าง</button>' : '') + '</div>';
     h += '<div class="k8-sw2-grid" style="--np:' + P.length + '"><span></span>' + P.map((p) => '<span class="k8-sw2-ph">' + p + '<small>' + esc((cfg.periods[p - 1] || {}).start || '') + '</small></span>').join('') +
-      days.map((d) => '<span class="k8-sw2-dh">' + DS[d] + '</span>' + P.map((p) => { const m = myAt(d, p); if (!m) return '<span class="k8-sw2-c is-empty"></span>'; const on = F.dow === d && Number(F.pA) === p && F.grade === m.g; return '<button type="button" class="k8-sw2-c' + (on ? ' is-on' : '') + '" style="--sc:' + ((window.k8SubjColor && window.k8SubjColor(m.e.sn)) || '#0369a1') + '" onclick="k8SwPickA(' + d + ',' + p + ',\'' + m.g + '\')" aria-pressed="' + on + '" aria-label="วัน' + DN[d] + ' คาบ ' + p + ' ' + esc(m.e.sn) + ' ม.' + m.g + '"><b>' + esc(m.e.sn) + '</b><small>ม.' + m.g + '</small></button>'; }).join('')).join('') + '</div>';
+      days.map((d) => '<span class="k8-sw2-dh' + (pdw === d ? ' is-day' : '') + '">' + DS[d] + '</span>' + P.map((p) => { const m = myAt(d, p); if (!m) return '<span class="k8-sw2-c is-empty"></span>'; const on = F.dow === d && Number(F.pA) === p && F.grade === m.g; return '<button type="button" class="k8-sw2-c' + (on ? ' is-on' : '') + '" style="--sc:' + ((window.k8SubjColor && window.k8SubjColor(m.e.sn)) || '#0369a1') + '" onclick="k8SwPickA(' + d + ',' + p + ',\'' + m.g + '\')" aria-pressed="' + on + '" aria-label="วัน' + DN[d] + ' คาบ ' + p + ' ' + esc(m.e.sn) + ' ม.' + m.g + '"><b>' + esc(m.e.sn) + '</b><small>ม.' + m.g + '</small></button>'; }).join('')).join('') + '</div>';
     if (F.dow == null || !F.pA) return h + '</section>';
     const A = myAt(F.dow, Number(F.pA));
     // ② v18.06 · ดูตารางสอนทุกชั้น · กรองตามอาจารย์ หรือดูทั้งหมด
@@ -11574,9 +11577,12 @@ window.k8HfMiss = function (slot) {
     const addD2 = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
     const nd = nextDates(F.dow, 8).filter((d) => addD2(d, off) >= tdy).slice(0, 6);
     if (!F.from || new Date(F.from + 'T00:00:00').getDay() !== F.dow || addD2(F.from, off) < tdy) { F.from = nd[0]; F.to = nd[0]; }
+    if (F.pickDate && F.pickUsed !== F.pickDate + '|' + F.dow && new Date(F.pickDate + 'T00:00:00').getDay() === F.dow && addD2(F.pickDate, off) >= tdy) { F.from = F.pickDate; F.to = F.mode === 'range' && F.to > F.pickDate ? F.to : F.pickDate; F.pickUsed = F.pickDate + '|' + F.dow; }
+    if (F.from && nd.indexOf(F.from) === -1) nd.unshift(F.from);
     h += '<div class="k8-sw2-step"><span class="k8-sw2-n">3</span><div><b>สลับวันไหน</b><small>วันเดียว หรือเป็นช่วง (ทุกวัน' + DN[F.dow] + 'ในช่วงนั้น) แล้วกลับเป็นตารางเดิม</small></div></div>' +
       '<div class="k8-sw-tabs k8-sw2-mode"><button type="button" aria-pressed="' + (F.mode !== 'range') + '" onclick="k8SwMode(\'one\')">วันเดียว</button><button type="button" aria-pressed="' + (F.mode === 'range') + '" onclick="k8SwMode(\'range\')">ช่วงวันที่</button></div>';
-    if (F.mode !== 'range') h += '<div class="k8-sw2-days">' + nd.map((d) => '<button type="button" aria-pressed="' + (F.from === d) + '" onclick="k8SwDay(\'' + d + '\')">' + esc(dTh(d)) + '</button>').join('') + '</div>';
+    if (F.mode !== 'range') h += '<div class="k8-sw2-days">' + nd.map((d) => '<button type="button" aria-pressed="' + (F.from === d) + '" onclick="k8SwDay(\'' + d + '\')">' + esc(dTh(d)) + '</button>').join('') + '</div>' +
+      '<label class="k8-sw2-other"><span>หรือระบุวันที่ (วัน' + DN[F.dow] + ')</span><input type="date" value="' + esc(F.from || '') + '" min="' + ymd(new Date()) + '" onchange="k8SwOneDate(this.value)"></label>';
     else h += '<div class="k8-sw-dates"><label><span>ตั้งแต่วันที่</span><input type="date" value="' + F.from + '" min="' + ymd(new Date()) + '" onchange="k8SwF(\'from\', this.value)"></label><label><span>ถึงวันที่</span><input type="date" value="' + F.to + '" min="' + F.from + '" onchange="k8SwF(\'to\', this.value)"></label></div>';
     const n = (() => { let c = 0; const d = new Date(F.from + 'T00:00:00'), e = new Date(F.to + 'T00:00:00'); while (d <= e) { c++; d.setDate(d.getDate() + 7); } return c; })();
     // สรุป
@@ -11621,6 +11627,9 @@ window.k8HfMiss = function (slot) {
   window.k8SwGB = function (g) { const F = W.form; F.gB = g; F.pB = ''; F.dowB = null; F.toTeacher = ''; render(); };
   window.k8SwMode = function (m) { W.form.mode = m; if (m === 'one') W.form.to = W.form.from; render(); };
   window.k8SwDay = function (d) { W.form.from = d; W.form.to = d; render(); };
+  // v20.76 · ระบุวันที่
+  window.k8SwPickDate = function (v) { const F = W.form; F.pickDate = v || ''; F.pickUsed = ''; if (v && F.dow != null && new Date(v + 'T00:00:00').getDay() !== F.dow) { F.dow = null; F.pA = ''; F.grade = ''; F.pB = ''; F.dowB = null; F.toTeacher = ''; F.from = ''; F.to = ''; } render(); };
+  window.k8SwOneDate = function (v) { const F = W.form; if (!v) return; if (new Date(v + 'T00:00:00').getDay() !== F.dow) { try { showToast('วันที่นี้ไม่ใช่วัน' + DN[F.dow] + ' · คาบที่เลือกอยู่วัน' + DN[F.dow], 'warning'); } catch (e) {} render(); return; } F.from = v; F.to = v; F.pickDate = v; F.pickUsed = v + '|' + F.dow; render(); };
   window.k8SwF = function (k, v, soft) { const F = W.form; if ((k === 'from' || k === 'to') && F.dow != null && v) v = snapDow(v, F.dow, k === 'from' ? 1 : -1); F[k] = v; if (k === 'from' && F.to < v) F.to = v; if (k === 'to' && v < F.from) F.to = F.from; if (!soft) render(); };
   window.k8SwSend = async function () {
     const F = W.form; if (!F.pA || !F.pB || F.dowB == null) return;
