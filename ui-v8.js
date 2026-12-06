@@ -2990,7 +2990,8 @@ window.k8RegBirthChange = function (v) {
     const saved = savedMap(S.date, S.subject), draft = S.draft[dkey()] || {};
     const records = {}, details = {};
     list.forEach((s) => { const k = norm(s.studentId), id = cid(s.studentId); records[id] = draft[k] || saved[k] || (slvOf(s) ? 'leave' : 'present'); details[id] = { fullName: s.fullName, grade: s.grade }; });
-    const subj = subjects().find((x) => String(x.id) === String(S.subject)) || {};
+    // v20.85 · วิชาจากตารางสอน (เช่น คาบสลับ/โหมดแก้ไขแทน) ที่ไม่อยู่ในรายวิชาของอาจารย์ → ใช้รหัสจากตารางสอน (เดิมส่งรหัสวิชาว่าง → บันทึกแล้วยังขึ้น "ยังไม่บันทึก")
+    const subj = subjects().find((x) => String(x.id) === String(S.subject)) || (() => { const pp = periods().find((x) => String(x.subj) === String(S.subject) && x.grade === S.grade); let o = null; try { o = (appSubjects || []).find((x) => String(x.id) === String(S.subject)); } catch (e) {} return { id: S.subject, name: (o && o.name) || (pp && pp.name) || S.subject }; })();
     let a = null; try { a = currentAdmin; } catch (e) {}
     const btn = document.getElementById('k8TaSaveBtn'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก…'; }
     let res = null;
@@ -3839,7 +3840,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.84';
+  const APP_VERSION = '20.85';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
