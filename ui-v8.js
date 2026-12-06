@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.94';
+  const APP_VERSION = '20.95';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -17045,6 +17045,38 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     const ok = m.querySelector('.is-ok'); if (ok) ok.onclick = () => { close(); window.k8PreviewEdit(true); };
     setTimeout(() => { const b = m.querySelector('.is-ok') || m.querySelector('.is-no'); if (b) b.focus(); }, 30);
   }
-  const wrap = async function () { const r = await g0.apply(this, arguments); try { if (r && r.code === 'PREVIEW' && r.success === false) pop(r.message); } catch (e) {} return r; };
+  // v20.95 · ไม่เด้งหน้าต่างแล้ว: เปลี่ยนเป็นโหมดแก้ไขแทนให้เองเบื้องหลัง แล้วบันทึกรายการเดิมซ้ำทันที
+  let up = null;
+  async function upgrade() {
+    let st = null; try { st = JSON.parse(localStorage.getItem('k8_preview_stash') || 'null'); } catch (e) {}
+    if (!st || !st.token) return false;
+    let a = null, s = null; try { a = currentAdmin; } catch (e) {} try { s = currentStudent; } catch (e) {}
+    const cur = localStorage.getItem('khalifah_session_token');
+    try { localStorage.setItem('khalifah_session_token', st.token); } catch (e) { return false; }
+    let r = null;
+    try {
+      if (st.staff || (a && a.staffPreview)) r = await g0('previewAsStaff', { data: { username: (a && a.username) || '', edit: true } }, 25000);
+      else r = await g0('previewAsStudent', { data: { studentId: (s && s.studentId) || '', edit: true } }, 25000);
+    } catch (e) { r = null; }
+    if (!r || !r.success || !r.token || !r.edit) { try { localStorage.setItem('khalifah_session_token', cur); } catch (e) {} return false; }
+    st.edit = true;
+    if (!window.k8SafeSwitch({ khalifah_session_token: r.token, k8_preview_stash: JSON.stringify(st) }, [])) { try { localStorage.setItem('khalifah_session_token', cur); } catch (e) {} return false; }
+    try {
+      const bar = document.getElementById('k8PvBar'); const nm = String(st.name || '').replace(/[<>&"]/g, '');
+      if (bar) { bar.classList.add('is-edit'); bar.innerHTML = '<span><b>โหมดแก้ไขแทน</b><small>ทำรายการในชื่อ ' + nm + ' · บันทึกจริง · ระบบเก็บบันทึกว่าแอดมินเป็นผู้ทำ</small></span><span class="k8-pv-acts"><button type="button" class="is-ro" onclick="k8PreviewEdit(false)">กลับเป็นดูอย่างเดียว</button><button type="button" onclick="' + (st.staff ? 'k8PreviewStaffExit()' : 'k8PreviewExit()') + '">' + (st.staff ? 'ออกจากโหมดนี้' : 'กลับหน้าแอดมิน') + '</button></span>'; }
+    } catch (e) {}
+    try { showToast('เปลี่ยนเป็นโหมดแก้ไขแทน ' + (st.name || '') + ' แล้ว · รายการที่บันทึกจะบันทึกจริง', 'info'); } catch (e) {}
+    return true;
+  }
+  const wrap = async function () {
+    const args = arguments; const r = await g0.apply(this, args);
+    try {
+      if (r && r.code === 'PREVIEW' && r.success === false) {
+        if (!up) up = upgrade().finally(() => { setTimeout(() => { up = null; }, 2000); });
+        if (await up) return await g0.apply(this, args);
+      }
+    } catch (e) {}
+    return r;
+  };
   wrap.__k8pv = true; window.gasApiCall = wrap;
 })();
