@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.03'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.05'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -3779,7 +3779,39 @@ function jumuahLateOf_(sid, dateStr, timeStr, prayerThai, statusThai) {
   const k = String(sid || '').replace(/\D/g, '').replace(/^0+/, '');
   const st = (getAllStudents().data || []).filter(function (x) { return String(x.studentId || '').replace(/\D/g, '').replace(/^0+/, '') === k; })[0];
   if (!st || !jumuahIsBoy_(st)) return null;
+  // v21.05 · เคยเช็คซุฮริวันนี้ทันเวลาแล้ว (เช็คซ้ำ/ถ่ายใหม่ทีหลัง) → ไม่หัก
+  try { if (jumuahOnTimeRec_(k, dateStr, d)) return null; } catch (e) {}
   return { st: st, deadline: dl };
+}
+/** v21.05 · มีบันทึกซุฮริวันศุกร์ของนักเรียนคนนี้ที่เช็คไม่เกินเวลากำหนดอยู่แล้วหรือไม่ */
+function jumuahOnTimeRec_(k, dateStr, dMin, rows) {
+  const toM = function (t) { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : NaN; };
+  if (!rows) { const sh = getSpreadsheet().getSheetByName(SHEETS.PRAYERS); rows = sh ? readPrayerRows_(sh) : []; }
+  return rows.some(function (r) {
+    if (String(r[1] || '').replace(/\D/g, '').replace(/^0+/, '') !== k || formatSheetDate(r[6]) !== dateStr) return false;
+    if (!/ซุฮ|ดุฮ|dhuhr|zuhr/i.test(String(r[4] || '') + ' ' + String(r[5] || ''))) return false;
+    if (/^(ขาด)/.test(String(r[14] || '').trim())) return false;
+    const t = toM(formatSheetTime ? formatSheetTime(r[7]) : r[7]); return !isNaN(t) && t <= dMin;
+  });
+}
+/** v21.05 · คืนคะแนน "มาฟังคุฏบะห์สาย" ที่หักไปแล้ว ถ้าพบว่านักเรียนเช็คซุฮริทันเวลาในวันนั้น (ย้อนหลัง 30 วัน) */
+function jumuahHeal_() {
+  const bsh = getSpreadsheet().getSheetByName(SHEETS.BEHAVIOR); if (!bsh || bsh.getLastRow() < 2) return 0;
+  let dl = JUMUAH_DEADLINE_; try { const v = cleanVal((getSettings().data || {}).JumuahDeadline || ''); if (/^\d{1,2}:\d{2}$/.test(v)) dl = v; } catch (e) {}
+  const dm = dl.split(':'); const dMin = (+dm[0]) * 60 + (+dm[1]);
+  const from = Utilities.formatDate(new Date(Date.now() - 30 * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd');
+  const n = bsh.getLastRow() - 1; const start = Math.max(0, n - 6000); const v = bsh.getRange(start + 2, 1, n - start, 16).getValues();
+  const cand = []; v.forEach(function (r, i) { const m = String(r[0] || '').match(/^FK-(\d+)-(\d{4}-\d{2}-\d{2})$/); if (m && m[2] >= from && cleanVal(r[14]) !== 'cancelled') cand.push({ i: i, k: m[1], ds: m[2], note: String(r[15] || '') }); });
+  if (!cand.length) return 0;
+  const psh = getSpreadsheet().getSheetByName(SHEETS.PRAYERS); const rows = psh ? readPrayerRows_(psh) : [];
+  let healed = 0;
+  cand.forEach(function (c) {
+    if (!jumuahOnTimeRec_(c.k, c.ds, dMin, rows)) return;
+    bsh.getRange(start + c.i + 2, 15, 1, 2).setValues([['cancelled', (c.note ? c.note + ' · ' : '') + 'ระบบ: ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm') + ' · คืนคะแนน: พบบันทึกซุฮริที่เช็คทันเวลา (ไม่เกิน ' + dl + ' น.)']]);
+    healed++;
+  });
+  if (healed) { try { bumpDataVersion_(); } catch (e) {} }
+  return healed;
 }
 /** หักคะแนน 1 ครั้งต่อวันศุกร์ (เช็คซ้ำไม่หักซ้ำ) · คืนจำนวนคะแนนที่หัก (0 = เคยหักแล้ว) */
 function jumuahPenalty_(jum, dateStr, timeStr) {
@@ -8653,7 +8685,7 @@ function prayerPenaltyMaybe_() {
     if (cache.get('pm_run')) return null;
     cache.put('pm_run', '1', 600);
     const lock = LockService.getScriptLock(); if (!lock.tryLock(100)) return null;
-    try { const r = prayerPenaltyRun_(); try { starWeekRun_(); } catch (e) {} try { tsRun_(); } catch (e) {} try { absPenaltyRun_(); } catch (e) {} return r; } finally { try { lock.releaseLock(); } catch (e) {} }
+    try { const r = prayerPenaltyRun_(); try { starWeekRun_(); } catch (e) {} try { tsRun_(); } catch (e) {} try { absPenaltyRun_(); } catch (e) {} try { jumuahHeal_(); } catch (e) {} return r; } finally { try { lock.releaseLock(); } catch (e) {} }
   } catch (e) { return null; }
 }
 
