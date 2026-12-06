@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.03';
+  const APP_VERSION = '21.04';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14090,7 +14090,19 @@ window.k8PdWho = function (sid) {
   const kpi = (l, v, cls, sub) => '<div class="k8-sp-kpi ' + (cls || '') + '"><span>' + l + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
   const empty = (t) => '<p class="k8-sp-empty">' + t + '</p>';
   function tbl(head, rows) { return '<div class="k8-sp-tw"><table class="k8-sp-t"><thead><tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'; }
-  function hasRows(s) { return readJSON('khalifah_hasanat_rows', []).filter((r) => r && norm(r.studentId) === norm(s.studentId)).sort((a, b) => String(b.date).localeCompare(String(a.date))); }
+  // v21.04 · ผลบุญ: ดึงจากระบบ (เดิมอ่านแคชในเครื่องอย่างเดียว เครื่องแอดมินจึงขึ้น 0)
+  function hasRows(s) {
+    const by = {}; const add = (r) => { if (r && norm(r.studentId) === norm(s.studentId) && r.date) by[String(r.date).slice(0, 10)] = r; };
+    readJSON('khalifah_hasanat_rows', []).forEach(add); if (S.has && S.has.id === S.id) S.has.list.forEach(add);
+    return Object.values(by).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+  async function loadHas() {
+    const id = S.id; if (S.has && S.has.id === id) return;
+    let r = null; try { r = await gasApiCall('getHasanat', { studentId: id, data: { studentId: id } }, 30000); } catch (e) {}
+    if (S.id !== id) return;
+    S.has = { id, list: (r && r.success && Array.isArray(r.data) ? r.data : []).filter((h) => h && norm(h.studentId) === norm(id)) };
+    if (S.tab === 'has') body();
+  }
   function body() {
     const B = document.getElementById('k8SpBody'); const s = stu(); if (!B) return;
     if (!s) { B.innerHTML = empty('ไม่พบข้อมูลนักเรียนคนนี้'); return; }
@@ -14121,6 +14133,7 @@ window.k8PdWho = function (sid) {
     }
     if (S.tab === 'has') {
       const L = hasRows(s);
+      if (!L.length && !(S.has && S.has.id === S.id)) { B.innerHTML = empty('กำลังโหลดผลบุญ…'); loadHas(); return; }
       let pages = 0, mem = 0, rak = 0; L.forEach((r) => { pages += Number(r.quran && r.quran.pagesToday) || 0; rak += Number(r.sunnah && r.sunnah.totalRakaat) || 0; mem = Math.max(mem, Number(r.memorization && r.memorization.count) || 0); });
       const last = L[0] || {};
       h += '<div class="k8-sp-kpis">' + kpi('อ่านอัลกุรอาน', pages + ' หน้า', '', 'รวมทุกครั้งที่บันทึก') + kpi('หน้าปัจจุบัน', String((last.quran && last.quran.currentPage) || '–'), '', (last.quran && last.quran.khatamCount ? 'คอตัม ' + last.quran.khatamCount + ' ครั้ง' : '')) + kpi('ท่องจำ', mem + ' ซูเราะฮฺ') + kpi('ละหมาดสุนัต', rak + ' ร็อกอะฮฺ') + '</div>';
@@ -14169,7 +14182,7 @@ window.k8PdWho = function (sid) {
     setTimeout(() => { const b = m.querySelector('[role=tab][aria-selected=true]'); if (b) b.focus(); }, 60);
   };
   window.k8SpClose = function () { try { closeModal('k8SpModal'); } catch (e) {} };
-  window.k8SpTab = function (k) { S.tab = k; bar(); body(); if (k === 'pf') loadPf(); const b = document.getElementById('k8SpBody'); if (b) b.scrollTop = 0; };
+  window.k8SpTab = function (k) { S.tab = k; bar(); body(); if (k === 'pf') loadPf(); if (k === 'has') loadHas(); const b = document.getElementById('k8SpBody'); if (b) b.scrollTop = 0; };
   window.k8SpPre = function (k) { S.pre = k; bar(); load(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.getElementById('k8SpModal'); if (m && (m.classList.contains('open') || m.classList.contains('active'))) window.k8SpClose(); } });
 })();
