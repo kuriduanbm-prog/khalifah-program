@@ -8438,3 +8438,7 @@ html[data-theme="dark"] .k8-sjs-go { color: #fde68a !important; }
 .k8-sj-pic:hover img { filter: brightness(1.05); box-shadow: 0 0 0 2px #fcd34d; }
 .k8-sj-zoom { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #0c4a6e; color: #fff; font-size: 11px; line-height: 18px; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .k8-sj-pic.is-fin { border-radius: 14px; }
+
+/* v20.98 · รูปนักเรียนบนเรือ */
+.k8-sj-boat-me { position: relative; width: 36px; height: 36px; margin-bottom: -14px; margin-left: -18px; }
+.k8-sj-boat-me img { position: absolute; inset: 0; }

@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.97';
+  const APP_VERSION = '20.98';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16950,8 +16950,9 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     const from = IS[n === 0 ? 'start' : n >= 4 ? 's4' : STAGES[n - 1].k]; const to = n >= 4 ? IS.fin : IS[STAGES[Math.min(n, 3)].k];
     const t = n >= 4 ? 0.25 : (need > 1 ? Math.min(0.85, 0.2 + 0.65 * (streak / need)) : 0.35);
     const bx = from[0] + (to[0] - from[0]) * t * 0.5, by = from[1] + (to[1] - from[1]) * t; // แนวนอนเลื่อนครึ่งเดียว ไม่ให้เรือทับป้าย
-    const st = me(); const ph = st && (st.photoUrl || st.photo || '');
-    h += '<div class="k8-sj-boat" style="' + pc([bx, by]) + '" aria-label="เรือของคุณ"><span class="k8-sj-boat-me">' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>') + '</span><svg class="k8-sj-boat-hull" viewBox="0 0 64 40" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="26" stroke="#78350f" stroke-width="2.5"/><path d="M33 3 L52 24 H33z" fill="#fff"/><path d="M6 26 H58 L48 38 H16z" fill="#b45309"/><path d="M6 26 H58" stroke="#fde68a" stroke-width="2"/></svg><span class="k8-sj-boat-t">ฉัน</span></div>';
+    // v20.98 · ใช้รูปโปรไฟล์เดียวกับบัตรนักเรียน
+    const st = me(); let ph = st && (st.avatarUrl || st.profilePhoto || st.photoUrl || st.photo || ''); try { if (ph && typeof getDirectImageUrl === 'function') ph = getDirectImageUrl(ph) || ph; } catch (e) {}
+    h += '<div class="k8-sj-boat" style="' + pc([bx, by]) + '" aria-label="เรือของคุณ"><span class="k8-sj-boat-me">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span><svg class="k8-sj-boat-hull" viewBox="0 0 64 40" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="26" stroke="#78350f" stroke-width="2.5"/><path d="M33 3 L52 24 H33z" fill="#fff"/><path d="M6 26 H58 L48 38 H16z" fill="#b45309"/><path d="M6 26 H58" stroke="#fde68a" stroke-width="2"/></svg><span class="k8-sj-boat-t">ฉัน</span></div>';
     h += '<div class="k8-sj-fin" style="' + pc(IS.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<button type="button" class="k8-sj-pic is-fin" onclick="k8SjPic(\'fin\')" aria-label="ดูรูปรางวัลใหญ่ขนาดเต็ม"><img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer"></button>' : '<span class="k8-sj-trophy" aria-hidden="true">🧰</span>') + '<span class="k8-sj-flag is-fin">หีบสมบัติ · FINISH</span></div>';
     h += '</div>';
     h += '<div class="k8-sj-goal"><b>พิชิตเป้าหมาย รับรางวัลแห่งความสำเร็จ</b>' + (RW && RW.fin && RW.fin.title ? '<span>รางวัลใหญ่: ' + esc(RW.fin.title) + '</span>' : '') + (RW && RW.note ? '<small>' + esc(RW.note) + '</small>' : '') + '</div>';
