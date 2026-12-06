@@ -8398,3 +8398,10 @@ html[data-theme="dark"] .k8-sw-xw { color: #fcd34d !important; }
 .k8-sw-xw.is-a { color: #075985; } /* v20.78 · วันที่ของแต่ละฝั่งในรายการสลับคาบ */
 html[data-theme="dark"] .k8-sw-xw.is-a { color: #bae6fd !important; }
 #k8OvHq { display: none !important; } /* v20.80 · ซ่อนการ์ดหะละเกาะฮฺในภาพรวมแอดมิน */
+
+/* v20.87 · คำขอละหมาดย้อนหลังที่ยังไม่ถึงระบบ */
+.k8-prq-miss { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13px; font-weight: 600; }
+.k8-prq-miss button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: #b91c1c; color: #fff; font: 700 13px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-prq-miss button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+.k8-prq-miss button[disabled] { opacity: .6; }
+html[data-theme="dark"] .k8-prq-miss { background: #3b0d0d !important; border-color: #7f1d1d !important; color: #fecaca !important; }

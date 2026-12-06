@@ -3381,7 +3381,7 @@ let currentAdminPrayerApprovalFilter = 'pending';
 function getPrayerApprovalsList() {
   try {
     const data = localStorage.getItem('khalifah_prayer_approvals');
-    const list = data ? JSON.parse(data) : [];
+    const list = window.__k8ApMem || (data ? JSON.parse(data) : []); // v20.87 · พื้นที่เต็ม → ใช้ชุดในหน่วยความจำ
     // v20.60 · คำร้องรออนุมัติที่ซ้ำ (นักเรียนคนเดิม เวลาเดิม วันเดิม) → แสดงรายการเดียว (ล่าสุด)
     if (!Array.isArray(list)) return [];
     const keep = {}; const kOf = (r) => String(r.studentId || '').replace(/^0+/, '') + '|' + String(r.prayerSlot || '').trim() + '|' + String(r.date || '').slice(0, 10);
@@ -3400,8 +3400,12 @@ function getPrayerApprovalsList() {
 function savePrayerApprovalsList(list) {
   try {
     localStorage.setItem('khalifah_prayer_approvals', JSON.stringify(list));
+    window.__k8ApMem = null;
   } catch (e) {
-    console.error('Error saving prayer approvals:', e);
+    // v20.87 · พื้นที่เก็บข้อมูลเต็ม: ลองเก็บแบบไม่มีรูป (รูปโหลดจากลิงก์ได้) · ไม่ได้อีก → เก็บในหน่วยความจำ
+    window.__k8ApMem = Array.isArray(list) ? list : [];
+    try { localStorage.setItem('khalifah_prayer_approvals', JSON.stringify((list || []).map(x => (x && /^data:/.test(String(x.photoUrl || '')) && !x._unsynced) ? Object.assign({}, x, { photoUrl: '' }) : x))); } catch (e2) { try { window.k8StoragePop && window.k8StoragePop(); } catch (e3) {} }
+    console.warn('Prayer approvals kept in memory (storage full)');
   }
 }
 
@@ -3809,7 +3813,36 @@ function openStudentPrayerRequestsModal() {
 
   container.innerHTML = html;
   openModal('prayerStudentRequestsModal');
+  try { k8PrqVerify(myRequests); } catch (e) {}
 }
+
+// v20.87 · ตรวจกับระบบว่าคำขอ "รออนุมัติ" ไปถึงจริงไหม · ไม่ถึง → ป้าย "ยังไม่ถึงระบบ" + ปุ่มส่งอีกครั้ง (แสดงเหตุผลถ้าระบบปฏิเสธ)
+async function k8PrqVerify(mine) {
+  const pend = (mine || []).filter(r => r && r.status === 'pending' && r.id);
+  if (!pend.length) return;
+  let r = null; try { r = await gasApiCall('getPrayerApprovals', { studentId: currentStudent.studentId }, 25000); } catch (e) { r = null; }
+  if (!r || !r.success || !Array.isArray(r.data)) return;
+  const on = new Set(r.data.map(x => String(x.id || '')));
+  const kOf = x => String(x.prayerSlot || '').trim() + '|' + String(x.date || '').slice(0, 10);
+  const onK = new Set(r.data.map(kOf));
+  const cards = document.querySelectorAll('#studentPrayerRequestsContainer .student-req-card');
+  pend.forEach(req => {
+    if (on.has(String(req.id)) || onK.has(kOf(req))) return;
+    const idx = mine.indexOf(req); const card = cards[idx]; if (!card || card.querySelector('.k8-prq-miss')) return;
+    const badge = card.querySelector('.badge-status-pending'); if (badge) badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ยังไม่ถึงระบบ';
+    card.insertAdjacentHTML('beforeend', '<div class="k8-prq-miss" role="status"><span>คำขอนี้ยังไม่ถึงอาจารย์/แอดมิน</span><button type="button" onclick="k8PrqResend(\'' + String(req.id).replace(/[^\w-]/g, '') + '\', this)">ส่งอีกครั้ง</button></div>');
+  });
+}
+window.k8PrqResend = async function (id, btn) {
+  const list = getPrayerApprovalsList(); const item = list.find(x => String(x.id) === String(id)); if (!item) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'กำลังส่ง…'; }
+  let r = null; try { r = await gasApiCall('prayerLateRequest', { data: item }, 45000); } catch (e) { r = null; }
+  const box = btn && btn.closest('.k8-prq-miss');
+  if (r && r.success) { if (box) box.innerHTML = '<span>✓ ส่งถึงระบบแล้ว · รออาจารย์ตรวจสอบ</span>'; const b = btn && btn.closest('.student-req-card') && btn.closest('.student-req-card').querySelector('.badge-status-pending'); if (b) b.innerHTML = '<i class="fa-solid fa-clock"></i> รออาจารย์ตรวจสอบ'; try { showToast('ส่งคำขอถึงระบบแล้ว', 'success'); } catch (e) {} return; }
+  const msg = (r && r.message) || 'ส่งไม่สำเร็จ · ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
+  if (r && r.success === false && /^LATE_REQ_|GIRLS_ONLY/.test(String(r.code || ''))) { const L2 = list.filter(x => String(x.id) !== String(id)); try { savePrayerApprovalsList(L2); } catch (e) {} if (box) box.innerHTML = '<span>ระบบไม่รับคำขอนี้: ' + String(msg).replace(/[<>&]/g, '') + '</span>'; return; }
+  if (box) { box.querySelector('span').textContent = msg; if (btn) { btn.disabled = false; btn.textContent = 'ส่งอีกครั้ง'; } }
+};
 
 /**
  * ตัวช่วยเปิดดูรูปภาพในแท็บใหม่
