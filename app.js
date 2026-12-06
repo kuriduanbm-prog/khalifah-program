@@ -2983,7 +2983,14 @@ function fetchFreshPrayerLocation() {
           }
         }
 
-        const mosqueTarget = GEOFENCE_TARGETS.MOSQUE || targetEntries[0];
+        // v20.92 · พิกัดเก่าที่เครื่องจำไว้ (เช่น ตำแหน่งที่หอพักก่อนเดินมามัสยิด) และอยู่นอกจุด → ไม่ใช้ ให้ตรวจใหม่
+        const ageMs = Math.max(0, Date.now() - (Number(position.timestamp) || Date.now()));
+        if (!matchedTarget && ageMs > 20000) {
+          return reject({ code: 'STALE', message: 'มือถือยังส่งตำแหน่งเก่า (ประมาณ ' + Math.max(1, Math.round(ageMs / 60000)) + ' นาทีก่อน) · รอ 5–10 วินาที หรือขยับไปใกล้ประตู/ที่โล่ง แล้วกดตรวจพิกัดอีกครั้ง' });
+        }
+        // v20.92 · บอกระยะจาก "มัสยิดที่ใกล้ที่สุด" (เดิมใช้จุดหลัก ซึ่งแอดมินอาจตั้งเป็นหอพัก)
+        const mosques = targetEntries.filter((t) => (t.kind || (typeof window.k8GeoKind === 'function' ? window.k8GeoKind(t) : '')) === 'mosque' || /มัสยิด|มุศ็อลลา|มุศอลลา/.test(String(t.name || '')));
+        const mosqueTarget = (mosques.length ? mosques : targetEntries).slice().sort((a, b) => calculateDistanceInMeters(userLat, userLng, a.lat, a.lng) - calculateDistanceInMeters(userLat, userLng, b.lat, b.lng))[0] || GEOFENCE_TARGETS.MOSQUE;
         const distToMosque = Math.round(calculateDistanceInMeters(userLat, userLng, mosqueTarget.lat, mosqueTarget.lng));
         const formattedMosqueDist = formatDistance(distToMosque);
 
@@ -3007,6 +3014,7 @@ function fetchFreshPrayerLocation() {
           distanceMeters: isWithinZone ? minDistance : distToMosque,
           distToMosque: distToMosque,
           formattedMosqueDist: formattedMosqueDist,
+          gpsAgeSec: Math.round(ageMs / 1000),
           timestamp: new Date().toISOString()
         };
 
@@ -4588,6 +4596,7 @@ function k8GeoFail(err) {
   const ua = navigator.userAgent || ''; const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios && (code === 2 || code === 3)) return k8GeoHelp('ios-unavail');
   if (code === 2) return showToast('หาตำแหน่งไม่ได้ · เปิด "ตำแหน่ง/GPS" ในแผงตั้งค่าด่วนของมือถือ แล้วกดตรวจสอบพิกัดอีกครั้ง', 'error');
+  if (code === 'STALE') return showToast(err.message, 'warning');
   if (code === 3) return showToast('หาตำแหน่งไม่ทันเวลา · เปิด Wi‑Fi และ "ตำแหน่งที่แม่นยำ" ในตั้งค่าตำแหน่งของมือถือ หรือขยับออกไปที่โล่ง/ใกล้ประตู แล้วลองใหม่', 'warning');
   showToast('ไม่สามารถดึงพิกัดได้: ' + ((err && err.message) || err) + ' · ลองใหม่อีกครั้ง', 'error');
 }
