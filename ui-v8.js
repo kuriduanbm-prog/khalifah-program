@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.88';
+  const APP_VERSION = '20.89';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8283,6 +8283,40 @@ window.k8RegBirthChange = function (v) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();
 
+/* v20.89 · สลับบัญชี (ดูตัวอย่าง/ออก) แบบปลอดภัย: ถ้าพื้นที่เก็บในเครื่องเต็ม → ล้างแคชแล้วลองใหม่ · ไม่สำเร็จ = คืนค่าเดิมทั้งหมด (ไม่เด้งไปหน้าเข้าสู่ระบบ) */
+window.k8SafeSwitch = function (sets, removes) {
+  const keys = Object.keys(sets || {}).concat(removes || []);
+  const snap = {}; keys.forEach((k) => { try { snap[k] = localStorage.getItem(k); } catch (e) { snap[k] = null; } });
+  const apply = () => {
+    // เขียนค่าใหม่ก่อน แล้วค่อยลบ (ลบก่อนจะทำให้ค้างครึ่งทางถ้าเขียนไม่ได้)
+    Object.keys(sets || {}).forEach((k) => { const v = sets[k]; if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
+    (removes || []).forEach((k) => localStorage.removeItem(k));
+    Object.keys(sets || {}).forEach((k) => { if (sets[k] != null && localStorage.getItem(k) !== sets[k]) throw new Error('verify ' + k); });
+  };
+  const restore = () => keys.forEach((k) => { try { if (snap[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, snap[k]); } catch (e) {} });
+  try { apply(); return true; } catch (e1) {
+    restore();
+    try { window.k8StorageClean && window.k8StorageClean(); } catch (e) {}
+    try { apply(); return true; } catch (e2) {
+      restore();
+      try { showToast('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม · สลับมุมมองไม่ได้ · กด "จัดการพื้นที่" หรือล้างข้อมูลเว็บไซต์ แล้วลองใหม่', 'error'); } catch (e) {}
+      return false;
+    }
+  }
+};
+// v20.89 · กู้คืน: ถ้าค้างครึ่งทาง (ไม่มีทั้งบัญชีนักเรียนและแอดมิน แต่มีข้อมูลแอดมินที่เก็บไว้ตอนเข้าโหมดดูตัวอย่าง) → กลับเป็นแอดมินเหมือนเดิม
+(function () {
+  try {
+    const st = JSON.parse(localStorage.getItem('k8_preview_stash') || 'null');
+    if (st && st.admin && !localStorage.getItem('khalifah_current_student') && !localStorage.getItem('khalifah_current_admin')) {
+      localStorage.setItem('khalifah_current_admin', st.admin);
+      if (st.token) localStorage.setItem('khalifah_session_token', st.token);
+      localStorage.setItem('khalifah_auth_role', st.role || 'admin');
+      localStorage.removeItem('k8_preview_stash');
+    }
+  } catch (e) {}
+})();
+
 /* ---------- v15.1 · แอดมินดูแอปในมุมมองนักเรียน (โหมดดูตัวอย่าง อ่านอย่างเดียว) ---------- */
 (function () {
   const KEY = 'k8_preview_stash';
@@ -8294,13 +8328,12 @@ window.k8RegBirthChange = function (v) {
     try { window.k8SimClear && window.k8SimClear(); } catch (e) {}
     let r = null; try { r = await gasApiCall('previewAsStudent', { data: { studentId: id || 'DEMO', grade: grade || '1' } }, 25000); } catch (e) { r = null; }
     if (!r || !r.success || !r.token) { try { showToast((r && (r.message || r.error)) || 'เปิดโหมดดูตัวอย่างไม่ได้ · Deploy Code.gs ตัวล่าสุดก่อน', 'error'); } catch (e) {} return; }
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ admin: localStorage.getItem('khalifah_current_admin'), token: localStorage.getItem('khalifah_session_token'), role: localStorage.getItem('khalifah_auth_role'), view: (document.querySelector('.view-section.active') || {}).id === 'view-teacher' ? 'teacher' : 'admin', name: (r.student.fullName || id) + (r.student.studentId === 'DEMO' ? ' (' + String(r.student.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.') + ')' : ''), at: Date.now() }));
-      localStorage.removeItem('khalifah_current_admin');
-      localStorage.setItem('khalifah_current_student', JSON.stringify(r.student));
-      localStorage.setItem('khalifah_session_token', r.token);
-      localStorage.setItem('khalifah_auth_role', 'student');
-    } catch (e) {}
+    const stu = Object.assign({}, r.student); if (/^data:/.test(String(stu.avatarUrl || '')) && String(stu.avatarUrl).length > 50000) stu.avatarUrl = '';
+    const ok = window.k8SafeSwitch({
+      [KEY]: JSON.stringify({ admin: localStorage.getItem('khalifah_current_admin'), token: localStorage.getItem('khalifah_session_token'), role: localStorage.getItem('khalifah_auth_role'), view: (document.querySelector('.view-section.active') || {}).id === 'view-teacher' ? 'teacher' : 'admin', name: (r.student.fullName || id) + (r.student.studentId === 'DEMO' ? ' (' + String(r.student.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.') + ')' : ''), at: Date.now() }),
+      khalifah_current_student: JSON.stringify(stu), khalifah_session_token: r.token, khalifah_auth_role: 'student'
+    }, ['khalifah_current_admin']);
+    if (!ok) return;
     location.reload();
   };
   // เปิดโหมดดูตัวอย่างทันที ไม่ต้องเลือกนักเรียน (เลือกชั้นได้)
@@ -8317,14 +8350,9 @@ window.k8RegBirthChange = function (v) {
   window.k8PreviewExit = function () {
     const st = stash(); if (!st) return;
     try { window.k8SimClear && window.k8SimClear(); } catch (e) {} // v17.70 · ล้างทุกอย่างที่กดในโหมดจำลอง
-    try {
-      localStorage.removeItem('khalifah_current_student');
-      if (st.admin) localStorage.setItem('khalifah_current_admin', st.admin);
-      if (st.token) localStorage.setItem('khalifah_session_token', st.token);
-      localStorage.setItem('khalifah_auth_role', st.role || 'admin');
-      localStorage.removeItem(KEY);
-      sessionStorage.setItem('k8_after_preview', st.view || 'admin');
-    } catch (e) {}
+    const sets = { khalifah_auth_role: st.role || 'admin' }; if (st.admin) sets.khalifah_current_admin = st.admin; if (st.token) sets.khalifah_session_token = st.token;
+    window.k8SafeSwitch(sets, ['khalifah_current_student', KEY]);
+    try { sessionStorage.setItem('k8_after_preview', st.view || 'admin'); } catch (e) {}
     location.reload();
   };
   function banner() {
@@ -12582,25 +12610,19 @@ window.k8HfMiss = function (slot) {
     if (!r || !r.success || !r.token) { try { showToast((r && (r.message || r.error)) || 'เปิดมุมมองนี้ไม่ได้ · Deploy Code.gs ตัวล่าสุดก่อน', 'error'); } catch (e) {} return; }
     const p = { adminId: r.id || '', username: r.username, fullName: r.fullName, role: r.role, phone: r.phone || '', email: r.email || '', assignedSubjects: r.assignedSubjects || [], assignedSubject: (r.assignedSubjects || [])[0] || '', avatarUrl: r.avatarUrl || '', status: 'Active', approvalStatus: 'Verified', staffPreview: true };
     if (r.isSubAdmin || r.limited) { p.realRole = p.role; p.role = 'SuperAdmin'; p.isSubAdmin = true; if (r.limited) p.limited = r.limited; }
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ admin: localStorage.getItem('khalifah_current_admin'), token: localStorage.getItem('khalifah_session_token'), role: localStorage.getItem('khalifah_auth_role'), view: 'admin', name: r.fullName || r.username, staff: 1 }));
-      localStorage.setItem('khalifah_current_admin', JSON.stringify(p));
-      localStorage.setItem('khalifah_session_token', r.token);
-      localStorage.setItem('khalifah_auth_role', p.role === 'SuperAdmin' ? 'admin' : 'teacher');
-      localStorage.removeItem('khalifah_current_student');
-      sessionStorage.setItem('k8_after_preview', p.role === 'SuperAdmin' ? 'admin' : 'teacher');
-    } catch (e) {}
+    const ok = window.k8SafeSwitch({
+      [KEY]: JSON.stringify({ admin: localStorage.getItem('khalifah_current_admin'), token: localStorage.getItem('khalifah_session_token'), role: localStorage.getItem('khalifah_auth_role'), view: 'admin', name: r.fullName || r.username, staff: 1 }),
+      khalifah_current_admin: JSON.stringify(p), khalifah_session_token: r.token, khalifah_auth_role: p.role === 'SuperAdmin' ? 'admin' : 'teacher'
+    }, ['khalifah_current_student']);
+    if (!ok) return;
+    try { sessionStorage.setItem('k8_after_preview', p.role === 'SuperAdmin' ? 'admin' : 'teacher'); } catch (e) {}
     location.reload();
   };
   function exitStaff() {
     const st = stash(); if (!st) return;
-    try {
-      if (st.admin) localStorage.setItem('khalifah_current_admin', st.admin); else localStorage.removeItem('khalifah_current_admin');
-      if (st.token) localStorage.setItem('khalifah_session_token', st.token);
-      localStorage.setItem('khalifah_auth_role', st.role || 'admin');
-      localStorage.removeItem(KEY);
-      sessionStorage.setItem('k8_after_preview', 'admin');
-    } catch (e) {}
+    const sets = { khalifah_current_admin: st.admin || null, khalifah_auth_role: st.role || 'admin' }; if (st.token) sets.khalifah_session_token = st.token;
+    window.k8SafeSwitch(sets, [KEY]);
+    try { sessionStorage.setItem('k8_after_preview', 'admin'); } catch (e) {}
     location.reload();
   }
   window.k8PreviewStaffExit = exitStaff;
@@ -16981,8 +17003,8 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
       try { showToast((r && r.message) || (on ? 'เปิดโหมดแก้ไขแทนไม่ได้ · ต้อง Deploy Code.gs (20.75 ขึ้นไป)' : 'สลับโหมดไม่สำเร็จ'), 'error'); } catch (e) {}
       return;
     }
-    localStorage.setItem('khalifah_session_token', r.token);
-    st.edit = !!on; localStorage.setItem(KEY, JSON.stringify(st));
+    st.edit = !!on;
+    if (!window.k8SafeSwitch({ khalifah_session_token: r.token, [KEY]: JSON.stringify(st) }, [])) { try { localStorage.setItem('khalifah_session_token', cur); } catch (e) {} return; }
     try { if (!on && window.k8SimClear) window.k8SimClear(); } catch (e) {}
     location.reload();
   };
