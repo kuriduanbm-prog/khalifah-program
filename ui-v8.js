@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.98';
+  const APP_VERSION = '20.99';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16863,10 +16863,10 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
   const STAGES = [
-    { k: 's1', n: 1, t: 'ด่านที่ 1', weeks: 'ผ่าน 1 สัปดาห์', rules: ['มาสายได้ 1 ครั้ง', 'ลาได้ 1 วัน'] },
-    { k: 's2', n: 2, t: 'ด่านที่ 2', weeks: 'ผ่าน 1 สัปดาห์', rules: ['มาสายได้ 2 ครั้ง', 'ลาไม่ได้'] },
-    { k: 's3', n: 3, t: 'ด่านที่ 3', weeks: 'ผ่าน 3 สัปดาห์ติดกัน', rules: ['มาสายได้ 1 ครั้ง', 'ลาได้ 1 วัน', 'ประจำเดือนนับเป็นตรงเวลา'] },
-    { k: 's4', n: 4, t: 'ด่านที่ 4', weeks: 'ผ่าน 4 สัปดาห์ติดกัน', rules: ['ต่อเนื่องตลอดเทอม', 'มาสายได้ 1 ครั้ง · ลาได้ 1 วัน', 'ประจำเดือนนับเป็นตรงเวลา'], plus: true }
+    { k: 's1', n: 1, t: 'ด่านที่ 1', weeks: 'ผ่าน 1 สัปดาห์', rules: ['มาสายได้ 1 ครั้ง', 'ลาได้ 1 วัน'], short: '1 สัปดาห์ · สาย ≤1 · ลา ≤1 วัน' },
+    { k: 's2', n: 2, t: 'ด่านที่ 2', weeks: 'ผ่าน 1 สัปดาห์', rules: ['มาสายได้ 2 ครั้ง', 'ลาไม่ได้'], short: '1 สัปดาห์ · สาย ≤2 · ลาไม่ได้' },
+    { k: 's3', n: 3, t: 'ด่านที่ 3', weeks: 'ผ่าน 3 สัปดาห์ติดกัน', rules: ['มาสายได้ 1 ครั้ง', 'ลาได้ 1 วัน', 'ประจำเดือนนับเป็นตรงเวลา'], short: '3 สัปดาห์ติดกัน · สาย ≤1 · ลา ≤1 วัน' },
+    { k: 's4', n: 4, t: 'ด่านที่ 4', weeks: 'ผ่าน 4 สัปดาห์ติดกัน', rules: ['ต่อเนื่องตลอดเทอม', 'มาสายได้ 1 ครั้ง · ลาได้ 1 วัน', 'ประจำเดือนนับเป็นตรงเวลา'], plus: true, short: '4 สัปดาห์ติดกัน · สาย ≤1 · ลา ≤1 วัน' }
   ];
   // จุดบนเส้นทาง (viewBox 360 × 1000)
   const P = { start: [70, 70], s1: [285, 250], s2: [75, 440], s3: [285, 630], s4: [75, 790], fin: [250, 955] };
@@ -16935,16 +16935,18 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
       STAGES.map((S) => isl(IS[S.k], n >= S.n, n === S.n - 1 || (S.plus && n >= 4))).join('') +
       '</svg>';
     h += '<div class="k8-sj-node is-start" style="' + pc([IS.start[0], IS.start[1] - 4]) + '"><span class="k8-sj-flag">START</span></div>';
-    h += '<div class="k8-sj-sign is-start is-r" style="top:' + ((IS.start[1] - 150) / H * 100).toFixed(2) + '%;width:48%"><b>จุดเริ่มต้น</b><ul><li>ตั้งใจรักษาเวลาละหมาด</li><li>ปฏิบัติตามระเบียบของโปรแกรม</li></ul></div>';
+    h += '<div class="k8-sj-sign is-start is-r is-c" style="top:' + ((IS.start[1] - 120) / H * 100).toFixed(2) + '%;width:46%"><div class="k8-sj-sign-hd">จุดเริ่มต้น</div><div class="k8-sj-rules">ละหมาดตรงเวลา · ทำตามระเบียบ</div></div>';
     STAGES.forEach((S) => {
       const xy = IS[S.k]; const done = n >= S.n; const cur = n === S.n - 1 || (S.plus && n >= 4);
       h += '<div class="k8-sj-badge' + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="' + pc([xy[0] + 30, xy[1] + 12]) + '">' + Array.from({ length: Math.min(S.n, 4) }, (_, k) => '<i style="animation-delay:' + (k * 0.22 + S.n * 0.13).toFixed(2) + 's">★</i>').join('') + (S.plus ? '+' : '') + '</div>';
-      const right = xy[0] < 180; const top = ((xy[1] - 150) / H * 100).toFixed(2);
-      h += '<div class="k8-sj-sign' + (right ? ' is-r' : ' is-l') + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="top:' + top + '%">' +
-        '<div class="k8-sj-sign-hd"><span>เกาะที่ ' + S.n + (S.plus ? '+' : '') + '</span><em>' + '★'.repeat(S.n) + (S.plus ? '+' : '') + '</em></div>' +
-        '<b class="k8-sj-wk">' + S.weeks + '</b><ul>' + S.rules.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' +
-        '<div class="k8-sj-rw">' + rwImg(S.k, 'k8-sj-rwimg') + '<span>' + esc((RW && RW[S.k] && RW[S.k].title) || 'ของรางวัล') + '</span></div>' +
-        (done ? '<span class="k8-sj-pass">ขึ้นเกาะแล้ว ✓</span>' : cur && n >= 2 && need > 1 ? '<span class="k8-sj-prog">กำลังล่องเรือ ' + streak + '/' + need + ' สัปดาห์</span>' : cur ? '<span class="k8-sj-prog">กำลังล่องเรือมาเกาะนี้</span>' : '') + '</div>';
+      // v20.99 · ป้ายย่อ (แบบ A): หัว + กติกาบรรทัดเดียว + ของรางวัล · สถานะเป็นวงกลมมุมขวา
+      const right = xy[0] < 180; const top = ((xy[1] - 125) / H * 100).toFixed(2);
+      const rt = esc((RW && RW[S.k] && RW[S.k].title) || 'ของรางวัล');
+      const stt = done ? '<span class="k8-sj-ck" role="img" aria-label="ขึ้นเกาะแล้ว">✓</span>' : cur && n >= 2 && need > 1 ? '<span class="k8-sj-cnt" aria-label="กำลังล่องเรือ ' + streak + ' จาก ' + need + ' สัปดาห์">' + streak + '/' + need + '</span>' : cur ? '<span class="k8-sj-cnt is-go" aria-label="กำลังล่องเรือมาเกาะนี้">⛵</span>' : '';
+      h += '<div class="k8-sj-sign is-c' + (right ? ' is-r' : ' is-l') + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="top:' + top + '%">' +
+        '<div class="k8-sj-sign-hd"><span>เกาะที่ ' + S.n + (S.plus ? '+' : '') + ' <em>' + '★'.repeat(S.n) + (S.plus ? '+' : '') + '</em></span>' + stt + '</div>' +
+        '<div class="k8-sj-rules">' + esc(S.short || (S.weeks + ' · ' + S.rules.join(' · '))) + '</div>' +
+        '<div class="k8-sj-rw">' + rwImg(S.k, 'k8-sj-rwimg') + '<span>' + rt + '</span></div></div>';
     });
     // เรือของนักเรียน: อยู่ระหว่างเกาะปัจจุบันกับเกาะถัดไป
     const from = IS[n === 0 ? 'start' : n >= 4 ? 's4' : STAGES[n - 1].k]; const to = n >= 4 ? IS.fin : IS[STAGES[Math.min(n, 3)].k];
@@ -16956,7 +16958,7 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     h += '<div class="k8-sj-fin" style="' + pc(IS.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<button type="button" class="k8-sj-pic is-fin" onclick="k8SjPic(\'fin\')" aria-label="ดูรูปรางวัลใหญ่ขนาดเต็ม"><img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer"></button>' : '<span class="k8-sj-trophy" aria-hidden="true">🧰</span>') + '<span class="k8-sj-flag is-fin">หีบสมบัติ · FINISH</span></div>';
     h += '</div>';
     h += '<div class="k8-sj-goal"><b>พิชิตเป้าหมาย รับรางวัลแห่งความสำเร็จ</b>' + (RW && RW.fin && RW.fin.title ? '<span>รางวัลใหญ่: ' + esc(RW.fin.title) + '</span>' : '') + (RW && RW.note ? '<small>' + esc(RW.note) + '</small>' : '') + '</div>';
-    h += '<p class="k8-sj-foot">ทุกด่าน: ขาด · เช็คผิดสถานที่ · ไม่ได้เช็ค = ไม่ผ่าน · วันหยุดโรงเรียนไม่นับ · สัปดาห์ = อาทิตย์–ศุกร์</p>';
+    h += '<p class="k8-sj-foot">ทุกด่าน: ขาด · เช็คผิดสถานที่ · ไม่ได้เช็ค = ไม่ผ่าน · วันหยุดโรงเรียนไม่นับ · เกาะที่ 3 ขึ้นไป ช่วงประจำเดือนนับเป็นตรงเวลา · สัปดาห์ = อาทิตย์–ศุกร์</p>';
     B.innerHTML = h;
   }
   async function load() {

@@ -8442,3 +8442,18 @@ html[data-theme="dark"] .k8-sjs-go { color: #fde68a !important; }
 /* v20.98 · รูปนักเรียนบนเรือ */
 .k8-sj-boat-me { position: relative; width: 36px; height: 36px; margin-bottom: -14px; margin-left: -18px; }
 .k8-sj-boat-me img { position: absolute; inset: 0; }
+
+/* v20.99 · ป้ายเกาะแบบย่อ (แบบ A) */
+.k8-sj-map .k8-sj-sign.is-c { width: 47%; padding: 7px 9px; border-radius: 12px; font-size: 11.5px; box-shadow: 0 4px 12px rgba(15, 23, 42, .1); }
+.k8-sj-sign.is-c .k8-sj-sign-hd { font-size: 12.5px; min-height: 18px; }
+.k8-sj-sign.is-c .k8-sj-sign-hd em { margin-left: 2px; font-size: 11.5px; }
+.k8-sj-rules { margin-top: 1px; color: #64748b; font-size: 11px; line-height: 1.35; }
+.k8-sj-sign.is-c .k8-sj-rw { margin-top: 5px; padding-top: 0; border-top: 0; gap: 7px; }
+.k8-sj-sign.is-c .k8-sj-rwimg { width: 30px; height: 30px; border-radius: 8px; }
+.k8-sj-sign.is-c .k8-sj-zoom { width: 15px; height: 15px; line-height: 15px; font-size: 9px; right: -3px; bottom: -3px; }
+.k8-sj-ck { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; }
+.k8-sj-cnt { flex: none; padding: 0 7px; border-radius: 999px; background: #0369a1; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; }
+.k8-sj-cnt.is-go { background: #e0f2fe; color: #075985; }
+@media (max-width: 380px) { .k8-sj-map .k8-sj-sign.is-c { font-size: 11px; padding: 6px 8px; } .k8-sj-rules { font-size: 10.5px; } }
+html[data-theme="dark"] .k8-sj-rules { color: #94a3b8 !important; }
+html[data-theme="dark"] .k8-sj-cnt.is-go { background: #0c4a6e !important; color: #e0f2fe !important; }
