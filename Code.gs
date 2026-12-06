@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '20.77'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '20.91'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -3188,13 +3188,16 @@ function recordPrayer(data) {
     }
   } catch (e) {}
   // v19.17 · วันศุกร์ ละหมาดซุฮริ (นักเรียนชาย): ต้องเช็คไม่เกิน 12:35 น. เพื่อฟังคุฏบะห์ · เกินเวลา = มาสาย + หัก 2 คะแนน
+  // v20.91 · ลาป่วยแต่อยู่หอพัก (รออนุมัติ/อนุมัติแล้ว): ยังต้องเช็คละหมาด · ไม่นับสาย · พิกัดไม่ตรง/อยู่หอพักไม่หักคะแนน
+  let sickDorm = false; try { sickDorm = sickDormOn_(cleanSid, dateStr); } catch (e) { sickDorm = false; }
   let jum = null;
-  try { jum = jumuahLateOf_(cleanSid, dateStr, timeStr, prayerNameThai, statusThai); } catch (e) { jum = null; }
-  if (!jum) { try { const ju = jumuahUnknownOf_(cleanSid, dateStr, timeStr, prayerNameThai, statusThai); if (ju) timeFlags = (timeFlags ? timeFlags + ' · ' : '') + ju; } catch (e) {} }
+  if (!sickDorm) try { jum = jumuahLateOf_(cleanSid, dateStr, timeStr, prayerNameThai, statusThai); } catch (e) { jum = null; }
+  if (!jum && !sickDorm) { try { const ju = jumuahUnknownOf_(cleanSid, dateStr, timeStr, prayerNameThai, statusThai); if (ju) timeFlags = (timeFlags ? timeFlags + ' · ' : '') + ju; } catch (e) {} }
   if (jum) {
     if (/^ตรงเวลา/.test(statusThai)) statusThai = 'มาสาย';
     timeFlags = (timeFlags ? timeFlags + ' · ' : '') + 'มาฟังคุฏบะห์สาย (เช็คเวลา ' + String(timeStr).slice(0, 5) + ' น. เกิน ' + jum.deadline + ' น.)';
   }
+  if (sickDorm && !/^(ขาด|อุซุร)/.test(String(statusThai).trim())) { statusThai = 'ตรงเวลา (ลาป่วย · อยู่หอพัก)'; timeFlags = String(timeFlags || '').split(' · ').filter(function (t) { return t && !/สาย/.test(t); }).join(' · '); }
   // v19.20 · นักเรียนชายละหมาดที่หอพัก (ไม่ไปมัสยิด) โดยไม่มีเหตุจำเป็น = หัก 1 คะแนน (ทั้งตรงเวลาและสาย)
   let dorm = null;
   try { dorm = dormPrayerOf_(cleanSid, dateStr, prayerNameThai, statusThai, lat, lng, data.locationName || ''); } catch (e) { dorm = null; }
@@ -3202,6 +3205,7 @@ function recordPrayer(data) {
   let wpZone = ''; try { wpZone = wrongPlaceOf_(cleanSid, dateStr, prayerNameThai, statusThai, lat, lng); } catch (e) {}
   // v19.98 · นักเรียนที่แอดมินกำหนดสถานที่ละหมาดเฉพาะ: เช็คที่อื่น = หักคะแนน (แทนการหักหอพัก/ผิดสถานที่ทั่วไป ไม่หักซ้ำ)
   let prx = null; try { prx = placeRestrictOf_(cleanSid, dateStr, prayerNameThai, statusThai, lat, lng, data.locationName || ''); } catch (e) { prx = null; }
+  if (sickDorm) { dorm = null; wpZone = ''; prx = null; }
   if (prx) { dorm = null; wpZone = ''; timeFlags = (timeFlags ? timeFlags + ' · ' : '') + 'ผิดสถานที่ที่กำหนด: ต้องละหมาดที่ ' + prx.allowed.join(' หรือ ') + ' · จุดที่เช็ค: ' + prx.zone; }
   try { wpFridayFixOnce_(); } catch (e) {}
   {
@@ -3613,13 +3617,32 @@ const GIRL_REASON_RE_ = /เหตุจำเป็น\s*:\s*\S/;
  *  ป่วย = หมายเหตุตอนเช็คบอกว่าป่วย หรือมีใบลาป่วย (รออนุมัติ/อนุมัติแล้ว) ครอบวันนั้น */
 const SICK_NOTE_RE_ = /ป่วย|ไม่สบาย|มีไข้|เป็นไข้|ตัวร้อน/;
 function isSickLeave_(x) { return !!x && /ป่วย/.test(String(x.type || '') + ' ' + String(x.reason || '')) && (x.status === 'pending' || x.status === 'approved'); }
+function sickDormOn_(sid, ds) { const k = slKey_(sid); return readStuLeaves_().some(function (x) { return isSickLeave_(x) && slDorm_(x) && slKey_(x.sid) === k && String(x.from) <= ds && ds <= String(x.to || x.from); }); }
 function sickOn_(sid, ds, note) {
   if (SICK_NOTE_RE_.test(String(note || ''))) return true;
   try { const k = slKey_(sid); return readStuLeaves_().some(function (x) { return isSickLeave_(x) && slKey_(x.sid) === k && String(x.from) <= ds && ds <= String(x.to || x.from); }); } catch (e) { return false; }
 }
 /** แจ้ง/อนุมัติลาป่วยหลังเช็ค → คืนคะแนนผิดสถานที่ของวันนั้น · ไม่อนุมัติ/ยกเลิก → หักกลับ (เฉพาะที่คืนด้วยใบลานี้) */
+/** v20.91 · ลาป่วยอยู่หอพัก: รายการละหมาดที่บันทึกว่า "มาสาย" ในช่วงลา → ตรงเวลา (ลาป่วย · อยู่หอพัก) */
+function sickDormRegrade_(lv) {
+  if (!lv || !lv.sid || !lv.from || !slDorm_(lv)) return 0;
+  const k = slKey_(lv.sid); const from = String(lv.from), to = String(lv.to || lv.from);
+  const sh = getSpreadsheet().getSheetByName(SHEETS.PRAYERS); if (!sh || sh.getLastRow() < 2) return 0;
+  const unlock = lockEnter_(20000);
+  try {
+    const n = sh.getLastRow() - 1; const v = sh.getRange(2, 1, n, 16).getValues(); let cnt = 0;
+    for (let i = 0; i < v.length; i++) {
+      if (slKey_(v[i][1]) !== k) continue; const ds = formatSheetDate(v[i][6]); if (ds < from || ds > to) continue;
+      if (!/^(มาสาย|สาย)/.test(String(v[i][14] || '').trim())) continue;
+      sh.getRange(i + 2, 15, 1, 2).setValues([['ตรงเวลา (ลาป่วย · อยู่หอพัก)', String(v[i][15] || '').split(' · ').filter(function (t) { return t && !/สาย/.test(t); }).join(' · ').replace(/^⚠\s*$/, '').trim() + ' (ลาป่วยอยู่หอพัก · ไม่นับสาย)']]); cnt++;
+    }
+    if (cnt) { try { CacheService.getScriptCache().remove('PRAYERS_ALL'); } catch (e) {} try { bumpDataVersion_(); } catch (e) {} }
+    return cnt;
+  } finally { unlock(); }
+}
 function sickPlaceRefund_(lv, on) {
   if (!lv || !lv.sid || !lv.from) return 0;
+  if (on) { try { sickDormRegrade_(lv); } catch (e) {} }
   const k = String(lv.sid).replace(/\D/g, '').replace(/^0+/, ''); const from = String(lv.from), to = String(lv.to || lv.from); const tag = 'ป่วย · ใบลา ' + lv.id;
   const sh = getSpreadsheet().getSheetByName(SHEETS.BEHAVIOR); if (!sh || sh.getLastRow() < 2) return 0;
   const unlock = lockEnter_(20000);
@@ -8815,6 +8838,7 @@ function regradePrayerLate_(d) {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i]; const ds = formatSheetDate(r[6]); if (!ds || ds < from || ds > to) continue;
       const st = String(r[14] || '').trim(); const isOn = /^ตรงเวลา/.test(st), isLate = /^(มาสาย|สาย)$/.test(st); if (!isOn && !isLate) continue;
+      if (/ป่วย/.test(st)) continue; // v20.91 · ลาป่วยอยู่หอพัก ไม่ปรับเป็นสาย
       if (/มาฟังคุฏบะห์สาย/.test(String(r[15] || ''))) continue; // สายวันศุกร์ (คุฏบะห์) คงไว้
       const boyFri = new Date(ds + 'T12:00:00+07:00').getUTCDay() === 5 && jumuahGender_(stBy[nid(r[1])]) === 'ชาย';
       const eff = spEffLate_(r, ds, rule, boyFri); if (eff === null) continue;
@@ -8840,6 +8864,7 @@ function starWeekCompute_(sun, fri, today) {
     const st = String(r[14] || '').trim();
     if (/อนุมัติ/.test(st) || /^PRY-APPR/.test(String(r[0]))) return 'late';
     if (/อุซุร|ประจำเดือน/.test(st)) return 'per'; // v20.59 · แยกประจำเดือน (ดาวดวงที่ 3+ นับเป็นตรงเวลา)
+    if (/^ตรงเวลา \(ลาป่วย · อยู่หอพัก\)/.test(st)) return 'ok'; // v20.91 · ลาป่วยแต่อยู่หอพักและเช็คละหมาด = ตรงเวลา
     if (/ป่วย|^ลา/.test(st)) return 'ex';
     if (/ขาด/.test(st)) return 'miss';
     const s0 = stBy[nid(r[1])]; const boyFri = new Date(ds + 'T12:00:00+07:00').getUTCDay() === 5 && jumuahGender_(s0) === 'ชาย';

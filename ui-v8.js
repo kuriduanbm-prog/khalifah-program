@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.90';
+  const APP_VERSION = '20.91';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -9232,11 +9232,12 @@ window.k8SafeSwitch = function (sets, removes) {
   const norm = (k) => { try { return normalizePrayerSlotKey(k); } catch (e) { return k; } };
   window.k8IsLateNow = function (slot, at) {
     const now = at || new Date(), cur = now.getHours() * 60 + now.getMinutes(), k = norm(slot);
+    try { if (window.k8MySickDorm && window.k8MySickDorm(now.toLocaleDateString('sv-SE'))) return false; } catch (e) {} // v20.91 · ลาป่วยอยู่หอพัก ไม่นับสาย
     const c = cutoffs(now, myLoc())[k]; if (c == null) return false;
     if (k === 'อีชาอ์' && cur < 12 * 60) return true; // หลังเที่ยงคืนถือว่าสาย
     return cur > c;
   };
-  window.k8PrayerStatusNow = function (slot) { return window.k8IsLateNow(slot) ? 'มาสาย' : 'ตรงเวลา (ญะมาอะฮ์/มัสยิด)'; };
+  window.k8PrayerStatusNow = function (slot) { try { if (window.k8MySickDorm && window.k8MySickDorm()) return 'ตรงเวลา (ลาป่วย · อยู่หอพัก)'; } catch (e) {} return window.k8IsLateNow(slot) ? 'มาสาย' : 'ตรงเวลา (ญะมาอะฮ์/มัสยิด)'; };
   // ช่วงเวลาเช็คชื่อ = เวลาละหมาดจริงของวันนี้
   window.k8PtApply = function () {
     let t; try { t = times(new Date(), myLoc()); } catch (e) { return; }
@@ -9562,6 +9563,7 @@ window.k8SafeSwitch = function (sets, removes) {
     const date = String(p.date || ''); if (!date || date < FROM) return null;
     const id = String(p.logId || p.id || '');
     if (/^PRY-(ROLL|ADM|APPR)/.test(id) || /แก้ไขโดย|อนุมัติ|เช็คโดย|เช็คชื่อโดยแอดมิน/.test(String(p.note || '') + String(p.time || ''))) return null;
+    if (/ป่วย/.test(String(p.status || ''))) return null; // v20.91 · ลาป่วยอยู่หอพัก ไม่ปรับเป็นสาย
     const slot = norm(p.prayerName || p.prayerTime || ''); if (!slot) return null;
     const t = hm(p.time); if (isNaN(t)) return null;
     const la = parseFloat(p.lat != null ? p.lat : p.latitude), ln = parseFloat(p.lng != null ? p.lng : p.longitude);
@@ -12808,6 +12810,14 @@ window.k8HfMiss = function (slot) {
   };
   window.k8LeaveDocsHtml = function (docs, cls) { const L = (docs || []).filter((u) => /^https?:\/\//.test(String(u))); if (!L.length) return ''; return '<div class="k8-sldoc-view ' + (cls || '') + '">' + L.map((u, i) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="เปิดหลักฐานรูปที่ ' + (i + 1) + '"><img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></a>').join('') + '<small>หลักฐาน ' + L.length + ' รูป</small></div>'; };
   let MY = null;
+  // v20.91 · ลาป่วยแต่อยู่หอพัก (รออนุมัติ/อนุมัติแล้ว): ยังต้องเช็คละหมาด · ไม่นับสาย · พิกัดไม่ตรงไม่หักคะแนน
+  const sickDorm = (x) => !!x && /^หอพัก/.test(String(x.where || '')) && /ป่วย/.test(String(x.type || '') + ' ' + String(x.reason || '')) && (x.status === 'approved' || x.status === 'pending');
+  window.k8MySickDorm = function (ds) {
+    let s = null; try { s = currentStudent; } catch (e) {} if (!s) return false;
+    ds = ds || new Date().toLocaleDateString('sv-SE');
+    let L = MY; if (!L) { try { L = JSON.parse(localStorage.getItem('k8_sl_mine') || '[]'); } catch (e) { L = []; } }
+    return (L || []).some((x) => sickDorm(x) && String(x.from) <= ds && ds <= String(x.to || x.from));
+  };
   const WHERES = [['หอพัก', '🛏️'], ['บ้าน', '🏠'], ['อื่น ๆ', '📍']];
   const whereKey = () => F.where;
   const whereTxt = (w) => { w = String(w || ''); return w ? (w.indexOf('อื่น ๆ: ') === 0 ? w.slice(7) : 'ที่' + w) : ''; };
@@ -12874,7 +12884,7 @@ window.k8HfMiss = function (slot) {
   // v18.29 · ลาเรียนที่อนุมัติของตัวเอง → การ์ดละหมาดแสดงสีม่วง (ได้รับอนุญาต)
   // v18.69 · ลาแต่อยู่ "หอพัก" → ละหมาดยังต้องถ่ายรูปรายงาน (ไม่ขึ้นม่วงลายทาง)
   window.k8MyLeaveOn = function (date, start, end) { let L = MY; if (!L) { try { L = JSON.parse(localStorage.getItem('k8_sl_mine') || '[]'); } catch (e) { L = []; } } return (L || []).some((x) => x && x.status === 'approved' && !/^หอพัก/.test(String(x.where || '')) && date >= x.from && date <= (x.to || x.from) && (x.allDay || !start || !end || !(toMin(end) <= toMin(x.tFrom) || toMin(start) >= toMin(x.tTo)))); };
-  async function loadMine() { let r = null; try { r = await gasApiCall('getMyStudentLeaves', {}, 20000); } catch (e) {} const had = JSON.stringify((MY || []).filter((x) => x.status === 'approved').map((x) => x.id)); MY = r && r.success ? r.data || [] : (MY || []); try { localStorage.setItem('k8_sl_mine', JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => ({ id: x.id, status: x.status, from: x.from, to: x.to, allDay: x.allDay, tFrom: x.tFrom, tTo: x.tTo })))); } catch (e) {} if (had !== JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => x.id))) { try { window.renderHomeF && window.renderHomeF(); } catch (e) {} } renderStu(); paintBadge(); retakePop(); }
+  async function loadMine() { let r = null; try { r = await gasApiCall('getMyStudentLeaves', {}, 20000); } catch (e) {} const had = JSON.stringify((MY || []).filter((x) => x.status === 'approved').map((x) => x.id)); MY = r && r.success ? r.data || [] : (MY || []); try { localStorage.setItem('k8_sl_mine', JSON.stringify(MY.filter((x) => x.status === 'approved' || (x.status === 'pending' && sickDorm(x))).map((x) => ({ id: x.id, status: x.status, from: x.from, to: x.to, allDay: x.allDay, tFrom: x.tFrom, tTo: x.tTo, type: x.type, reason: sickDorm(x) ? 'ป่วย' : '', where: x.where })))); } catch (e) {} if (had !== JSON.stringify(MY.filter((x) => x.status === 'approved').map((x) => x.id))) { try { window.renderHomeF && window.renderHomeF(); } catch (e) {} } renderStu(); paintBadge(); retakePop(); }
   function paintBadge() { const e = document.getElementById('hfSlN'); if (!e || !MY) return; const n = MY.filter((x) => x.status === 'approved' && x.to >= ymd(new Date())).length; e.hidden = !n; e.textContent = n; }
   // v20.55 · แอดมินขอรูปใหม่ → เด้งแจ้งนักเรียน (ครั้งเดียวต่อคำขอ) · ปุ่มเปิดกล้องได้ทันที
   function retakePop() {
