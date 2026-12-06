@@ -3839,7 +3839,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.83';
+  const APP_VERSION = '20.84';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16980,4 +16980,23 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     try { if (!on && window.k8SimClear) window.k8SimClear(); } catch (e) {}
     location.reload();
   };
+})();
+
+/* v20.84 · โหมดดูตัวอย่าง (อ่านอย่างเดียว): กดบันทึกแล้วระบบไม่บันทึก → แจ้งชัด ๆ พร้อมปุ่มสลับเป็น "แก้ไขแทน" */
+(function () {
+  const g0 = window.gasApiCall; if (typeof g0 !== 'function' || g0.__k8pv) return;
+  let last = 0;
+  function pop(msg) {
+    if (Date.now() - last < 4000) return; last = Date.now();
+    const old = document.getElementById('k8PvRo'); if (old) old.remove();
+    let st = null; try { st = JSON.parse(localStorage.getItem('k8_preview_stash') || 'null'); } catch (e) {}
+    const nm = (st && st.name) || 'ผู้ใช้นี้'; const can = !!(st && st.token) && typeof window.k8PreviewEdit === 'function';
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldorm" id="k8PvRo" role="alertdialog" aria-modal="true" aria-labelledby="k8PvRoT" aria-describedby="k8PvRoD" style="z-index:10090"><div class="k8-sldorm-box"><span class="k8-sldorm-ic is-warn" aria-hidden="true">👁️</span><h3 id="k8PvRoT">ยังไม่ได้บันทึก</h3><p id="k8PvRoD">ตอนนี้อยู่ใน<b>โหมดดูตัวอย่าง</b> (ดูได้อย่างเดียว) ระบบจึงไม่บันทึกจริง' + (can ? '<br>ถ้าต้องการบันทึกในชื่อ <b>' + String(nm).replace(/[<>&"]/g, '') + '</b> กด "แก้ไขแทน" แล้วกดบันทึกอีกครั้ง' : '') + '</p><div class="k8-sldorm-b"><button type="button" class="is-no">ปิด</button>' + (can ? '<button type="button" class="is-ok">✏️ แก้ไขแทน</button>' : '') + '</div></div></div>');
+    const m = document.getElementById('k8PvRo'); const close = () => m.remove();
+    m.querySelector('.is-no').onclick = close; m.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    const ok = m.querySelector('.is-ok'); if (ok) ok.onclick = () => { close(); window.k8PreviewEdit(true); };
+    setTimeout(() => { const b = m.querySelector('.is-ok') || m.querySelector('.is-no'); if (b) b.focus(); }, 30);
+  }
+  const wrap = async function () { const r = await g0.apply(this, arguments); try { if (r && r.code === 'PREVIEW' && r.success === false) pop(r.message); } catch (e) {} return r; };
+  wrap.__k8pv = true; window.gasApiCall = wrap;
 })();
