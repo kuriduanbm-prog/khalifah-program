@@ -8397,3 +8397,4 @@ html[data-theme="dark"] .k8-sw2-bdate input { background: #0f172a !important; co
 html[data-theme="dark"] .k8-sw-xw { color: #fcd34d !important; }
 .k8-sw-xw.is-a { color: #075985; } /* v20.78 · วันที่ของแต่ละฝั่งในรายการสลับคาบ */
 html[data-theme="dark"] .k8-sw-xw.is-a { color: #bae6fd !important; }
+#k8OvHq { display: none !important; } /* v20.80 · ซ่อนการ์ดหะละเกาะฮฺในภาพรวมแอดมิน */

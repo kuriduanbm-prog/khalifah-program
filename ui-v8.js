@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.79';
+  const APP_VERSION = '20.80';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -12433,6 +12433,7 @@ window.k8HfMiss = function (slot) {
   let ovSeq = 0;
   function ovPaint(d) {
     const el = document.getElementById('k8OvHq'); if (!el) return;
+    el.hidden = true; el.innerHTML = ''; return; // v20.80 · ไม่แสดงการ์ดหะละเกาะฮฺในหน้าภาพรวมแอดมิน (ดูสรุปได้ในเมนูหะละเกาะฮฺ)
     const G = d ? sortG(d.groups || []) : [];
     const T = { present: 0, late: 0, leave: 0, absent: 0, none: 0 }; let held = 0, plan = 0;
     G.forEach((g) => { Object.keys(T).forEach((k) => { T[k] += g.total[k] || 0; }); held += g.held.filter((x) => g.dates.indexOf(x) !== -1).length; plan += g.dates.length; });
