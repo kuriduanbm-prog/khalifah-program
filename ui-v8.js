@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.02';
+  const APP_VERSION = '21.03';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16972,7 +16972,8 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     const bx = from[0] + (to[0] - from[0]) * t * 0.5, by = from[1] + (to[1] - from[1]) * t; // แนวนอนเลื่อนครึ่งเดียว ไม่ให้เรือทับป้าย
     // v20.98 · ใช้รูปโปรไฟล์เดียวกับบัตรนักเรียน
     const st = me(); let ph = st && (st.avatarUrl || st.profilePhoto || st.photoUrl || st.photo || ''); try { if (ph && typeof getDirectImageUrl === 'function') ph = getDirectImageUrl(ph) || ph; } catch (e) {}
-    h += '<div class="k8-sj-boat" style="' + pc([bx, by]) + '" aria-label="เรือของคุณ"><span class="k8-sj-boat-me">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span><svg class="k8-sj-boat-hull" viewBox="0 0 64 40" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="26" stroke="#78350f" stroke-width="2.5"/><path d="M33 3 L52 24 H33z" fill="#fff"/><path d="M6 26 H58 L48 38 H16z" fill="#b45309"/><path d="M6 26 H58" stroke="#fde68a" stroke-width="2"/></svg><span class="k8-sj-boat-t">ฉัน</span></div>';
+    const W = ME && ME.warn; // v21.03 · พลาดเกณฑ์สัปดาห์นี้ → เรือออกควัน · กดดูสาเหตุ
+    h += '<button type="button" class="k8-sj-boat' + (W ? ' is-smoke' : '') + '" style="' + pc([bx, by]) + '" onclick="k8SjBoat()" aria-label="' + (W ? 'เรือของคุณมีปัญหา · กดดูสาเหตุ' : 'เรือของคุณ · กดดูสถานะสัปดาห์นี้') + '">' + (W ? '<span class="k8-sj-smoke" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="k8-sj-alert" aria-hidden="true">!</span>' : '') + '<span class="k8-sj-boat-me">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span><svg class="k8-sj-boat-hull" viewBox="0 0 64 40" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="26" stroke="#78350f" stroke-width="2.5"/><path d="M33 3 L52 24 H33z" fill="#fff"/><path d="M6 26 H58 L48 38 H16z" fill="#b45309"/><path d="M6 26 H58" stroke="#fde68a" stroke-width="2"/></svg><span class="k8-sj-boat-t">ฉัน</span></button>';
     h += '<div class="k8-sj-logo"><svg viewBox="0 15 300 157" role="img" aria-label="KHALIFAH PROGRAM"><use href="#k8LogoCal"/><use href="#k8LogoTxt"/></svg></div>'; // v21.02 · โลโก้โปรแกรมมุมซ้ายบน
     h += '<div class="k8-sj-fin" style="' + pc(IS.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<button type="button" class="k8-sj-pic is-fin" onclick="k8SjPic(\'fin\')" aria-label="ดูรูปรางวัลใหญ่ขนาดเต็ม"><img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer"></button>' : '<span class="k8-sj-trophy" aria-hidden="true">🧰</span>') + '<span class="k8-sj-flag is-fin">หีบสมบัติ · FINISH</span></div>';
     h += '</div>';
@@ -16990,6 +16991,21 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     if (b && b.success) ME = b;
     paint();
   }
+  window.k8SjBoat = function () {
+    const W = ME && ME.warn; const old = document.getElementById('k8SjBoatPop'); if (old) old.remove();
+    const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; const dt = (d) => { const x = new Date(d + 'T12:00:00'); return x.getDate() + ' ' + MON[x.getMonth()]; };
+    const n = ME ? ME.prayer || 0 : 0;
+    const body = W
+      ? '<span class="k8-sjbp-ic is-bad" aria-hidden="true">💨</span><h3 id="k8SjBpT">เรือติดขัด · สัปดาห์นี้ยังไม่ผ่าน</h3>' +
+        '<p class="k8-sjbp-why"><b>สาเหตุ:</b> ' + esc(W.reason || '') + '</p>' +
+        '<p class="k8-sjbp-rule">เกณฑ์ดาวดวงที่ ' + (W.nth || n + 1) + ': ' + esc(W.rule || '') + '<br><small>สัปดาห์ ' + dt(W.sun) + ' – ' + dt(W.fri) + '</small></p>' +
+        '<p class="k8-sjbp-tip">' + ((W.nth || 0) >= 3 ? 'สัปดาห์นี้จะไม่นับต่อเนื่อง ต้องเริ่มนับสัปดาห์ติดกันใหม่ สัปดาห์หน้าสู้ใหม่นะ 💪' : 'สัปดาห์นี้ไม่ได้ดาว · เริ่มใหม่วันอาทิตย์หน้า ละหมาดให้ตรงเวลาทุกเวลานะ 💪') + '<br><small>ถ้าคิดว่าระบบผิด (เช่น เช็คแล้วแต่ไม่ขึ้น) แจ้งแอดมินได้</small></p>'
+      : '<span class="k8-sjbp-ic" aria-hidden="true">⛵</span><h3 id="k8SjBpT">ล่องเรือราบรื่น</h3><p class="k8-sjbp-rule">สัปดาห์นี้ยังอยู่ในเกณฑ์ของดาวดวงที่ ' + (n + 1) + ' · รักษาไว้ให้ถึงวันศุกร์</p>';
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sjbp" id="k8SjBoatPop" role="dialog" aria-modal="true" aria-labelledby="k8SjBpT"><div class="k8-sjbp-box">' + body + '<button type="button" class="k8-sjbp-ok">เข้าใจแล้ว</button></div></div>');
+    const m = document.getElementById('k8SjBoatPop'); const close = () => { m.remove(); const b = document.querySelector('.k8-sj-boat'); if (b) b.focus(); };
+    m.querySelector('.k8-sjbp-ok').onclick = close; m.addEventListener('click', (e) => { if (e.target === m) close(); }); m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    setTimeout(() => m.querySelector('.k8-sjbp-ok').focus(), 30);
+  };
   window.k8SjOpen = function () {
     const m = shell(); m.hidden = false; try { document.body.style.overflow = 'hidden'; } catch (e) {}
     paint(); load();
