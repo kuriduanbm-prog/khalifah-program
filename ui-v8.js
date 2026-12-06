@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.99';
+  const APP_VERSION = '21.00';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16929,6 +16929,24 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
       '<defs><linearGradient id="k8SjSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>' +
       '<rect width="360" height="' + H + '" rx="24" fill="url(#k8SjSea)"/>' +
       '<g fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity=".75"><path class="k8-sj-wave" d="M24 120q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M290 300q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M30 470q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M300 640q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M150 860q10-6 20 0t20 0"/><path class="k8-sj-wave" d="M200 980q10-6 20 0t20 0"/></g>' +
+      // v21.00 · เกาะสมบัติปลายทาง: ภูเขา ต้นมะพร้าว ก้อนเมฆลอย นกบิน
+      '<g class="k8-sjp">' +
+        '<g class="k8-sjp-cloud c1"><ellipse cx="48" cy="34" rx="22" ry="9" fill="#fff" opacity=".92"/><ellipse cx="62" cy="28" rx="15" ry="10" fill="#fff" opacity=".92"/><ellipse cx="36" cy="30" rx="11" ry="7" fill="#fff" opacity=".92"/></g>' +
+        '<g class="k8-sjp-cloud c2"><ellipse cx="300" cy="22" rx="20" ry="8" fill="#fff" opacity=".85"/><ellipse cx="312" cy="17" rx="12" ry="8" fill="#fff" opacity=".85"/></g>' +
+        '<g class="k8-sjp-cloud c3"><ellipse cx="170" cy="14" rx="16" ry="6" fill="#fff" opacity=".7"/><ellipse cx="180" cy="10" rx="9" ry="6" fill="#fff" opacity=".7"/></g>' +
+        '<ellipse cx="250" cy="150" rx="132" ry="34" fill="#7dd3fc" opacity=".55"/>' +
+        '<path d="M150 140 L186 58 L206 84 L232 40 L262 92 L290 52 L330 140 Z" fill="#0f766e"/>' +
+        '<path d="M232 40 L246 66 L238 62 L230 72 L222 58 Z M290 52 L302 72 L294 69 L288 76 L282 66 Z M186 58 L196 76 L188 73 L180 78 Z" fill="#ecfeff" opacity=".9"/>' +
+        '<path d="M168 140 L204 96 L224 116 L248 88 L272 120 L300 98 L322 140 Z" fill="#16a34a"/>' +
+        '<ellipse cx="250" cy="146" rx="118" ry="24" fill="#fde68a"/>' +
+        '<ellipse cx="250" cy="138" rx="98" ry="14" fill="#4ade80"/>' +
+        '<circle cx="176" cy="134" r="7" fill="#15803d"/><circle cx="186" cy="136" r="5" fill="#22c55e"/><circle cx="318" cy="134" r="6" fill="#15803d"/><circle cx="308" cy="137" r="4" fill="#22c55e"/>' +
+        '<g class="k8-sjp-palm p1"><path d="M152 150 Q148 122 158 100" stroke="#92400e" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#16a34a"><path d="M158 100 q-18 -6 -28 6 q14 -4 28 -6z"/><path d="M158 100 q16 -10 28 0 q-14 -2 -28 0z"/><path d="M158 100 q-6 -16 6 -24 q-2 12 -6 24z"/><path d="M158 100 q14 4 18 18 q-8 -10 -18 -18z"/><path d="M158 100 q-14 4 -18 18 q8 -10 18 -18z"/></g><circle cx="157" cy="103" r="2.6" fill="#78350f"/><circle cx="161" cy="102" r="2.4" fill="#78350f"/></g>' +
+        '<g class="k8-sjp-palm p2"><path d="M346 152 Q350 128 340 110" stroke="#92400e" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="#22c55e"><path d="M340 110 q-16 -6 -26 4 q12 -4 26 -4z"/><path d="M340 110 q14 -8 24 2 q-12 -2 -24 -2z"/><path d="M340 110 q-4 -14 6 -20 q-2 10 -6 20z"/><path d="M340 110 q-12 4 -16 16 q8 -9 16 -16z"/></g></g>' +
+        '<g class="k8-sjp-bird b1" fill="none" stroke="#0c4a6e" stroke-width="1.8" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q5 -5 10 0 q5 -5 10 0"/></g>' +
+        '<g class="k8-sjp-bird b2" fill="none" stroke="#0c4a6e" stroke-width="1.5" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q4 -4 8 0 q4 -4 8 0"/></g>' +
+        '<g class="k8-sjp-bird b3" fill="none" stroke="#075985" stroke-width="1.4" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0"/></g>' +
+      '</g>' +
       '<path d="' + RT + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round" opacity=".9"/>' +
       '<path d="' + RT + '" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="' + doneFrac + ' 100"/>' +
       '<g transform="translate(' + IS.start[0] + ' ' + IS.start[1] + ')"><ellipse rx="58" ry="22" fill="#fde68a"/><ellipse rx="46" ry="15" cy="-5" fill="#86efac"/></g>' +

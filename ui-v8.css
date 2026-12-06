@@ -8457,3 +8457,23 @@ html[data-theme="dark"] .k8-sjs-go { color: #fde68a !important; }
 @media (max-width: 380px) { .k8-sj-map .k8-sj-sign.is-c { font-size: 11px; padding: 6px 8px; } .k8-sj-rules { font-size: 10.5px; } }
 html[data-theme="dark"] .k8-sj-rules { color: #94a3b8 !important; }
 html[data-theme="dark"] .k8-sj-cnt.is-go { background: #0c4a6e !important; color: #e0f2fe !important; }
+
+/* v21.00 · เกาะสมบัติปลายทาง (ภูเขา · มะพร้าว · เมฆ · นก) */
+.k8-sjp-cloud { animation: k8SjpCloud 14s ease-in-out infinite alternate; }
+.k8-sjp-cloud.c2 { animation-duration: 18s; animation-delay: -6s; }
+.k8-sjp-cloud.c3 { animation-duration: 22s; animation-delay: -11s; }
+@keyframes k8SjpCloud { from { transform: translateX(-14px); } to { transform: translateX(18px); } }
+.k8-sjp-palm { transform-box: fill-box; transform-origin: 50% 100%; animation: k8SjpSway 4s ease-in-out infinite alternate; }
+.k8-sjp-palm.p2 { animation-delay: -2s; }
+@keyframes k8SjpSway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+.k8-sjp-bird { animation: k8SjpFly1 16s linear infinite; }
+.k8-sjp-bird.b2 { animation-name: k8SjpFly2; animation-duration: 19s; animation-delay: -7s; }
+.k8-sjp-bird.b3 { animation-name: k8SjpFly3; animation-duration: 23s; animation-delay: -13s; }
+@keyframes k8SjpFly1 { 0% { transform: translate(-30px, 70px); } 50% { transform: translate(180px, 44px); } 100% { transform: translate(390px, 62px); } }
+@keyframes k8SjpFly2 { 0% { transform: translate(390px, 46px); } 50% { transform: translate(200px, 30px); } 100% { transform: translate(-30px, 54px); } }
+@keyframes k8SjpFly3 { 0% { transform: translate(-30px, 40px); } 50% { transform: translate(170px, 64px); } 100% { transform: translate(390px, 36px); } }
+.k8-sjp-wing { transform-box: fill-box; transform-origin: 50% 100%; animation: k8SjpFlap .5s ease-in-out infinite alternate; }
+@keyframes k8SjpFlap { from { transform: scaleY(1); } to { transform: scaleY(-.5); } }
+.k8-sj-map.is-sea .k8-sj-finimg { width: 66px; height: 66px; border-radius: 16px; border-width: 3px; }
+@media (prefers-reduced-motion: reduce) { .k8-sjp-cloud, .k8-sjp-palm, .k8-sjp-bird, .k8-sjp-wing { animation: none !important; } .k8-sjp-bird.b1 { transform: translate(70px, 60px); } .k8-sjp-bird.b2 { transform: translate(110px, 44px); } .k8-sjp-bird.b3 { display: none; } }
+.k8-sj-map.is-sea .k8-sj-flag.is-fin { white-space: nowrap; box-shadow: 0 3px 8px rgba(120, 53, 15, .35); }
