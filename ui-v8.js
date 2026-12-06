@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.78';
+  const APP_VERSION = '20.79';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -11923,11 +11923,25 @@ window.k8HfMiss = function (slot) {
   function cellsFor(cells, swaps, g, dow, p, ds) {
     const on = (raw) => arr(raw).filter((e) => e && (!e.from || ds >= e.from) && (!e.to || ds <= e.to));
     const base = on(cells[dow + '-' + p]);
-    const sw = (swaps || []).find((x) => String(x.grade) === String(g) && Number(x.dow) === Number(dow) && ds >= x.from && ds <= x.to && (Number(x.pA) === Number(p) || Number(x.pB) === Number(p)));
-    if (!sw) return base;
-    const mineP = Number(sw.pA) === Number(p);
-    const outT = mineP ? sw.tA : sw.tB, inT = mineP ? sw.tB : sw.tA, srcP = mineP ? sw.pB : sw.pA;
-    return base.filter((e) => String(e.t || '') !== String(outT)).concat(on(cells[dow + '-' + srcP]).filter((e) => String(e.t || '') === String(inT)).map((e) => Object.assign({}, e, { swapped: true })));
+    // v20.79 · รองรับสลับข้ามวัน/ข้ามชั้น/ข้ามสัปดาห์ (เดิมรองรับเฉพาะวันเดียวกัน · ทำให้คาบที่สลับหายจากภาพรวม)
+    const addD = (x, n) => { const d = new Date(x + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+    const onAt = (raw, dd) => arr(raw).filter((e) => e && (!e.from || dd >= e.from) && (!e.to || dd <= e.to));
+    const gCells = (gg) => ((((A.tt || {}).grades || {})[gg] || {}).cells) || {};
+    for (const sw of (swaps || [])) {
+      const gA = String(sw.grade), dA = Number(sw.dow), gB = String(sw.gB || sw.grade), dB = (sw.dowB === 0 || sw.dowB) ? Number(sw.dowB) : dA;
+      const off = (sw.off === 0 || sw.off) && !isNaN(Number(sw.off)) ? Number(sw.off) : dB - dA;
+      const isA = gA === String(g) && dA === Number(dow) && Number(sw.pA) === Number(p) && ds >= sw.from && ds <= sw.to;
+      const dsA = addD(ds, -off);
+      const isB = !isA && gB === String(g) && dB === Number(dow) && Number(sw.pB) === Number(p) && dsA >= sw.from && dsA <= sw.to;
+      if (!isA && !isB) continue;
+      const outT = isA ? sw.tA : sw.tB, inT = isA ? sw.tB : sw.tA, inN = isA ? (sw.tnB || sw.tB) : (sw.tnA || sw.tA);
+      const keep = base.filter((e) => String(e.t || '') !== String(outT));
+      let moved;
+      if (gA === gB) { const srcD = isA ? dB : dA, srcP = isA ? sw.pB : sw.pA, srcDs = isA ? addD(ds, off) : dsA; moved = onAt(gCells(gA)[srcD + '-' + srcP], srcDs).filter((e) => String(e.t || '') === String(inT)).map((e) => Object.assign({}, e, { swapped: true })); }
+      else moved = base.filter((e) => String(e.t || '') === String(outT)).map((e) => Object.assign({}, e, { t: inT, tn: inN, swapped: true }));
+      return keep.concat(moved);
+    }
+    return base;
   }
   // รายการคาบของวันที่เลือก
   function model(ds) {
