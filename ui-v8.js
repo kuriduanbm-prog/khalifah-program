@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.95';
+  const APP_VERSION = '20.96';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16932,7 +16932,7 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     h += '<div class="k8-sj-sign is-start is-r" style="top:' + ((IS.start[1] - 150) / H * 100).toFixed(2) + '%;width:48%"><b>จุดเริ่มต้น</b><ul><li>ตั้งใจรักษาเวลาละหมาด</li><li>ปฏิบัติตามระเบียบของโปรแกรม</li></ul></div>';
     STAGES.forEach((S) => {
       const xy = IS[S.k]; const done = n >= S.n; const cur = n === S.n - 1 || (S.plus && n >= 4);
-      h += '<div class="k8-sj-badge' + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="' + pc([xy[0] + 30, xy[1] + 12]) + '">' + '★'.repeat(Math.min(S.n, 4)) + (S.plus ? '+' : '') + '</div>';
+      h += '<div class="k8-sj-badge' + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="' + pc([xy[0] + 30, xy[1] + 12]) + '">' + Array.from({ length: Math.min(S.n, 4) }, (_, k) => '<i style="animation-delay:' + (k * 0.22 + S.n * 0.13).toFixed(2) + 's">★</i>').join('') + (S.plus ? '+' : '') + '</div>';
       const right = xy[0] < 180; const top = ((xy[1] - 150) / H * 100).toFixed(2);
       h += '<div class="k8-sj-sign' + (right ? ' is-r' : ' is-l') + (done ? ' is-done' : '') + (cur ? ' is-cur' : '') + '" style="top:' + top + '%">' +
         '<div class="k8-sj-sign-hd"><span>เกาะที่ ' + S.n + (S.plus ? '+' : '') + '</span><em>' + '★'.repeat(S.n) + (S.plus ? '+' : '') + '</em></div>' +

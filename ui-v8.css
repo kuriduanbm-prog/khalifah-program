@@ -8420,3 +8420,14 @@ html[data-theme="dark"] .k8-prq-miss { background: #3b0d0d !important; border-co
 html[data-theme="dark"] .k8-sjs { background: linear-gradient(100deg, #0b3550 0%, #0c4a6e 55%, #075985 100%) !important; color: #fff !important; box-shadow: none !important; }
 html[data-theme="dark"] .k8-sjs-mid b { color: #f1f5f9 !important; }
 html[data-theme="dark"] .k8-sjs-go { color: #fde68a !important; }
+
+/* v20.96 · ดาวบนเกาะเคลื่อนไหว: ป้ายลอยขึ้นลง + ดาวกะพริบประกายทีละดวง */
+.k8-sj-badge i { display: inline-block; font-style: normal; }
+.k8-sj-badge.is-done, .k8-sj-badge.is-cur { animation: k8SjBob 2.8s ease-in-out infinite; }
+.k8-sj-badge.is-done i { animation: k8SjTw 2.4s ease-in-out infinite; }
+.k8-sj-badge.is-cur i { animation: k8SjTwCur 1.8s ease-in-out infinite; }
+.k8-sj-badge:not(.is-done):not(.is-cur) i { opacity: .9; }
+@keyframes k8SjBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 4px)); } }
+@keyframes k8SjTw { 0%, 70%, 100% { transform: scale(1) rotate(0); text-shadow: none; } 82% { transform: scale(1.35) rotate(-12deg); text-shadow: 0 0 6px #fff7cc, 0 0 12px #fde68a; } }
+@keyframes k8SjTwCur { 0%, 100% { transform: scale(1); text-shadow: 0 0 2px rgba(253, 230, 138, .4); } 50% { transform: scale(1.25); text-shadow: 0 0 8px #fde68a, 0 0 14px #f59e0b; } }
+@media (prefers-reduced-motion: reduce) { .k8-sj-badge, .k8-sj-badge i { animation: none !important; } }
