@@ -3838,7 +3838,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.80';
+  const APP_VERSION = '20.81';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -15138,7 +15138,7 @@ window.k8PdWho = function (sid) {
   const shortG = (g) => String(g || '').replace('มัธยมศึกษาปีที่ ', 'ม.');
   const readJSON = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? f : v; } catch (e) { return f; } };
   const AK = (st) => { st = String(st || ''); if (/สาย|late/i.test(st)) return 'late'; if (/ขาด|absent/i.test(st)) return 'absent'; if (/^ลา|ลากิจ|ลาป่วย|leave|excus/i.test(st)) return 'leave'; return 'present'; };
-  const W = { days: 14, f: 'all', limit: 8, att: null, bh: null, at: 0, busy: false };
+  const W = { days: 14, f: 'all', limit: 3, att: null, bh: null, at: 0, busy: false }; // v20.81 · แสดง 3 คนแรก กดดูเพิ่มได้
   try { const d = +localStorage.getItem('khalifah_wl_days'); if ([7, 14, 30].indexOf(d) !== -1) W.days = d; } catch (e) {}
   const KIND = {
     abs: ['ขาดเรียนบ่อย', '#b91c1c', '#fef2f2'],
@@ -15223,11 +15223,12 @@ window.k8PdWho = function (sid) {
       '<span class="k8-wl-who"><b>' + esc(x.s.fullName || x.s.studentId) + '</b><small>' + esc(shortG(x.s.grade)) + ' · ' + esc(x.s.studentId) + '</small></span>' +
       '<span class="k8-wl-tags">' + x.tags.map((t) => '<em style="--c:' + KIND[t[0]][1] + ';--bg:' + KIND[t[0]][2] + '"' + (t[0] === 'bh' && x.why.length ? ' title="' + esc(x.why.slice(0, 4).join(' · ')) + '"' : '') + '>' + esc(t[1]) + '</em>').join('') + '</span>' +
       '<span class="k8-wl-go" aria-hidden="true">›</span></button></li>').join('') + '</ul>';
-    if (list.length > shown.length) h += '<button type="button" class="k8-wl-more" onclick="k8WlSet(\'limit\',' + (W.limit + 20) + ')">แสดงเพิ่ม (' + (list.length - shown.length) + ' คน)</button>';
+    if (list.length > shown.length) h += '<button type="button" class="k8-wl-more" onclick="k8WlSet(\'limit\',' + (W.limit + 20) + ')">ดูเพิ่มอีก ' + (list.length - shown.length) + ' คน</button>';
+    else if (list.length > 3 && W.limit > 3) h += '<button type="button" class="k8-wl-more" onclick="k8WlSet(\'limit\',3)">ย่อเหลือ 3 คน</button>';
     h += '<p class="k8-wl-foot">เกณฑ์ ' + W.days + ' วัน: ขาดเรียน ≥ ' + Math.max(2, Math.round(3 * W.days / 14)) + ' คาบ · ขาดละหมาด ≥ 30% · สายบ่อย · ถูกหักคะแนน (ไม่นับที่ระบบหักอัตโนมัติ) · คะแนนพฤติกรรมภาคเรียนนี้ต่ำกว่า 70 · แตะชื่อเพื่อดูประวัติ</p>';
     el.innerHTML = h;
   }
-  window.k8WlSet = function (k, v) { W[k] = v; if (k !== 'limit') W.limit = 8; if (k === 'days') { try { localStorage.setItem('khalifah_wl_days', String(v)); } catch (e) {} } paint(); };
+  window.k8WlSet = function (k, v) { W[k] = v; if (k !== 'limit') W.limit = 3; if (k === 'days') { try { localStorage.setItem('khalifah_wl_days', String(v)); } catch (e) {} } paint(); };
   window.k8WlOpen = function (sid) {
     if (typeof window.k8SchWho === 'function') { try { window.k8SchWho(sid); return; } catch (e) {} }
     try { switchAdminTab('students', document.getElementById('btnAdminTabStudents')); } catch (e) {}
