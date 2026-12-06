@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.00';
+  const APP_VERSION = '21.01';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16943,9 +16943,9 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
         '<circle cx="176" cy="134" r="7" fill="#15803d"/><circle cx="186" cy="136" r="5" fill="#22c55e"/><circle cx="318" cy="134" r="6" fill="#15803d"/><circle cx="308" cy="137" r="4" fill="#22c55e"/>' +
         '<g class="k8-sjp-palm p1"><path d="M152 150 Q148 122 158 100" stroke="#92400e" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#16a34a"><path d="M158 100 q-18 -6 -28 6 q14 -4 28 -6z"/><path d="M158 100 q16 -10 28 0 q-14 -2 -28 0z"/><path d="M158 100 q-6 -16 6 -24 q-2 12 -6 24z"/><path d="M158 100 q14 4 18 18 q-8 -10 -18 -18z"/><path d="M158 100 q-14 4 -18 18 q8 -10 18 -18z"/></g><circle cx="157" cy="103" r="2.6" fill="#78350f"/><circle cx="161" cy="102" r="2.4" fill="#78350f"/></g>' +
         '<g class="k8-sjp-palm p2"><path d="M346 152 Q350 128 340 110" stroke="#92400e" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="#22c55e"><path d="M340 110 q-16 -6 -26 4 q12 -4 26 -4z"/><path d="M340 110 q14 -8 24 2 q-12 -2 -24 -2z"/><path d="M340 110 q-4 -14 6 -20 q-2 10 -6 20z"/><path d="M340 110 q-12 4 -16 16 q8 -9 16 -16z"/></g></g>' +
-        '<g class="k8-sjp-bird b1" fill="none" stroke="#0c4a6e" stroke-width="1.8" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q5 -5 10 0 q5 -5 10 0"/></g>' +
-        '<g class="k8-sjp-bird b2" fill="none" stroke="#0c4a6e" stroke-width="1.5" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q4 -4 8 0 q4 -4 8 0"/></g>' +
-        '<g class="k8-sjp-bird b3" fill="none" stroke="#075985" stroke-width="1.4" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0"/></g>' +
+        '<g class="k8-sjp-bird b1" fill="none" stroke="#0c4a6e" stroke-width="1.8" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q7 -8 14 0 q7 -8 14 0"/></g>' +
+        '<g class="k8-sjp-bird b2" fill="none" stroke="#0c4a6e" stroke-width="1.5" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q6 -7 12 0 q6 -7 12 0"/></g>' +
+        '<g class="k8-sjp-bird b3" fill="none" stroke="#075985" stroke-width="1.4" stroke-linecap="round"><path class="k8-sjp-wing" d="M0 0 q5 -6 10 0 q5 -6 10 0"/></g>' +
       '</g>' +
       '<path d="' + RT + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round" opacity=".9"/>' +
       '<path d="' + RT + '" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="' + doneFrac + ' 100"/>' +

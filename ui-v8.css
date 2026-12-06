@@ -8473,7 +8473,7 @@ html[data-theme="dark"] .k8-sj-cnt.is-go { background: #0c4a6e !important; color
 @keyframes k8SjpFly2 { 0% { transform: translate(390px, 46px); } 50% { transform: translate(200px, 30px); } 100% { transform: translate(-30px, 54px); } }
 @keyframes k8SjpFly3 { 0% { transform: translate(-30px, 40px); } 50% { transform: translate(170px, 64px); } 100% { transform: translate(390px, 36px); } }
 .k8-sjp-wing { transform-box: fill-box; transform-origin: 50% 100%; animation: k8SjpFlap .5s ease-in-out infinite alternate; }
-@keyframes k8SjpFlap { from { transform: scaleY(1); } to { transform: scaleY(-.5); } }
+@keyframes k8SjpFlap { from { transform: scaleY(1); } to { transform: scaleY(.25); } }
 .k8-sj-map.is-sea .k8-sj-finimg { width: 66px; height: 66px; border-radius: 16px; border-width: 3px; }
 @media (prefers-reduced-motion: reduce) { .k8-sjp-cloud, .k8-sjp-palm, .k8-sjp-bird, .k8-sjp-wing { animation: none !important; } .k8-sjp-bird.b1 { transform: translate(70px, 60px); } .k8-sjp-bird.b2 { transform: translate(110px, 44px); } .k8-sjp-bird.b3 { display: none; } }
 .k8-sj-map.is-sea .k8-sj-flag.is-fin { white-space: nowrap; box-shadow: 0 3px 8px rgba(120, 53, 15, .35); }
