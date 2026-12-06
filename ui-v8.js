@@ -311,7 +311,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const k = String(st.studentId || '').replace(/\D/g, '').replace(/^0+/, ''); const c = SRV_STAR[k];
     if (c && Date.now() - c.at < 10 * 60000) return c.v;
     if (!c || !c.busy) { SRV_STAR[k] = Object.assign({}, c || {}, { busy: true });
-      gasApiCall('getMyStars', { studentId: st.studentId, data: { studentId: st.studentId } }, 20000).then((r) => { SRV_STAR[k] = { at: Date.now(), v: r && r.success ? { n: Number(r.prayer) || 0, last: r.last || '' } : (c && c.v) || null }; cb && cb(); }).catch(() => { SRV_STAR[k] = { at: Date.now(), v: (c && c.v) || null }; }); }
+      gasApiCall('getMyStars', { studentId: st.studentId, data: { studentId: st.studentId } }, 20000).then((r) => { SRV_STAR[k] = { at: Date.now(), v: r && r.success ? { n: Number(r.prayer) || 0, last: r.last || '', streak: Number(r.streak) || 0, need: Number(r.need) || 0 } : (c && c.v) || null }; cb && cb(); }).catch(() => { SRV_STAR[k] = { at: Date.now(), v: (c && c.v) || null }; }); }
     return c && c.v;
   }
   // v20.62 · ดาวดวงที่ 3 ขึ้นไป → โลโก้บนบัตร "เรืองแสงหายใจ" (ชัดจากเบลอ · เรืองทองเป็นจังหวะ · ลายน้ำเลื่อนช้า · ประกายรอบโลโก้)
@@ -328,7 +328,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const loc = weekStars(prayers, st, now); const sv = srvStars(st, () => { try { paintStars(prayers, st, now); } catch (e) {} });
     const r = sv ? { n: Math.max(sv.n, 0), last: sv.last || loc.last } : loc;
     let el = document.getElementById('hfStars');
-    glow(r.n >= 3); try { window.k8SjBtn && window.k8SjBtn(r.n); } catch (e) {}
+    glow(r.n >= 3); try { window.k8SjBtn && window.k8SjBtn(r.n, sv ? sv.streak : 0, sv ? sv.need : 0); } catch (e) {}
     if (!r.n) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'hfStars'; el.className = 'hf-stars'; el.setAttribute('role', 'img'); host.prepend(el); }
     el.setAttribute('aria-label', 'ดาวละหมาดตรงเวลาครบสัปดาห์ ' + r.n + ' ดวง');
@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.92';
+  const APP_VERSION = '20.93';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16877,12 +16877,22 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
   const me = () => { try { return (typeof currentStudent !== 'undefined' && currentStudent) || window.currentStudent || null; } catch (e) { return null; } };
 
   // ปุ่มใต้บัตรนักเรียน
-  window.k8SjBtn = function (n) {
+  // v20.93 · แถบเล็กในบัตรนักเรียน (แบบ A) · ดาว + ความคืบหน้าสู่ดาวดวงถัดไป
+  window.k8SjBtn = function (n, streak, need) {
     const card = document.querySelector('#homeF .hf-lg1'); if (!card) return;
+    const old = document.querySelector('#homeF .k8-sj-btn'); if (old) old.remove();
+    const host = card.querySelector('#hfSchool') || card.querySelector('#hfDorm'); if (!host) return;
     let b = document.getElementById('hfJourney');
-    if (!b) { card.insertAdjacentHTML('afterend', '<button type="button" id="hfJourney" class="k8-sj-btn" onclick="k8SjOpen()"><span class="k8-sj-btn-ic" aria-hidden="true">🏆</span><span class="k8-sj-btn-t"><b>พิชิตดาว</b><small></small></span><span class="k8-sj-btn-go" aria-hidden="true">›</span></button>'); b = document.getElementById('hfJourney'); }
-    const nx = Math.min((n || 0) + 1, 4);
-    b.querySelector('small').textContent = (n || 0) ? 'มีดาว ' + n + ' ดวง · ภารกิจต่อไป ' + (n >= 4 ? 'ดาวดวงที่ ' + (n + 1) : 'ด่านที่ ' + nx) + ' · ดูของรางวัล' : 'เริ่มภารกิจสะสมดาว · ดูเส้นทางและของรางวัล';
+    if (!b) { host.insertAdjacentHTML('afterend', '<button type="button" id="hfJourney" class="k8-sjs" onclick="k8SjOpen()"><span class="k8-sjs-st" aria-hidden="true"></span><span class="k8-sjs-mid"><b>พิชิตดาว</b><span class="k8-sjs-bar" aria-hidden="true"><i></i></span></span><span class="k8-sjs-go"></span></button>'); b = document.getElementById('hfJourney'); }
+    n = Math.max(0, n || 0); const nx = n + 1;
+    const tot = Math.max(1, need || (nx <= 2 ? 1 : nx === 3 ? 3 : 4)); const done = Math.min(Math.max(0, streak || 0), tot);
+    const show = Math.max(3, Math.min(n + 1, 5));
+    b.querySelector('.k8-sjs-st').innerHTML = Array.from({ length: show }, (_, i) => '<span class="' + (i < n ? 'on' : '') + '">★</span>').join('');
+    b.querySelector('.k8-sjs-bar i').style.width = Math.round(done / tot * 100) + '%';
+    const left = tot - done;
+    const go = n ? (left > 0 && tot > 1 ? 'ดวงที่ ' + nx + ' อีก ' + left + ' สัปดาห์' : 'ลุ้นดวงที่ ' + nx) : 'เริ่มสะสมดาว';
+    b.querySelector('.k8-sjs-go').textContent = go + ' ›';
+    b.setAttribute('aria-label', 'พิชิตดาว · มีดาว ' + n + ' ดวง · ' + go + ' · ดูเส้นทางและของรางวัล');
   };
 
   function shell() {
