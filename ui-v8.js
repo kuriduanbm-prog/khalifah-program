@@ -2755,7 +2755,8 @@ window.k8RegBirthChange = function (v) {
     return list; // v17.65 · ไม่มี "โฮมรูม / ทั้งวัน" แล้ว (เช็คชื่อตามรายวิชา/คาบสอนเท่านั้น)
   }
   function subjLabel(id) { const x = subjects().find((s) => String(s.id) === String(id)); return x ? x.name : (id === '__none' || !id ? 'ยังไม่ได้เลือกคาบ' : id); }
-  function logs() { return readJSON('khalifah_attendance_logs', []); }
+  // v20.86 · พื้นที่เก็บข้อมูลเบราว์เซอร์เต็ม → บันทึกลงเครื่องไม่ได้ → เก็บในหน่วยความจำด้วย (เดิมบันทึกขึ้นระบบแล้วแต่หน้ายังขึ้น "ยังไม่บันทึก")
+  function logs() { const L = readJSON('khalifah_attendance_logs', []); const M = window.__k8AttMem || []; if (!M.length) return L; const k = (r) => r.studentId + '|' + r.date + '|' + (r.subjectCode || '') + '|' + (r.period || ''); const mk = new Set(M.map(k)); return (Array.isArray(L) ? L : []).filter((r) => r && !mk.has(k(r))).concat(M); }
   // v17.90 · แยกตามคาบ (period) · แถวเก่าที่ไม่มีเลขคาบ ใช้เป็นค่าของคาบแรกที่ยังไม่มีบันทึก
   function savedMap(date, subj, per) {
     const m = {}; per = per == null ? S.period : per; per = per ? String(per) : '';
@@ -3005,7 +3006,9 @@ window.k8RegBirthChange = function (v) {
     const TH = { present: 'มา', late: 'มาสาย', leave: 'ลา', absent: 'ขาด' };
     const now = new Date();
     Object.keys(records).forEach((id) => L.push({ studentId: id, studentName: details[id].fullName, grade: details[id].grade, date: S.date, time: pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':00', status: TH[records[id]], note: S.sub ? 'เช็คชื่อแทน ' + S.sub.tn : '', subjectCode: subj.id || '', subjectName: subj.name || '', period: S.period || '', checkedBy: a ? (a.fullName || a.username) : '' }));
-    try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(L)); } catch (e) {}
+    const mine = L.filter((r) => r && r.date === S.date && String(r.subjectCode || '') === String(subj.id || '') && String(r.period || '') === String(S.period || ''));
+    { const M = (window.__k8AttMem || []).filter((r) => !(r.date === S.date && String(r.subjectCode || '') === String(subj.id || '') && String(r.period || '') === String(S.period || ''))); window.__k8AttMem = M.concat(mine); }
+    try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(L)); } catch (e) { try { window.k8StoragePop && window.k8StoragePop(); } catch (e2) {} }
     try { window.dispatchEvent(new CustomEvent('k8-att-saved', { detail: { date: S.date, subjectCode: subj.id || '', period: S.period || '', grade: S.grade } })); } catch (e) {}
     S.draft[dkey()] = {};
     render();
@@ -3840,7 +3843,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.85';
+  const APP_VERSION = '20.86';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -7745,7 +7748,7 @@ window.k8RegBirthChange = function (v) {
   // v20.82 · คาบที่เช็คแล้ววันนี้: ตรงรหัสวิชา หรือ ตรงชั้น+คาบ (กันกรณีคาบสลับ/สอนแทนที่รหัสวิชาไม่ตรงตาราง)
   function doneSubjects() {
     const today = ymd(new Date()); const set = new Set();
-    readJ('khalifah_attendance_logs', []).forEach((r) => { if (!r || r.date !== today) return; if (r.subjectCode) set.add(String(r.subjectCode)); const g = String(r.grade || '').replace(/\D/g, '').slice(-1); if (g && r.period) set.add('gp:' + g + '|' + Number(r.period)); });
+    readJ('khalifah_attendance_logs', []).concat(window.__k8AttMem || []).forEach((r) => { if (!r || r.date !== today) return; if (r.subjectCode) set.add(String(r.subjectCode)); const g = String(r.grade || '').replace(/\D/g, '').slice(-1); if (g && r.period) set.add('gp:' + g + '|' + Number(r.period)); });
     return set;
   }
   const isDone = (done, x) => !!((x.c.s && done.has(String(x.c.s))) || done.has('gp:' + String(x.g).replace(/\D/g, '').slice(-1) + '|' + Number(x.p)));
@@ -7805,7 +7808,7 @@ window.k8RegBirthChange = function (v) {
     let L = readJ('khalifah_attendance_logs', []); if (!Array.isArray(L)) L = [];
     const have = new Set(L.map((x) => x && (x.logId || (x.studentId + '|' + x.date + '|' + (x.subjectCode || '') + '|' + (x.period || '')))));
     let add = 0; fresh.forEach((x) => { const k = x.logId || (x.studentId + '|' + x.date + '|' + (x.subjectCode || '') + '|' + (x.period || '')); if (!have.has(k)) { L.push(x); have.add(k); add++; } });
-    if (add) { try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(L)); } catch (e) {} try { paint(); } catch (e) {} }
+    if (add) { window.__k8AttMem = (window.__k8AttMem || []).concat(fresh); try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(L)); } catch (e) {} try { paint(); } catch (e) {} }
   }
   function missPaint() {
     const ov = document.getElementById('teacher-tab-overview'); if (!ov) return;

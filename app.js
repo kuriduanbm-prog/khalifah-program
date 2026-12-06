@@ -12469,7 +12469,9 @@ async function syncAllDataFromCloud(showToastMsg = false) {
 
     // 6.1 ข้อมูลรายวันสำหรับแดชบอร์ด (มาเรียน, ผลบุญรายวัน) และคะแนนชิ้นงาน
     if (Array.isArray(db.attendance)) {
-      localStorage.setItem('khalifah_attendance_logs', JSON.stringify(db.attendance));
+      // v20.86 · ถ้าพื้นที่เก็บข้อมูลเต็ม เก็บของ 7 วันล่าสุดไว้ในหน่วยความจำ (หน้าเช็คชื่อ/แถบเตือนอ่านต่อได้)
+      try { const cut = new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv-SE'); const rec = db.attendance.filter(r => r && String(r.date || '') >= cut); const kf = r => r.studentId + '|' + r.date + '|' + (r.subjectCode || '') + '|' + (r.period || ''); const ks = new Set(rec.map(kf)); window.__k8AttMem = (window.__k8AttMem || []).filter(r => !ks.has(kf(r))).concat(rec); } catch (e) {}
+      try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(db.attendance)); } catch (e) { window.__k8StoreFull = true; }
     }
     if (Array.isArray(db.hasanat)) {
       localStorage.setItem('khalifah_hasanat_rows', JSON.stringify(db.hasanat.map(h => ({ studentId: h.studentId, date: h.date, by: h.by || "", quran: h.quran, memorization: h.memorization, sunnah: h.sunnah }))));
