@@ -8431,3 +8431,10 @@ html[data-theme="dark"] .k8-sjs-go { color: #fde68a !important; }
 @keyframes k8SjTw { 0%, 70%, 100% { transform: scale(1) rotate(0); text-shadow: none; } 82% { transform: scale(1.35) rotate(-12deg); text-shadow: 0 0 6px #fff7cc, 0 0 12px #fde68a; } }
 @keyframes k8SjTwCur { 0%, 100% { transform: scale(1); text-shadow: 0 0 2px rgba(253, 230, 138, .4); } 50% { transform: scale(1.25); text-shadow: 0 0 8px #fde68a, 0 0 14px #f59e0b; } }
 @media (prefers-reduced-motion: reduce) { .k8-sj-badge, .k8-sj-badge i { animation: none !important; } }
+
+/* v20.97 · รูปของรางวัลกดดูขนาดเต็มได้ */
+.k8-sj-pic { position: relative; flex: none; display: block; padding: 0; border: 0; background: none; border-radius: 10px; cursor: zoom-in; line-height: 0; }
+.k8-sj-pic:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.k8-sj-pic:hover img { filter: brightness(1.05); box-shadow: 0 0 0 2px #fcd34d; }
+.k8-sj-zoom { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #0c4a6e; color: #fff; font-size: 11px; line-height: 18px; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.k8-sj-pic.is-fin { border-radius: 14px; }

@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.96';
+  const APP_VERSION = '20.97';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16905,7 +16905,13 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
   }
   window.k8SjClose = function () { const m = document.getElementById('k8SjModal'); if (m) m.hidden = true; try { document.body.style.overflow = ''; } catch (e) {} const b = document.getElementById('hfJourney'); if (b) b.focus(); };
   const pct = (xy) => 'left:' + (xy[0] / 360 * 100).toFixed(2) + '%;top:' + (xy[1] / 1000 * 100).toFixed(2) + '%';
-  const rwImg = (k, cls) => { const x = RW && RW[k]; return x && x.img ? '<img class="' + cls + '" src="' + esc(x.img) + '" alt="' + esc(x.title || 'ของรางวัล') + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="' + cls + ' is-ph">' + GIFT + '</span>'; };
+  // v20.97 · กดรูปของรางวัลเพื่อดูขนาดเต็ม
+  const rwImg = (k, cls) => { const x = RW && RW[k]; return x && x.img ? '<button type="button" class="k8-sj-pic" onclick="k8SjPic(\'' + k + '\')" aria-label="ดูรูป ' + esc(x.title || 'ของรางวัล') + ' ขนาดเต็ม"><img class="' + cls + '" src="' + esc(x.img) + '" alt="' + esc(x.title || 'ของรางวัล') + '" loading="lazy" referrerpolicy="no-referrer"><span class="k8-sj-zoom" aria-hidden="true">⤢</span></button>' : '<span class="' + cls + ' is-ph">' + GIFT + '</span>'; };
+  window.k8SjPic = function (k) {
+    const x = RW && RW[k]; if (!x || !x.img || typeof window.k8Lightbox !== 'function') return;
+    window.k8Lightbox([x.img], 0, x.title || 'ของรางวัล');
+    const lb = document.getElementById('k8Lb'); if (lb) lb.style.zIndex = '10080';
+  };
 
   function paint() {
     const B = document.getElementById('k8SjBody'); if (!B) return;
@@ -16946,7 +16952,7 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     const bx = from[0] + (to[0] - from[0]) * t * 0.5, by = from[1] + (to[1] - from[1]) * t; // แนวนอนเลื่อนครึ่งเดียว ไม่ให้เรือทับป้าย
     const st = me(); const ph = st && (st.photoUrl || st.photo || '');
     h += '<div class="k8-sj-boat" style="' + pc([bx, by]) + '" aria-label="เรือของคุณ"><span class="k8-sj-boat-me">' + (ph && /^https?:|^data:image/.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#0c4a6e"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#0369a1"/></svg>') + '</span><svg class="k8-sj-boat-hull" viewBox="0 0 64 40" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="26" stroke="#78350f" stroke-width="2.5"/><path d="M33 3 L52 24 H33z" fill="#fff"/><path d="M6 26 H58 L48 38 H16z" fill="#b45309"/><path d="M6 26 H58" stroke="#fde68a" stroke-width="2"/></svg><span class="k8-sj-boat-t">ฉัน</span></div>';
-    h += '<div class="k8-sj-fin" style="' + pc(IS.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer">' : '<span class="k8-sj-trophy" aria-hidden="true">🧰</span>') + '<span class="k8-sj-flag is-fin">หีบสมบัติ · FINISH</span></div>';
+    h += '<div class="k8-sj-fin" style="' + pc(IS.fin) + '">' + (RW && RW.fin && RW.fin.img ? '<button type="button" class="k8-sj-pic is-fin" onclick="k8SjPic(\'fin\')" aria-label="ดูรูปรางวัลใหญ่ขนาดเต็ม"><img class="k8-sj-finimg" src="' + esc(RW.fin.img) + '" alt="' + esc(RW.fin.title || 'รางวัลใหญ่') + '" referrerpolicy="no-referrer"></button>' : '<span class="k8-sj-trophy" aria-hidden="true">🧰</span>') + '<span class="k8-sj-flag is-fin">หีบสมบัติ · FINISH</span></div>';
     h += '</div>';
     h += '<div class="k8-sj-goal"><b>พิชิตเป้าหมาย รับรางวัลแห่งความสำเร็จ</b>' + (RW && RW.fin && RW.fin.title ? '<span>รางวัลใหญ่: ' + esc(RW.fin.title) + '</span>' : '') + (RW && RW.note ? '<small>' + esc(RW.note) + '</small>' : '') + '</div>';
     h += '<p class="k8-sj-foot">ทุกด่าน: ขาด · เช็คผิดสถานที่ · ไม่ได้เช็ค = ไม่ผ่าน · วันหยุดโรงเรียนไม่นับ · สัปดาห์ = อาทิตย์–ศุกร์</p>';
