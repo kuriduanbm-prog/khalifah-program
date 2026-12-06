@@ -13113,7 +13113,7 @@ let cachedIndividualStudentRecords = [];
 function normalizePrayerSlotKey(name) {
   if (!name) return '';
   const s = String(name).trim();
-  if (s.includes('ซุบฮิ') || s.toLowerCase().includes('subh') || s.toLowerCase().includes('fajr')) return 'ซุบฮิ';
+  if (s.includes('ซุบฮิ') || s.includes('ศุบฮิ') || s.toLowerCase().includes('subh') || s.toLowerCase().includes('fajr')) return 'ซุบฮิ';
   if (s.includes('ซุฮริ') || s.toLowerCase().includes('zuhr') || s.toLowerCase().includes('dhuhr')) return 'ซุฮริ';
   if (s.includes('อัศร') || s.toLowerCase().includes('asr')) return 'อัศรฺ';
   if (s.includes('มัฆริบ') || s.toLowerCase().includes('maghrib')) return 'มัฆริบ';
@@ -13182,6 +13182,8 @@ function k8LoadPrayerDay(date, force) {
       const before = (D[date].list || []).length; D[date].list = r.data.map(p => Object.assign({}, p, { date: p.date || date })); D[date].at = Date.now();
       const sel = (document.getElementById('adminPrayerDateSelect') || {}).value || today;
       if (sel === date && (r.data.length !== before || !cur)) { try { renderAdminPrayerDailyDashboard(); } catch (e) {} }
+      // v20.88 · หน้าภาพรวมแอดมิน (การ์ดยังไม่เช็คชื่อละหมาด) ใช้ข้อมูลวันนี้จากระบบด้วย
+      if (date === today && (r.data.length !== before || !cur)) { try { const ov = document.getElementById('k8OvMiss') || document.getElementById('k8OvPray'); if (ov && ov.offsetParent && window.renderAdminOverviewV8) window.renderAdminOverviewV8(); } catch (e) {} }
     }
   }).catch(() => { D[date].busy = false; });
 }

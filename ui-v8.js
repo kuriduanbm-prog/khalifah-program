@@ -1391,7 +1391,9 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const attDen = present + late + absent; const attPct = attDen ? Math.round((present + late) / attDen * 100) : (checked ? 100 : 0); // v19.08 · ไม่นับวันลา
 
     // ละหมาดวันนี้ตามชั้น (นับคนที่ละหมาดอย่างน้อย 1 เวลาในช่วงปัจจุบัน → ใช้จำนวนเวลาที่ผ่านมาแล้ว)
-    const hist = readJSON('khalifah_prayer_history', []);
+    // v20.88 · รวมข้อมูลจากระบบ (โหลดรายวัน + ผลซิงค์ในหน่วยความจำ) ไม่พึ่งแคชในเครื่องอย่างเดียว · กันกรณีพื้นที่เก็บในเครื่องเต็ม
+    let hist = []; try { hist = typeof getAllCombinedPrayerHistory === 'function' ? getAllCombinedPrayerHistory() : readJSON('khalifah_prayer_history', []); } catch (e) { hist = readJSON('khalifah_prayer_history', []); }
+    try { if (typeof k8LoadPrayerDay === 'function') k8LoadPrayerDay(today); } catch (e) {}
     const todayRec = [...(typeof todayPrayers !== 'undefined' ? todayPrayers : []), ...hist].filter((p) => p && (p.date === today || String(p.timestamp || '').startsWith(today)));
     const seen = {};
     todayRec.forEach((p) => {
@@ -3843,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.87';
+  const APP_VERSION = '20.88';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
