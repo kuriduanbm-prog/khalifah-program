@@ -3839,7 +3839,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.82';
+  const APP_VERSION = '20.83';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -7795,6 +7795,17 @@ window.k8RegBirthChange = function (v) {
     else { const ov = document.getElementById('teacher-tab-overview'); if (ov && box.parentElement !== ov) ov.insertBefore(box, ov.firstChild); }
   }
   window.k8ThMissPlace = missPlace;
+  async function attSync() {
+    if (MS.attBusy || Date.now() - (MS.attAt || 0) < 90000) return; MS.attBusy = true; MS.attAt = Date.now();
+    let r = null; try { r = await gasApiCall('getAttendance', {}, 30000); } catch (e) {}
+    MS.attBusy = false;
+    if (!r || !r.success || !Array.isArray(r.data)) return;
+    const today = ymd(new Date()); const fresh = r.data.filter((x) => x && x.date === today);
+    let L = readJ('khalifah_attendance_logs', []); if (!Array.isArray(L)) L = [];
+    const have = new Set(L.map((x) => x && (x.logId || (x.studentId + '|' + x.date + '|' + (x.subjectCode || '') + '|' + (x.period || '')))));
+    let add = 0; fresh.forEach((x) => { const k = x.logId || (x.studentId + '|' + x.date + '|' + (x.subjectCode || '') + '|' + (x.period || '')); if (!have.has(k)) { L.push(x); have.add(k); add++; } });
+    if (add) { try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(L)); } catch (e) {} try { paint(); } catch (e) {} }
+  }
   function missPaint() {
     const ov = document.getElementById('teacher-tab-overview'); if (!ov) return;
     let box = document.getElementById('k8ThMiss');
@@ -7808,6 +7819,7 @@ window.k8RegBirthChange = function (v) {
       if (n >= toMin(x.end) && !isDone(done, x)) items.push({ today: true, date: ymd(new Date()), p: x.p, time: x.start + '–' + x.end, sn: x.c.sn, gl: window.k8TtLbl ? window.k8TtLbl(x.g) : 'ม.' + x.g });
     }); }
     ((MS.d && MS.d.due) || []).forEach((x) => items.push({ today: false, date: x.date, deadline: x.deadline, p: x.p, time: x.time, sn: x.sn, gl: x.gl }));
+    if (items.some((x) => x.today)) attSync(); // v20.83 · ยืนยันกับระบบ: ดึงบันทึกเช็คชื่อวันนี้มาเติมในเครื่อง (กรณีแคชเก่า/เช็คจากเครื่องอื่น)
     if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
     const TM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], DN = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
     const dS = (v) => { const d = new Date(v + 'T12:00:00'); return DN[d.getDay()] + ' ' + d.getDate() + ' ' + TM[d.getMonth()]; };
