@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.89';
+  const APP_VERSION = '20.90';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14308,7 +14308,7 @@ window.k8PdWho = function (sid) {
           return '<li style="--c:' + (TYC[x.type] || '#475569') + '"><button type="button" class="k8-sld-who" onclick="k8SldWho(\'' + esc(x.sid) + '\')"><span class="k8-sld-av" aria-hidden="true">' + esc(String(r.name).replace(/^(นาย|นางสาว|นาง|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)\s*/, '').charAt(0) || '?') + '</span><span><b>' + esc(r.name) + '</b><small>ม.' + esc(r.g || '-') + ' · ' + esc(x.sid) + ((r.s && r.s.schoolName) ? ' · ' + esc(r.s.schoolName) : '') + '</small></span></button>' +
             '<div class="k8-sld-why"><em class="k8-sld-type"><i></i>' + esc(x.type || 'ลา') + '</em>' + (x.status === 'pending' ? '<em class="k8-sld-pend">รออนุมัติ</em>' : '') + '<p>' + esc(x.reason && x.reason !== x.type ? x.reason : 'ไม่ได้ระบุรายละเอียด') + '</p><small>' + esc(spanTxt(x)) + ' · ' + esc(timeTxt(x)) + (x.where ? ' · อยู่' + esc(/^(หอพัก|บ้าน)/.test(x.where) ? x.where : ' ' + whereTxt(x.where)) : '') + '</small>' + (typeof window.k8LeaveDocsHtml === 'function' ? window.k8LeaveDocsHtml(x.docs, 'is-sm') : '') + '</div>' +
             '<div class="k8-sld-cnt" role="group" aria-label="จำนวนครั้งที่ลา · แตะเพื่อดูรายการ">' + [['w', 'สัปดาห์นี้'], ['m', 'เดือนนี้'], ['t', 'เทอมนี้']].map(([kk, ll]) => '<button type="button" onclick="k8SldCnt(\'' + esc(x.sid) + '\',\'' + kk + '\')" aria-label="' + ll + ' ลา ' + c[kk].n + ' ครั้ง · ดูรายการ"><small>' + ll + '</small><b>' + c[kk].n + '</b><i aria-hidden="true">ดู ›</i></button>').join('') + '</div>' +
-            (x.status === 'pending' && canAns() ? '<div class="k8-sld-acts"><button type="button" class="is-ok" onclick="k8SldAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button><button type="button" class="is-no" onclick="k8SldAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : '') + '</li>';
+            (x.status === 'pending' && canAns() ? '<div class="k8-sld-acts"><button type="button" class="is-ok" onclick="k8SldAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button><button type="button" class="is-no" onclick="k8SldAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : x.status === 'approved' && canAns() && !x.batch ? '<div class="k8-sld-acts"><button type="button" class="is-no" onclick="k8SldAns(\'' + esc(x.id) + '\',\'revoke\')" aria-label="ยกเลิกการลาของ ' + esc(r.name) + '">ยกเลิกการลา</button></div>' : '') + '</li>';
         }).join('') + '</ul></section>';
       });
     }
