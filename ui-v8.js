@@ -3005,6 +3005,7 @@ window.k8RegBirthChange = function (v) {
     const now = new Date();
     Object.keys(records).forEach((id) => L.push({ studentId: id, studentName: details[id].fullName, grade: details[id].grade, date: S.date, time: pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':00', status: TH[records[id]], note: S.sub ? 'เช็คชื่อแทน ' + S.sub.tn : '', subjectCode: subj.id || '', subjectName: subj.name || '', period: S.period || '', checkedBy: a ? (a.fullName || a.username) : '' }));
     try { localStorage.setItem('khalifah_attendance_logs', JSON.stringify(L)); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('k8-att-saved', { detail: { date: S.date, subjectCode: subj.id || '', period: S.period || '', grade: S.grade } })); } catch (e) {}
     S.draft[dkey()] = {};
     render();
     try { if (typeof playSuccessSound === 'function') playSuccessSound(); } catch (e) {}
@@ -3838,7 +3839,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '20.81';
+  const APP_VERSION = '20.82';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -7740,10 +7741,13 @@ window.k8RegBirthChange = function (v) {
     return true;
   }
 
+  // v20.82 · คาบที่เช็คแล้ววันนี้: ตรงรหัสวิชา หรือ ตรงชั้น+คาบ (กันกรณีคาบสลับ/สอนแทนที่รหัสวิชาไม่ตรงตาราง)
   function doneSubjects() {
-    const today = ymd(new Date());
-    return new Set(readJ('khalifah_attendance_logs', []).filter((r) => r && r.date === today && r.subjectCode).map((r) => String(r.subjectCode)));
+    const today = ymd(new Date()); const set = new Set();
+    readJ('khalifah_attendance_logs', []).forEach((r) => { if (!r || r.date !== today) return; if (r.subjectCode) set.add(String(r.subjectCode)); const g = String(r.grade || '').replace(/\D/g, '').slice(-1); if (g && r.period) set.add('gp:' + g + '|' + Number(r.period)); });
+    return set;
   }
+  const isDone = (done, x) => !!((x.c.s && done.has(String(x.c.s))) || done.has('gp:' + String(x.g).replace(/\D/g, '').slice(-1) + '|' + Number(x.p)));
   function paint() {
     if (!build()) return;
     try { window.k8WeekCalRender && window.k8WeekCalRender(); } catch (e) {}
@@ -7765,7 +7769,7 @@ window.k8RegBirthChange = function (v) {
     const done = doneSubjects();
     let focus = list.findIndex((x) => n < toMin(x.end)); // คาบที่กำลังสอนหรือถัดไป
     tl.innerHTML = head + '<ol class="k8-th-tl-list">' + list.map((x, i) => {
-      const checked = x.c.s && done.has(String(x.c.s)); const past = n >= toMin(x.end); const now = toMin(x.start) <= n && n < toMin(x.end);
+      const checked = isDone(done, x); const past = n >= toMin(x.end); const now = toMin(x.start) <= n && n < toMin(x.end);
       const isFocus = i === focus;
       const mins = toMin(x.start) - n;
       const tag = now ? 'กำลังสอน' : (isFocus && mins <= 120 ? 'อีก ' + mins + ' นาที' : '');
@@ -7801,7 +7805,7 @@ window.k8RegBirthChange = function (v) {
     const td = (MS.d && MS.d.today) || { holG: {}, leaveAll: false, leaveP: [] };
     if (list && !td.leaveAll) { const done = doneSubjects(); list.forEach((x) => {
       const gk = /^x:/.test(String(x.g)) ? 'x' : String(x.g); if (td.holG && td.holG[gk]) return; if ((td.leaveP || []).indexOf(+x.p) !== -1) return;
-      if (n >= toMin(x.end) && !(x.c.s && done.has(String(x.c.s)))) items.push({ today: true, date: ymd(new Date()), p: x.p, time: x.start + '–' + x.end, sn: x.c.sn, gl: window.k8TtLbl ? window.k8TtLbl(x.g) : 'ม.' + x.g });
+      if (n >= toMin(x.end) && !isDone(done, x)) items.push({ today: true, date: ymd(new Date()), p: x.p, time: x.start + '–' + x.end, sn: x.c.sn, gl: window.k8TtLbl ? window.k8TtLbl(x.g) : 'ม.' + x.g });
     }); }
     ((MS.d && MS.d.due) || []).forEach((x) => items.push({ today: false, date: x.date, deadline: x.deadline, p: x.p, time: x.time, sn: x.sn, gl: x.gl }));
     if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
@@ -7820,6 +7824,8 @@ window.k8RegBirthChange = function (v) {
   window.k8ThMissGo = function (ds, today) { if (today) { try { switchTeacherTab('attendance'); } catch (e) {} return; } if (window.k8TsGoCheck) window.k8TsGoCheck(ds); else { try { switchTeacherTab('attendance'); } catch (e) {} } };
   window.k8ThMissRefresh = function () { missLoad(true); };
   const p0 = paint; paint = function () { p0(); try { missPaint(); } catch (e) {} missLoad(!!window.__k8TaVisited); window.__k8TaVisited = false; };
+  window.addEventListener('k8-att-saved', () => { try { paint(); } catch (e) {} }); // v20.82 · เช็คชื่อเสร็จ → แถบเตือนหายทันที
+  window.addEventListener('k8-data-synced', () => { try { missPaint(); } catch (e) {} });
   window.k8ThPaint = paint;
   const r0 = window.renderTeacherHomeV8;
   if (typeof r0 === 'function') window.renderTeacherHomeV8 = function () { const r = r0.apply(this, arguments); try { paint(); } catch (e) {} return r; };
