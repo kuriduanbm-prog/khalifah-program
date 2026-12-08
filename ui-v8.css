@@ -8550,3 +8550,16 @@ html[data-theme="dark"] .k8-sldrg-b button.is-main { background: #0369a1 !import
 .k8-hq-err button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
 html[data-theme="dark"] .k8-hq-err { background: #3b0d0d !important; border-color: #7f1d1d !important; color: #fecaca !important; }
 html[data-theme="dark"] .k8-hq-err b { color: #fee2e2 !important; }
+
+/* v21.08 · เลือกประเภทการลาในหน้าพิมพ์ตามช่วงวันที่ */
+.k8-sldrg-ty { padding-top: 10px; }
+.k8-sldrg-ty > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #334155; }
+.k8-sldrg-ty > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.k8-sldrg-ty button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 4px 12px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #334155; font: 600 13.5px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-sldrg-ty button i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.k8-sldrg-ty button[aria-pressed="true"] { border-color: #0369a1; background: #0369a1; color: #fff; }
+.k8-sldrg-ty button[aria-pressed="true"] i { box-shadow: 0 0 0 2px #fff; }
+.k8-sldrg-ty button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-sldrg-ty > span { color: #cbd5e1 !important; }
+html[data-theme="dark"] .k8-sldrg-ty button { background: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+html[data-theme="dark"] .k8-sldrg-ty button[aria-pressed="true"] { background: #0369a1 !important; border-color: #0369a1 !important; color: #fff !important; }

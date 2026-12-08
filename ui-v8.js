@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.07';
+  const APP_VERSION = '21.08';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14551,10 +14551,12 @@ window.k8PdWho = function (sid) {
   document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const m = document.getElementById('k8SldModal'); if (!m || !(m.classList.contains('open') || m.classList.contains('active'))) return; const sp = document.getElementById('k8SpModal'); if (sp && (sp.classList.contains('open') || sp.classList.contains('active'))) return; window.k8SldClose(); });
   // v21.06 · ระบุช่วงวันที่ (ตั้งแต่–ถึง) แล้วพิมพ์ / ส่งออกรายการลาทั้งหมดในช่วงนั้น
   const thD = (s) => { const d = D0(s); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(2); };
+  let RGT = new Set(); // v21.08 · ประเภทการลาที่เลือก (ว่าง = ทุกประเภท)
+  const tyOf = (x) => (TYPES.indexOf(x.type) !== -1 ? x.type : 'อื่น ๆ');
   function rangeRows(f, t, g) {
     return (S.list || []).filter((x) => x && okSt(x) && !/^SLB/.test(String(x.batch || '')) && !(String(x.to || x.from) < f || String(x.from) > t))
       .map((x) => { const s = stuOf(x.sid); return { x, s, g: gN((s && s.grade) || x.grade), name: (s && s.fullName) || x.name || x.sid }; })
-      .filter((r) => !g || r.g === g)
+      .filter((r) => (!g || r.g === g) && (!RGT.size || RGT.has(tyOf(r.x))))
       .sort((a, b) => String(a.x.from).localeCompare(String(b.x.from)) || (a.g || '9').localeCompare(b.g || '9') || String(a.name).localeCompare(String(b.name), 'th'));
   }
   window.k8SldRange = function () {
@@ -14564,12 +14566,17 @@ window.k8PdWho = function (sid) {
       '<div class="k8-sldcm-hd"><div><h3 id="k8SldRgT">พิมพ์การลาตามช่วงวันที่</h3><small>เลือกวันเริ่มต้นและวันสิ้นสุด</small></div><button type="button" class="k8-sldcm-x" aria-label="ปิด" onclick="document.getElementById(\'k8SldRg\').remove()">✕</button></div>' +
       '<div class="k8-sldrg-f"><label>ตั้งแต่วันที่<input type="date" id="k8SldRgF" value="' + mon + '"></label><label>ถึงวันที่<input type="date" id="k8SldRgT2" value="' + d0 + '"></label>' +
       '<label>ชั้น<select id="k8SldRgG"><option value="">ทุกชั้น</option>' + [1, 2, 3, 4, 5, 6].map((n) => '<option value="' + n + '"' + (String(S.g) === String(n) ? ' selected' : '') + '>ม.' + n + '</option>').join('') + '</select></label></div>' +
+      '<div class="k8-sldrg-ty" role="group" aria-label="ประเภทการลา"><span>ประเภทการลา</span><div><button type="button" data-ty="" aria-pressed="true">ทุกประเภท</button>' + TYPES.map((t) => '<button type="button" data-ty="' + t + '" aria-pressed="false" style="--c:' + (TYC[t] || '#475569') + '"><i aria-hidden="true"></i>' + t + '</button>').join('') + '</div></div>' +
       '<div class="k8-sldrg-q" role="group" aria-label="เลือกช่วงเร็ว"><button type="button" data-q="w">สัปดาห์นี้</button><button type="button" data-q="lw">สัปดาห์ที่แล้ว</button><button type="button" data-q="m">เดือนนี้</button><button type="button" data-q="lm">เดือนที่แล้ว</button></div>' +
       '<p class="k8-sldrg-n" id="k8SldRgN" aria-live="polite"></p>' +
-      '<div class="k8-sldrg-b"><button type="button" class="is-main" onclick="k8SldRangeGo(\'print\')">🖨 พิมพ์</button><button type="button" onclick="k8SldRangeGo(\'pdf\')">PDF</button><button type="button" onclick="k8SldRangeGo(\'xlsx\')">Excel</button></div></div></div>');
+      '<div class="k8-sldrg-b"><button type="button" class="is-main" onclick="k8SldRangeGo(\'print\')">🖨 พิมพ์</button><button type="button" onclick="k8SldRangeGo(\'jpg\')">รูปภาพ</button><button type="button" onclick="k8SldRangeGo(\'pdf\')">PDF</button><button type="button" onclick="k8SldRangeGo(\'xlsx\')">Excel</button></div></div></div>');
     const m = document.getElementById('k8SldRg'); const F = m.querySelector('#k8SldRgF'), T = m.querySelector('#k8SldRgT2'), G = m.querySelector('#k8SldRgG');
     const upd = () => { if (F.value && T.value && F.value > T.value) { const x = F.value; F.value = T.value; T.value = x; } const R = rangeRows(F.value, T.value, G.value); m.querySelector('#k8SldRgN').textContent = F.value && T.value ? 'พบ ' + R.length + ' รายการ · ' + new Set(R.map((r) => nid(r.x.sid))).size + ' คน (' + thD(F.value) + ' – ' + thD(T.value) + ')' : ''; };
     [F, T, G].forEach((el) => el.addEventListener('change', upd));
+    RGT = new Set();
+    const tyBtns = m.querySelectorAll('.k8-sldrg-ty button');
+    const tyPaint = () => tyBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ty ? RGT.has(b.dataset.ty) : !RGT.size)));
+    tyBtns.forEach((b) => b.onclick = () => { const t = b.dataset.ty; if (!t) RGT.clear(); else if (RGT.has(t)) RGT.delete(t); else RGT.add(t); if (RGT.size === TYPES.length) RGT.clear(); tyPaint(); upd(); });
     m.querySelectorAll('.k8-sldrg-q button').forEach((b) => b.onclick = () => {
       const td = new Date().toLocaleDateString('sv-SE'); const w = (D0(td).getDay() + 6) % 7; const q = b.dataset.q;
       if (q === 'w') { F.value = add(td, -w); T.value = add(td, 6 - w); } else if (q === 'lw') { F.value = add(td, -w - 7); T.value = add(td, -w - 1); }
@@ -14583,7 +14590,7 @@ window.k8PdWho = function (sid) {
     const F = document.getElementById('k8SldRgF').value, T = document.getElementById('k8SldRgT2').value, g = document.getElementById('k8SldRgG').value;
     if (!F || !T) { toast('เลือกวันที่ให้ครบ', 'warning'); return; }
     const R = rangeRows(F, T, g); if (!R.length) { toast('ไม่มีการลาในช่วงนี้', 'info'); return; }
-    const rng = thD(F) + ' – ' + thD(T) + (g ? ' · ม.' + g : ' · ทุกชั้น');
+    const rng = thD(F) + ' – ' + thD(T) + (g ? ' · ม.' + g : ' · ทุกชั้น') + (RGT.size ? ' · ' + Array.from(RGT).join(', ') : '');
     const byT = {}; R.forEach((r) => { byT[r.x.type || 'อื่น ๆ'] = (byT[r.x.type || 'อื่น ๆ'] || 0) + 1; });
     const row = (r, i) => [i + 1, r.name, r.g ? 'ม.' + r.g : '-', r.x.type || '', r.x.reason && r.x.reason !== r.x.type ? r.x.reason : '-', spanTxt(r.x), timeTxt(r.x), whereTxt(r.x.where) || '-', daysIn(r.x, F, T), r.x.status === 'pending' ? 'รออนุมัติ' : 'อนุมัติ'];
     if (fmt === 'print') {
@@ -14606,10 +14613,10 @@ window.k8PdWho = function (sid) {
     const D = {
       name: rng, title: 'รายงานการลาของนักเรียน', range: rng,
       kpis: [{ l: 'รายการลา', v: String(R.length), s: 'รายการ' }, { l: 'นักเรียน', v: String(new Set(R.map((r) => nid(r.x.sid))).size), s: 'คน' }].concat(TYPES.filter((k) => byT[k]).slice(0, 2).map((k) => ({ l: k, v: String(byT[k]), s: 'ครั้ง' }))),
-      sections: [{ key: 'lv', title: 'รายการลา ' + rng, color: '#0369a1', cols: [['ที่', 4, 'c'], ['ชื่อ - สกุล', 20, 'l'], ['ชั้น', 5, 'c'], ['ประเภท', 9, 'c'], ['สาเหตุ', 18, 'l'], ['ช่วงที่ลา', 13, 'l'], ['เวลา', 9, 'c'], ['อยู่ที่', 9, 'l'], ['วันเรียน', 6, 'c'], ['สถานะ', 7, 'c']],
+      sections: [{ key: 'lv', title: 'รายการลา ' + rng, color: '#0369a1', cols: [['ที่', 4, 'c'], ['ชื่อ - สกุล', 19, 'l'], ['ชั้น', 5, 'c'], ['ประเภท', 9, 'c'], ['สาเหตุ', 14, 'l'], ['ช่วงที่ลา', 17, 'l'], ['เวลา', 9, 'c'], ['อยู่ที่', 8, 'l'], ['วันเรียน', 8, 'c'], ['สถานะ', 8, 'c']],
         rows: R.map((r, i) => ({ v: row(r, i) })), note: 'วันเรียน = จำนวนวันที่ลาในช่วงที่เลือก (ไม่นับวันเสาร์) · ไม่รวมวันหยุดที่แอดมินลาให้ทุกคน' }]
     };
-    try { if (!window.k8Rep) throw new Error('k8Rep'); await window.k8Rep.run(fmt, D, 'การลานักเรียน_' + F + '_ถึง_' + T + (g ? '_ม' + g : '')); toast('บันทึกไฟล์แล้ว', 'success'); }
+    try { if (!window.k8Rep) throw new Error('k8Rep'); await window.k8Rep.run(fmt, D, 'การลานักเรียน_' + F + '_ถึง_' + T + (g ? '_ม' + g : '') + (RGT.size ? '_' + Array.from(RGT).join('-').replace(/\s+/g, '') : '')); toast(fmt === 'jpg' ? 'บันทึกรูปภาพแล้ว' : 'บันทึกไฟล์แล้ว', 'success'); }
     catch (e) { toast('ส่งออกไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
   };
   window.k8SldExport = async function (fmt) {
