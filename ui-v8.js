@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.09';
+  const APP_VERSION = '21.10';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -15304,18 +15304,25 @@ window.k8PdWho = function (sid) {
     plate: ['ละหมาดสายบ่อย', '#c2410c', '#fff7ed'],
     bh: ['ถูกหักคะแนนบ่อย', '#6d28d9', '#f5f3ff'],
     bscore: ['คะแนนพฤติกรรมต่ำ', '#7e22ce', '#faf5ff'],
-    leave: ['ลาบ่อย', '#1d4ed8', '#eff6ff']
+    leave: ['ลาบ่อย', '#1d4ed8', '#eff6ff'],
+    // v21.10 · แยกตามประเภทการลา (เรียงจากมากสุด)
+    lsick: ['ลาป่วยบ่อยที่สุด', '#b91c1c', '#fef2f2'],
+    lbiz: ['ลากิจบ่อยที่สุด', '#0369a1', '#f0f9ff'],
+    lhome: ['ลากลับบ้านมากที่สุด', '#b45309', '#fffbeb']
   };
+  const LT = { lsick: 'ป่วย', lbiz: 'ลากิจ', lhome: 'กลับบ้าน' };
   const isAdm = () => { try { return !!currentAdmin && !currentStudent; } catch (e) { return false; } };
   const studs = () => { let L = []; try { L = allStudents || []; } catch (e) {} return L.filter((s) => s && !/ลาออก|สำเร็จ|พ้นสภาพ/.test(String(s.status || ''))); };
 
   async function load(force) {
     if (W.busy || (!force && W.at && Date.now() - W.at < 5 * 60000)) return;
     W.busy = true; if (!W.att) paint();
-    const [a, b] = await Promise.all([
+    const [a, b, lv] = await Promise.all([
       gasApiCall('getAttendance', {}, 45000).catch(() => null),
-      gasApiCall('getBehaviorData', {}, 45000).catch(() => null)
+      gasApiCall('getBehaviorData', {}, 45000).catch(() => null),
+      gasApiCall('getStudentLeaves', {}, 45000).catch(() => null)
     ]);
+    if (lv && lv.success && Array.isArray(lv.data)) W.lv = lv.data;
     W.att = (a && a.success && a.data) || W.att || readJSON('khalifah_attendance_logs', []);
     if (b && b.success) W.bh = { logs: b.logs || [], term: b.term || '' };
     else if (!W.bh) { const c = readJSON('khalifah_behavior_cache', null); W.bh = { logs: (c && c.logs) || [], term: (c && c.term) || '' }; }
@@ -15325,7 +15332,7 @@ window.k8PdWho = function (sid) {
   function compute() {
     const N = W.days, k = N / 14; const to = ymd(new Date()); const fd = new Date(); fd.setDate(fd.getDate() - (N - 1)); const from = ymd(fd);
     const thr = { abs: Math.max(2, Math.round(3 * k)), clate: Math.max(3, Math.round(4 * k)), bh: Math.max(2, Math.round(3 * k)), leave: Math.max(2, Math.round(3 * k)) };
-    const by = {}; studs().forEach((s) => { by[nid(s.studentId)] = { s, abs: 0, clate: 0, pmiss: 0, plate: 0, pexp: 0, bh: 0, bpts: 0, bscore: 100, leave: 0, why: [] }; });
+    const by = {}; studs().forEach((s) => { by[nid(s.studentId)] = { s, abs: 0, clate: 0, pmiss: 0, plate: 0, pexp: 0, bh: 0, bpts: 0, bscore: 100, leave: 0, lsick: 0, lbiz: 0, lhome: 0, why: [] }; });
     (W.att || []).forEach((r) => { if (!r || r.date < from || r.date > to) return; const x = by[nid(r.studentId)]; if (!x) return; const c = AK(r.status); if (c === 'absent') x.abs++; else if (c === 'late') x.clate++; });
     const pr = window.k8PrayStats ? window.k8PrayStats(N) : [];
     pr.forEach((p) => { const x = p && p.s && by[nid(p.s.studentId)]; if (!x || p.isNew) return; x.pmiss = p.miss || 0; x.plate = p.late || 0; x.pexp = p.exp || 0; x.pdone = (p.on || 0) + (p.late || 0); });
@@ -15336,7 +15343,14 @@ window.k8PdWho = function (sid) {
       const auto = /^หักอัตโนมัติ/.test(String(l.note || '')) || /^system/i.test(String(l.by || ''));
       if (pts < 0 && !auto && l.date >= from && l.date <= to) { x.bh++; x.bpts += pts; if (l.title && x.why.indexOf(l.title) === -1) x.why.push(l.title); }
     });
-    readJSON('khalifah_sld_cache', { list: [] }).list.forEach((v) => { if (!v || /reject|ไม่อนุ|cancel|ยกเลิก/i.test(String(v.status || ''))) return; if (String(v.to || v.from) < from || String(v.from) > to) return; const x = by[nid(v.studentId)]; if (x) x.leave++; });
+    // v21.10 · ใบลาจากระบบ (เดิมใช้แคชในเครื่อง) · นับเฉพาะใบที่ไม่ถูกปฏิเสธ/ยกเลิก · ไม่นับ "ลาให้ทุกคน"
+    (W.lv || readJSON('khalifah_sld_cache', { list: [] }).list || []).forEach((v) => {
+      if (!v || /reject|ไม่อนุ|cancel|ยกเลิก/i.test(String(v.status || '')) || /^SLB/.test(String(v.batch || ''))) return; if (String(v.to || v.from) < from || String(v.from) > to) return;
+      const x = by[nid(v.sid || v.studentId)]; if (!x) return; x.leave++;
+      const ty = String(v.type || '') + ' ' + String(v.reason || '');
+      if (/ป่วย/.test(ty)) x.lsick++; else if (/กลับบ้าน/.test(ty)) x.lhome++; else if (/ลากิจ|กิจ/.test(ty)) x.lbiz++;
+    });
+    const lthr = Math.max(2, Math.round(2 * k));
     const out = [];
     Object.values(by).forEach((x) => {
       const t = [];
@@ -15347,6 +15361,7 @@ window.k8PdWho = function (sid) {
       if (x.bh >= thr.bh) t.push(['bh', 'ถูกหัก ' + x.bh + ' ครั้ง (' + x.bpts + ')', x.bh >= thr.bh * 2 ? 3 : 2]);
       if (x.bscore < 70) t.push(['bscore', 'คะแนนพฤติกรรม ' + x.bscore, x.bscore < 50 ? 3 : 2]);
       if (x.leave >= thr.leave) t.push(['leave', 'ลา ' + x.leave + ' ครั้ง', 1]);
+      Object.keys(LT).forEach((kk) => { if (x[kk] >= lthr) t.push([kk, (kk === 'lhome' ? 'ลากลับบ้าน ' : kk === 'lbiz' ? 'ลากิจ ' : 'ลาป่วย ') + x[kk] + ' ครั้ง', 0]); });
       if (!t.length) return;
       const w = t.reduce((a, b) => a + b[2], 0);
       x.tags = t; x.w = w; x.high = w >= 4 || t.some((z) => z[2] >= 3); out.push(x);
@@ -15374,6 +15389,7 @@ window.k8PdWho = function (sid) {
     h += '<div class="k8-wl-chips" role="group" aria-label="กรองตามเรื่อง"><button type="button" aria-pressed="' + (W.f === 'all') + '" onclick="k8WlSet(\'f\',\'all\')">ทั้งหมด <b>' + cnt.all + '</b></button>' +
       Object.keys(KIND).filter((k) => cnt[k]).map((k) => '<button type="button" style="--c:' + KIND[k][1] + ';--bg:' + KIND[k][2] + '" aria-pressed="' + (W.f === k) + '" onclick="k8WlSet(\'f\',\'' + k + '\')">' + KIND[k][0] + ' <b>' + cnt[k] + '</b></button>').join('') + '</div>';
     const list = out.filter((x) => W.f === 'all' || x.tags.some((t) => t[0] === W.f));
+    if (LT[W.f]) list.sort((a, b) => b[W.f] - a[W.f] || b.leave - a.leave || String(a.s.fullName || '').localeCompare(String(b.s.fullName || ''), 'th')); // ประเภทการลา: มากสุดขึ้นก่อน
     const shown = list.slice(0, W.limit);
     h += '<ul class="k8-wl-list">' + shown.map((x) => '<li class="' + (x.high ? 'is-high' : 'is-mid') + '"><button type="button" onclick="k8WlOpen(\'' + esc(x.s.studentId) + '\')" aria-label="ดูประวัติ ' + esc(x.s.fullName) + '">' +
       '<span class="k8-wl-lv">' + (x.high ? 'ดูแลใกล้ชิด' : 'เฝ้าระวัง') + '</span>' +
