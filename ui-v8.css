@@ -8541,3 +8541,12 @@ html[data-theme="dark"] .k8-sldrg-q button { background: #0c2a3e !important; col
 html[data-theme="dark"] .k8-sldrg-n { background: #1e293b !important; color: #cbd5e1 !important; }
 html[data-theme="dark"] .k8-sldrg-b button { background: #1e293b !important; color: #e0f2fe !important; border-color: #334155 !important; }
 html[data-theme="dark"] .k8-sldrg-b button.is-main { background: #0369a1 !important; border-color: #0369a1 !important; color: #fff !important; }
+
+/* v21.07 · หะละเกาะฮฺ: โหลดรายชื่อไม่สำเร็จ */
+.k8-hq-err { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13.5px; }
+.k8-hq-err b { flex: 1 1 100%; color: #7f1d1d; }
+.k8-hq-err span { flex: 1; min-width: 0; }
+.k8-hq-err button { min-height: 40px; padding: 4px 16px; border: 0; border-radius: 10px; background: #b91c1c; color: #fff; font: 700 14px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.k8-hq-err button:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-hq-err { background: #3b0d0d !important; border-color: #7f1d1d !important; color: #fecaca !important; }
+html[data-theme="dark"] .k8-hq-err b { color: #fee2e2 !important; }

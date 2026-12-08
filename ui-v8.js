@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.06';
+  const APP_VERSION = '21.07';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -5939,8 +5939,9 @@ window.k8RegBirthChange = function (v) {
       const dirty = Object.keys(H.marks).length;
       body.innerHTML = (hqAdm() && !hqMine(s) ? '<p class="k8-hq-asadm">🛡 แอดมินกำลังเช็คชื่อแทนผู้ดูแล <b>' + esc(s.teacherName || 'ยังไม่ระบุ') + '</b></p>' : '') + '<div class="k8-bh-filter"><label class="k8-nf-f" style="flex:1"><span>วันที่</span><input type="date" value="' + H.date + '" max="' + ymd(new Date()) + '" onchange="k8HqDate(this.value)"></label></div>' +
         '<div class="k8-hq-sum k8-hq-sum5"><div style="color:#15803d"><b>' + cnt.present + '</b><span>มา</span></div><div style="color:#b45309"><b>' + cnt.late + '</b><span>สาย</span></div><div style="color:#1d4ed8"><b>' + cnt.excused + '</b><span>ลา</span></div><div style="color:#b91c1c"><b>' + cnt.absent + '</b><span>ขาด</span></div><div style="color:#64748b"><b>' + cnt.none + '</b><span>ยังไม่บันทึก</span></div></div>' +
+        (H.rosterErr ? '<div class="k8-hq-err" role="alert"><b>' + (R && R.offline ? 'ดึงสถานะจากระบบไม่สำเร็จ · แสดงรายชื่อสมาชิกให้เช็คก่อน' : 'ดึงรายชื่อไม่สำเร็จ') + '</b><span>' + esc(H.rosterErr) + '</span><button type="button" onclick="k8HqRosterRetry()">ลองใหม่</button></div>' : '') +
         (list.length && cnt.none ? '<button type="button" class="k8-bh-link" onclick="k8HqRest(\'absent\')">ตั้งคนที่ยังไม่บันทึกเป็น "ขาด" (' + cnt.none + ' คน)</button>' : '') +
-        '<ul class="k8-hq-roster">' + (R ? list.map((x) => { const st = H.marks[x.studentId] || x.status; return '<li><span class="k8-hq-main"><b>' + esc(x.fullName) + '</b><small>' + esc(String(x.grade).replace('มัธยมศึกษาปีที่ ', 'ม.')) + (x.time && !H.marks[x.studentId] ? ' · ' + (x.method === 'qr' ? 'สแกน ' : '') + esc(x.time) : '') + '</small></span><span class="k8-hq-opts">' + Object.keys(ST).map((k) => '<button type="button" aria-pressed="' + (st === k) + '" style="--c:' + ST[k][1] + ';--bg:' + ST[k][2] + '" onclick="k8HqMark(\'' + js(x.studentId) + '\',\'' + k + '\')">' + ST[k][0].replace('แล้ว', '') + '</button>').join('') + '</span></li>'; }).join('') : '<li class="k8-bh-empty">กำลังโหลด…</li>') + '</ul>' +
+        '<ul class="k8-hq-roster">' + (R ? list.map((x) => { const st = H.marks[x.studentId] || x.status; return '<li><span class="k8-hq-main"><b>' + esc(x.fullName) + '</b><small>' + esc(String(x.grade).replace('มัธยมศึกษาปีที่ ', 'ม.')) + (x.time && !H.marks[x.studentId] ? ' · ' + (x.method === 'qr' ? 'สแกน ' : '') + esc(x.time) : '') + '</small></span><span class="k8-hq-opts">' + Object.keys(ST).map((k) => '<button type="button" aria-pressed="' + (st === k) + '" style="--c:' + ST[k][1] + ';--bg:' + ST[k][2] + '" onclick="k8HqMark(\'' + js(x.studentId) + '\',\'' + k + '\')">' + ST[k][0].replace('แล้ว', '') + '</button>').join('') + '</span></li>'; }).join('') : (H.rosterErr ? '<li class="k8-bh-empty">ไม่มีรายชื่อ</li>' : '<li class="k8-bh-empty">กำลังโหลดรายชื่อ…</li>')) + '</ul>' +
         '<button type="button" class="k8-bh-go k8-hq-save" ' + (dirty && !H.saving ? '' : 'disabled') + ' onclick="k8HqSaveMarks()">' + (H.saving ? 'กำลังบันทึก…' : dirty ? 'บันทึก (' + dirty + ' คน)' : 'ไม่มีการเปลี่ยนแปลง') + '</button>';
     }
   }
@@ -5999,7 +6000,24 @@ window.k8RegBirthChange = function (v) {
     mem.forEach((k) => { if (have[k]) return; const x = by[k]; const u = rest[k] || {}; out.push({ studentId: x ? x.studentId : k, fullName: x ? x.fullName : 'รหัส ' + k, grade: x ? x.grade : '', status: u.status || '', time: u.time || '', method: u.method || '', fromApp: true }); });
     r.students = out; return r;
   }
-  async function loadRoster() { const k0 = rcKey(); try { const r = await api('getHalaqahRoster', { id: H.cur.id, date: H.date }); if (r && r.success && rcKey() === k0) { H.roster = fillRoster(r); hqRc[k0] = H.roster; } } catch (e) {} if (H.open && (H.view === 'qr' || H.view === 'roster')) render(); }
+  // v21.07 · โหลดรายชื่อไม่สำเร็จ → บอกสาเหตุ + ปุ่มลองใหม่ (เดิมค้าง "กำลังโหลด…") · ลองซ้ำอัตโนมัติ 1 ครั้งด้วยเวลารอที่นานขึ้น
+  async function loadRoster() {
+    const k0 = rcKey(); H.rosterErr = ''; let r = null;
+    for (let i = 0; i < 2; i++) {
+      try { r = await api('getHalaqahRoster', { id: H.cur.id, date: H.date }, i ? 60000 : 30000); } catch (e) { r = { success: false, message: String((e && e.message) || e || '') }; }
+      if (rcKey() !== k0) return;
+      if (r && r.success) break;
+      if (r && (r.code === 'FORBIDDEN' || /ไม่พบหะละเกาะฮ/.test(String(r.message || '')))) break;
+    }
+    if (r && r.success) { H.roster = fillRoster(r); hqRc[k0] = H.roster; H.rosterErr = ''; }
+    else if (!H.roster) {
+      H.rosterErr = (r && r.message) || 'เชื่อมต่อระบบไม่สำเร็จ';
+      // ยังมีรายชื่อสมาชิกของกลุ่ม → แสดงให้เช็คได้ก่อน (สถานะเดิมของวันนั้นยังไม่ทราบ)
+      if (H.cur && (H.cur.members || []).length && !(r && r.code === 'FORBIDDEN')) { H.roster = fillRoster({ success: true, students: [], offline: true }); }
+    }
+    if (H.open && (H.view === 'qr' || H.view === 'roster')) render();
+  }
+  window.k8HqRosterRetry = function () { H.rosterErr = ''; H.roster = null; render(); loadRoster(); };
   let qrText = '';
   async function drawQr() {
     const box = document.getElementById('k8HqQrBox'); if (!box) return;
