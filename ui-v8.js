@@ -3243,9 +3243,9 @@ window.k8RegBirthChange = function (v) {
         : '<button type="button" class="k8h-link" onclick="k8HasSet(\'editPage\',true)">แก้ไขหน้าปัจจุบัน / จำนวนค็อตม์</button>') + '</section>';
     html += '<section class="k8h-card"><div class="k8h-row-b"><h2>' + (S.date === today() ? 'วันนี้อ่านเพิ่ม' : 'อ่านเพิ่มวันที่เลือก') + '</h2><span class="k8h-muted">' + (dp ? 'บันทึกแล้ว ' + dp + ' หน้า · <button type="button" class="k8h-link k8h-dp-edit" onclick="k8HasSet(\'editDay\',true)">แก้ไข</button>' : 'ยังไม่ได้บันทึก') + '</span></div>' +
       (S.editDay ? '<div class="k8h-edit k8h-dpbox"><label>จำนวนหน้าที่อ่านของวันนี้ (แก้ให้ถูกต้อง)<input type="number" id="k8hDayPages" min="0" max="604" inputmode="numeric" value="' + dp + '"></label><p class="k8h-hint">ระบบจะปรับ "อ่านถึงหน้าที่" ตามส่วนต่างให้อัตโนมัติ</p><div class="k8h-row"><button type="button" class="k8-btn-line" onclick="k8HasSet(\'editDay\',false)">ยกเลิก</button><button type="button" class="k8-btn-pri" onclick="k8HasSaveDay()">บันทึกจำนวนหน้า</button></div></div>' : '') +
-      '<div class="k8h-step"><button type="button" aria-label="ลด 1 หน้า" onclick="k8HasAdd(-1)">−</button><div><b>' + add + '</b><span>หน้า</span></div><button type="button" class="is-plus" aria-label="เพิ่ม 1 หน้า" onclick="k8HasAdd(1)">+</button></div>' +
+      '<div class="k8h-step"><button type="button" aria-label="ลด 1 หน้า" onclick="k8HasAdd(-1)">−</button><div><label class="k8h-num"><span class="sr-only-k8">จำนวนหน้าที่อ่านเพิ่ม (แตะเพื่อพิมพ์ตัวเลข)</span><input type="number" id="k8hAddIn" min="0" max="604" step="1" inputmode="numeric" enterkeyhint="done" value="' + add + '" onfocus="this.select()" oninput="k8HasType(this.value)" onchange="k8HasType(this.value,1)" onkeydown="if(event.key===\'Enter\'){this.blur()}"></label><span>หน้า · แตะตัวเลขเพื่อพิมพ์</span></div><button type="button" class="is-plus" aria-label="เพิ่ม 1 หน้า" onclick="k8HasAdd(1)">+</button></div>' +
       '<div class="k8h-quick"><button type="button" onclick="k8HasAdd(5)">+5 หน้า</button><button type="button" onclick="k8HasAdd(10)">+10 หน้า</button><button type="button" onclick="k8HasAdd(20)">+1 ยุซ</button><button type="button" class="is-clear" onclick="k8HasSet(\'add\',0)">ล้าง</button></div>' +
-      '<button type="button" class="k8h-save' + (S.confirmBig ? ' is-confirm' : '') + '" onclick="k8HasSaveQuran()"' + (add ? '' : ' disabled') + '>' + (add ? (S.confirmBig ? 'แตะอีกครั้งเพื่อยืนยัน · อ่าน ' + add + ' หน้าในครั้งเดียว' : finishing ? '🎉 บันทึก · อ่านจบ 30 ยุซ!' : 'บันทึก · จะอ่านถึงหน้า ' + next) : 'กด + เพื่อเพิ่มจำนวนหน้าที่อ่าน') + '</button></section>';
+      '<button type="button" class="k8h-save' + (S.confirmBig ? ' is-confirm' : '') + '" onclick="k8HasSaveQuran()"' + (add ? '' : ' disabled') + '>' + (add ? (S.confirmBig ? 'แตะอีกครั้งเพื่อยืนยัน · อ่าน ' + add + ' หน้าในครั้งเดียว' : finishing ? '🎉 บันทึก · อ่านจบ 30 ยุซ!' : 'บันทึก · จะอ่านถึงหน้า ' + next) : 'กด + หรือแตะตัวเลขเพื่อใส่จำนวนหน้า') + '</button></section>';
     html += '<section class="k8h-card"><div class="k8h-row-b"><h2>ความคืบหน้า 30 ยุซ</h2><span class="k8h-muted">จบแล้ว ' + q.done + ' ยุซ</span></div><div class="k8h-juz">' +
       Array.from({ length: 30 }, (_, i) => { const n = i + 1; const cls = n <= q.done ? 'done' : (n === q.juz && q.done < 30 ? 'cur' : ''); return '<span class="' + cls + '" title="ยุซที่ ' + n + '">' + n + '</span>'; }).join('') + '</div></section>';
     return html;
@@ -3288,6 +3288,16 @@ window.k8RegBirthChange = function (v) {
   const tooOld = () => isSelf() && S.date < back7();
   const future = () => { if (S.date > today()) { if (typeof showToast === 'function') showToast('ยังไม่ถึงวันที่เลือก · บันทึกล่วงหน้าไม่ได้', 'warning'); return true; } if (tooOld()) { if (typeof showToast === 'function') showToast('บันทึกย้อนหลังได้ไม่เกิน 7 วัน · ถ้าจำเป็นให้แจ้งแอดมิน', 'warning'); return true; } return false; };
   window.k8HasDay = function (n) { const d = new Date(S.date + 'T00:00:00'); d.setDate(d.getDate() + n); S.date = ymd(d); S.add = 0; S.editDay = false; S.confirmBig = false; render(); };
+  // v21.11 · แตะตัวเลขแล้วพิมพ์จำนวนหน้าได้เลย (นักเรียน/แอดมิน)
+  window.k8HasType = function (v, fin) {
+    if (RO()) { roMsg(); render(); return; }
+    const n = Math.max(0, Math.min(PAGES, parseInt(String(v).replace(/\D/g, ''), 10) || 0)); S.add = n; S.confirmBig = false;
+    if (fin) { render(); return; }
+    const b = document.querySelector('#k8Has .k8h-save'); if (!b) return;
+    const q = quranState(H()); b.disabled = !n; b.classList.remove('is-confirm');
+    let nx = q.page + n; while (nx > PAGES) nx -= PAGES;
+    b.textContent = n ? (q.page + n >= PAGES ? '🎉 บันทึก · อ่านจบ 30 ยุซ!' : 'บันทึก · จะอ่านถึงหน้า ' + nx) : 'กด + หรือแตะตัวเลขเพื่อใส่จำนวนหน้า';
+  };
   window.k8HasAdd = function (n) { if (RO()) { roMsg(); return; } S.add = Math.max(0, Math.min(PAGES, (S.add | 0) + n)); S.confirmBig = false; render(); };
   window.k8HasMemQ = function (el) { S.memQ = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('.k8h-search'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
   window.k8HasSaveQuran = function () { if (RO()) { roMsg(); return; }
@@ -3845,7 +3855,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.10';
+  const APP_VERSION = '21.11';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
