@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.04';
+  const APP_VERSION = '21.06';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14286,7 +14286,7 @@ window.k8PdWho = function (sid) {
   function shell() {
     let m = document.getElementById('k8SldModal'); if (m) return m;
     document.body.insertAdjacentHTML('beforeend', '<div class="modal-overlay" id="k8SldModal" onclick="if(event.target===this)k8SldClose()"><div class="modal-dialog k8-sheet k8-sld" role="dialog" aria-modal="true" aria-labelledby="k8SldT">' +
-      '<header class="k8-sheet-head"><div><h2 id="k8SldT">การลาของนักเรียน</h2><span id="k8SldSub">สรุปรายวัน · ชั้น · สาเหตุ</span></div><div class="k8-sld-hacts"><button type="button" class="k8-btn-line k8-sld-bulkb" onclick="k8SlbOpen()" title="ลาให้นักเรียนทุกคน เช่น วันหยุด"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>ลาให้ทุกคน</span></button><div class="k8-sld-xw"><button type="button" class="k8-btn-line k8-sld-xb" id="k8SldXBtn" aria-haspopup="true" aria-expanded="false" onclick="k8SldXm()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>ส่งออก</button><div class="k8-sld-xm" id="k8SldXm" hidden role="menu"><button type="button" role="menuitem" onclick="k8SldExport(\'xlsx\')">Excel (.xlsx)</button><button type="button" role="menuitem" onclick="k8SldExport(\'doc\')">Word (.doc)</button><button type="button" role="menuitem" onclick="k8SldExport(\'pdf\')">PDF</button><button type="button" role="menuitem" onclick="k8SldExport(\'jpg\')">รูปภาพ JPG</button></div></div><button type="button" class="k8-sheet-x" aria-label="ปิด" onclick="k8SldClose()">✕</button></div></header>' +
+      '<header class="k8-sheet-head"><div><h2 id="k8SldT">การลาของนักเรียน</h2><span id="k8SldSub">สรุปรายวัน · ชั้น · สาเหตุ</span></div><div class="k8-sld-hacts"><button type="button" class="k8-btn-line k8-sld-bulkb" onclick="k8SlbOpen()" title="ลาให้นักเรียนทุกคน เช่น วันหยุด"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>ลาให้ทุกคน</span></button><div class="k8-sld-xw"><button type="button" class="k8-btn-line k8-sld-xb" id="k8SldXBtn" aria-haspopup="true" aria-expanded="false" onclick="k8SldXm()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>ส่งออก</button><div class="k8-sld-xm" id="k8SldXm" hidden role="menu"><button type="button" role="menuitem" onclick="k8SldExport(\'xlsx\')">Excel (.xlsx)</button><button type="button" role="menuitem" onclick="k8SldExport(\'doc\')">Word (.doc)</button><button type="button" role="menuitem" onclick="k8SldExport(\'pdf\')">PDF</button><button type="button" role="menuitem" onclick="k8SldExport(\'jpg\')">รูปภาพ JPG</button><button type="button" role="menuitem" class="is-range" onclick="k8SldRange()">ระบุช่วงวันที่ · พิมพ์…</button></div></div><button type="button" class="k8-sheet-x" aria-label="ปิด" onclick="k8SldClose()">✕</button></div></header>' +
       '<div class="k8-sld-bar"><div class="k8-sld-nav"><button type="button" class="k8-sld-arr" aria-label="วันก่อนหน้า" onclick="k8SldDay(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><label class="k8-sld-date"><span class="sr-only-k8">เลือกวันที่</span><input type="date" id="k8SldDate" onchange="k8SldSet(this.value)"><b id="k8SldDateT"></b></label><button type="button" class="k8-sld-arr" aria-label="วันถัดไป" onclick="k8SldDay(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button type="button" class="k8-sld-today" id="k8SldToday" onclick="k8SldSet(\'\')">วันนี้</button></div><div class="k8-sld-week" id="k8SldWeek" role="group" aria-label="จำนวนคนลาในสัปดาห์นี้"></div></div>' +
       '<div class="k8-sheet-body k8-sld-body" id="k8SldBody"></div></div></div>');
     return document.getElementById('k8SldModal');
@@ -14531,6 +14531,69 @@ window.k8PdWho = function (sid) {
   window.k8SldXm = function (open) { const m = document.getElementById('k8SldXm'), b = document.getElementById('k8SldXBtn'); if (!m) return; const o = open === undefined ? m.hidden : open; m.hidden = !o; if (b) b.setAttribute('aria-expanded', String(o)); };
   document.addEventListener('click', (e) => { const w = e.target.closest && e.target.closest('.k8-sld-xw'); if (!w) { const m = document.getElementById('k8SldXm'); if (m && !m.hidden) window.k8SldXm(false); } });
   document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const m = document.getElementById('k8SldModal'); if (!m || !(m.classList.contains('open') || m.classList.contains('active'))) return; const sp = document.getElementById('k8SpModal'); if (sp && (sp.classList.contains('open') || sp.classList.contains('active'))) return; window.k8SldClose(); });
+  // v21.06 · ระบุช่วงวันที่ (ตั้งแต่–ถึง) แล้วพิมพ์ / ส่งออกรายการลาทั้งหมดในช่วงนั้น
+  const thD = (s) => { const d = D0(s); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(2); };
+  function rangeRows(f, t, g) {
+    return (S.list || []).filter((x) => x && okSt(x) && !/^SLB/.test(String(x.batch || '')) && !(String(x.to || x.from) < f || String(x.from) > t))
+      .map((x) => { const s = stuOf(x.sid); return { x, s, g: gN((s && s.grade) || x.grade), name: (s && s.fullName) || x.name || x.sid }; })
+      .filter((r) => !g || r.g === g)
+      .sort((a, b) => String(a.x.from).localeCompare(String(b.x.from)) || (a.g || '9').localeCompare(b.g || '9') || String(a.name).localeCompare(String(b.name), 'th'));
+  }
+  window.k8SldRange = function () {
+    window.k8SldXm(false); const old = document.getElementById('k8SldRg'); if (old) old.remove();
+    const d0 = S.day || new Date().toLocaleDateString('sv-SE'); const dw = D0(d0).getDay(); const mon = add(d0, -((dw + 6) % 7));
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8-sldcm k8-sldrg" id="k8SldRg" role="dialog" aria-modal="true" aria-labelledby="k8SldRgT" onclick="if(event.target===this)this.remove()"><div class="k8-sldcm-box">' +
+      '<div class="k8-sldcm-hd"><div><h3 id="k8SldRgT">พิมพ์การลาตามช่วงวันที่</h3><small>เลือกวันเริ่มต้นและวันสิ้นสุด</small></div><button type="button" class="k8-sldcm-x" aria-label="ปิด" onclick="document.getElementById(\'k8SldRg\').remove()">✕</button></div>' +
+      '<div class="k8-sldrg-f"><label>ตั้งแต่วันที่<input type="date" id="k8SldRgF" value="' + mon + '"></label><label>ถึงวันที่<input type="date" id="k8SldRgT2" value="' + d0 + '"></label>' +
+      '<label>ชั้น<select id="k8SldRgG"><option value="">ทุกชั้น</option>' + [1, 2, 3, 4, 5, 6].map((n) => '<option value="' + n + '"' + (String(S.g) === String(n) ? ' selected' : '') + '>ม.' + n + '</option>').join('') + '</select></label></div>' +
+      '<div class="k8-sldrg-q" role="group" aria-label="เลือกช่วงเร็ว"><button type="button" data-q="w">สัปดาห์นี้</button><button type="button" data-q="lw">สัปดาห์ที่แล้ว</button><button type="button" data-q="m">เดือนนี้</button><button type="button" data-q="lm">เดือนที่แล้ว</button></div>' +
+      '<p class="k8-sldrg-n" id="k8SldRgN" aria-live="polite"></p>' +
+      '<div class="k8-sldrg-b"><button type="button" class="is-main" onclick="k8SldRangeGo(\'print\')">🖨 พิมพ์</button><button type="button" onclick="k8SldRangeGo(\'pdf\')">PDF</button><button type="button" onclick="k8SldRangeGo(\'xlsx\')">Excel</button></div></div></div>');
+    const m = document.getElementById('k8SldRg'); const F = m.querySelector('#k8SldRgF'), T = m.querySelector('#k8SldRgT2'), G = m.querySelector('#k8SldRgG');
+    const upd = () => { if (F.value && T.value && F.value > T.value) { const x = F.value; F.value = T.value; T.value = x; } const R = rangeRows(F.value, T.value, G.value); m.querySelector('#k8SldRgN').textContent = F.value && T.value ? 'พบ ' + R.length + ' รายการ · ' + new Set(R.map((r) => nid(r.x.sid))).size + ' คน (' + thD(F.value) + ' – ' + thD(T.value) + ')' : ''; };
+    [F, T, G].forEach((el) => el.addEventListener('change', upd));
+    m.querySelectorAll('.k8-sldrg-q button').forEach((b) => b.onclick = () => {
+      const td = new Date().toLocaleDateString('sv-SE'); const w = (D0(td).getDay() + 6) % 7; const q = b.dataset.q;
+      if (q === 'w') { F.value = add(td, -w); T.value = add(td, 6 - w); } else if (q === 'lw') { F.value = add(td, -w - 7); T.value = add(td, -w - 1); }
+      else { const d = D0(td); const y = d.getFullYear(), mo = d.getMonth() - (q === 'lm' ? 1 : 0); const a = new Date(y, mo, 1), z = new Date(y, mo + 1, 0); F.value = a.toLocaleDateString('sv-SE'); T.value = z.toLocaleDateString('sv-SE'); }
+      upd();
+    });
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); m.remove(); } });
+    upd(); setTimeout(() => F.focus(), 40);
+  };
+  window.k8SldRangeGo = async function (fmt) {
+    const F = document.getElementById('k8SldRgF').value, T = document.getElementById('k8SldRgT2').value, g = document.getElementById('k8SldRgG').value;
+    if (!F || !T) { toast('เลือกวันที่ให้ครบ', 'warning'); return; }
+    const R = rangeRows(F, T, g); if (!R.length) { toast('ไม่มีการลาในช่วงนี้', 'info'); return; }
+    const rng = thD(F) + ' – ' + thD(T) + (g ? ' · ม.' + g : ' · ทุกชั้น');
+    const byT = {}; R.forEach((r) => { byT[r.x.type || 'อื่น ๆ'] = (byT[r.x.type || 'อื่น ๆ'] || 0) + 1; });
+    const row = (r, i) => [i + 1, r.name, r.g ? 'ม.' + r.g : '-', r.x.type || '', r.x.reason && r.x.reason !== r.x.type ? r.x.reason : '-', spanTxt(r.x), timeTxt(r.x), whereTxt(r.x.where) || '-', daysIn(r.x, F, T), r.x.status === 'pending' ? 'รออนุมัติ' : 'อนุมัติ'];
+    if (fmt === 'print') {
+      const e2 = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const H = ['ที่', 'ชื่อ - สกุล', 'ชั้น', 'ประเภท', 'สาเหตุ', 'ช่วงที่ลา', 'เวลา', 'อยู่ที่', 'วันเรียน', 'สถานะ'];
+      const html = '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>รายงานการลาของนักเรียน ' + e2(rng) + '</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet"><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Sarabun,"TH Sarabun New",sans-serif;color:#0f172a;font-size:13px;margin:0}h1{font-size:19px;margin:0;color:#0c4a6e}.sub{color:#334155;margin:2px 0 8px}.sum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;font-size:12.5px}.sum b{color:#0c4a6e}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:4px 6px;vertical-align:top}th{background:#e0f2fe;font-weight:700}thead{display:table-header-group}tr{page-break-inside:avoid}td.c,th.c{text-align:center}.ft{display:flex;justify-content:space-between;margin-top:22px;font-size:13px}.sig{text-align:center;min-width:240px}.note{color:#475569;font-size:11.5px;margin-top:6px}</style></head><body>' +
+        '<h1>รายงานการลาของนักเรียน · Khalifah Program</h1><p class="sub">ช่วงวันที่ ' + e2(rng) + ' · พิมพ์เมื่อ ' + e2(thD(new Date().toLocaleDateString('sv-SE'))) + ' ' + new Date().toTimeString().slice(0, 5) + ' น.</p>' +
+        '<p class="sum"><span>ทั้งหมด <b>' + R.length + '</b> รายการ</span><span>นักเรียน <b>' + new Set(R.map((r) => nid(r.x.sid))).size + '</b> คน</span>' + Object.keys(byT).map((k) => '<span>' + e2(k) + ' <b>' + byT[k] + '</b></span>').join('') + '</p>' +
+        '<table><thead><tr>' + H.map((h, i) => '<th class="' + ([0, 2, 8, 9].includes(i) ? 'c' : '') + '">' + h + '</th>').join('') + '</tr></thead><tbody>' +
+        R.map((r, i) => '<tr>' + row(r, i).map((v, j) => '<td class="' + ([0, 2, 8, 9].includes(j) ? 'c' : '') + '">' + e2(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' +
+        '<p class="note">วันเรียน = จำนวนวันที่ลาซึ่งอยู่ในช่วงที่เลือก (ไม่นับวันเสาร์) · ไม่รวมวันหยุดที่แอดมิน "ลาให้ทุกคน"</p>' +
+        '<div class="ft"><span></span><div class="sig">ลงชื่อ ......................................................<br>(......................................................)<br>ผู้รายงาน</div></div></body></html>';
+      const old = document.getElementById('k8SldPf'); if (old) old.remove();
+      const f = document.createElement('iframe'); f.id = 'k8SldPf'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      document.body.appendChild(f); const w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
+      const go = () => { try { w.focus(); w.print(); } catch (e) { toast('พิมพ์ไม่สำเร็จ', 'error'); } };
+      setTimeout(() => { try { (w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 150)); } catch (e) { go(); } }, 400);
+      return;
+    }
+    const D = {
+      name: rng, title: 'รายงานการลาของนักเรียน', range: rng,
+      kpis: [{ l: 'รายการลา', v: String(R.length), s: 'รายการ' }, { l: 'นักเรียน', v: String(new Set(R.map((r) => nid(r.x.sid))).size), s: 'คน' }].concat(TYPES.filter((k) => byT[k]).slice(0, 2).map((k) => ({ l: k, v: String(byT[k]), s: 'ครั้ง' }))),
+      sections: [{ key: 'lv', title: 'รายการลา ' + rng, color: '#0369a1', cols: [['ที่', 4, 'c'], ['ชื่อ - สกุล', 20, 'l'], ['ชั้น', 5, 'c'], ['ประเภท', 9, 'c'], ['สาเหตุ', 18, 'l'], ['ช่วงที่ลา', 13, 'l'], ['เวลา', 9, 'c'], ['อยู่ที่', 9, 'l'], ['วันเรียน', 6, 'c'], ['สถานะ', 7, 'c']],
+        rows: R.map((r, i) => ({ v: row(r, i) })), note: 'วันเรียน = จำนวนวันที่ลาในช่วงที่เลือก (ไม่นับวันเสาร์) · ไม่รวมวันหยุดที่แอดมินลาให้ทุกคน' }]
+    };
+    try { if (!window.k8Rep) throw new Error('k8Rep'); await window.k8Rep.run(fmt, D, 'การลานักเรียน_' + F + '_ถึง_' + T + (g ? '_ม' + g : '')); toast('บันทึกไฟล์แล้ว', 'success'); }
+    catch (e) { toast('ส่งออกไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
+  };
   window.k8SldExport = async function (fmt) {
     window.k8SldXm(false); if (!S.list) return;
     const all = rowsOfDay(); const R = S.g ? all.filter((r) => r.g === S.g) : all;
