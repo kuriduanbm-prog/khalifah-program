@@ -717,11 +717,21 @@
     for (const cv of P) { const img = await doc.embedJpg(b64bytes(cv.toDataURL('image/jpeg', 0.9))); const pg = doc.addPage([595.28, 841.89]); pg.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 }); }
     dl(new Blob([await doc.save()], { type: 'application/pdf' }), base + '.pdf');
   };
+  // v21.09 · รูปภาพ: แยกเป็นไฟล์ A4 ทีละหน้า เรียงลำดับ (_หน้า1, _หน้า2 …) · หน้าเดียว = ไฟล์เดียว
   K.jpg = async function (D, base) {
-    const P = await K.pages(D); const gap = 24; const W = P[0].width; const Ht = P.reduce((a, cv) => a + cv.height, 0) + gap * (P.length - 1);
-    const sc = Math.min(1, Math.sqrt(16e6 / (W * Ht))); const c = document.createElement('canvas'); c.width = Math.round(W * sc); c.height = Math.round(Ht * sc); const g = c.getContext('2d');
-    g.fillStyle = '#e2e8f0'; g.fillRect(0, 0, c.width, c.height); let y = 0; P.forEach((cv) => { g.drawImage(cv, 0, y * sc, cv.width * sc, cv.height * sc); y += cv.height + gap; });
-    dl(await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)), base + '.jpg');
+    const P = await K.pages(D); const n = P.length; const pad = String(n).length;
+    const files = [];
+    for (let i = 0; i < n; i++) {
+      const b = await new Promise((r) => P[i].toBlob(r, 'image/jpeg', 0.92));
+      files.push(new File([b], base + (n > 1 ? '_หน้า' + String(i + 1).padStart(pad, '0') : '') + '.jpg', { type: 'image/jpeg' }));
+    }
+    let shared = false;
+    try {
+      const mob = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+      if (n > 1 && mob && navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: D.title || base }); shared = true; }
+    } catch (e) { if (e && e.name === 'AbortError') shared = true; }
+    if (!shared) for (let i = 0; i < files.length; i++) { dl(files[i], files[i].name); if (i < files.length - 1) await new Promise((r) => setTimeout(r, 450)); }
+    return n;
   };
   K.run = async function (fmt, D, base) { if (!K[fmt]) throw new Error('fmt'); await K[fmt](D, base); };
   K.label = { xlsx: 'Excel', doc: 'Word', pdf: 'PDF', jpg: 'JPG' };

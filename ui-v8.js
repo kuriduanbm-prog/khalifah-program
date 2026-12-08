@@ -3845,7 +3845,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.08';
+  const APP_VERSION = '21.09';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -14616,7 +14616,7 @@ window.k8PdWho = function (sid) {
       sections: [{ key: 'lv', title: 'รายการลา ' + rng, color: '#0369a1', cols: [['ที่', 4, 'c'], ['ชื่อ - สกุล', 19, 'l'], ['ชั้น', 5, 'c'], ['ประเภท', 9, 'c'], ['สาเหตุ', 14, 'l'], ['ช่วงที่ลา', 17, 'l'], ['เวลา', 9, 'c'], ['อยู่ที่', 8, 'l'], ['วันเรียน', 8, 'c'], ['สถานะ', 8, 'c']],
         rows: R.map((r, i) => ({ v: row(r, i) })), note: 'วันเรียน = จำนวนวันที่ลาในช่วงที่เลือก (ไม่นับวันเสาร์) · ไม่รวมวันหยุดที่แอดมินลาให้ทุกคน' }]
     };
-    try { if (!window.k8Rep) throw new Error('k8Rep'); await window.k8Rep.run(fmt, D, 'การลานักเรียน_' + F + '_ถึง_' + T + (g ? '_ม' + g : '') + (RGT.size ? '_' + Array.from(RGT).join('-').replace(/\s+/g, '') : '')); toast(fmt === 'jpg' ? 'บันทึกรูปภาพแล้ว' : 'บันทึกไฟล์แล้ว', 'success'); }
+    try { if (!window.k8Rep) throw new Error('k8Rep'); await window.k8Rep.run(fmt, D, 'การลานักเรียน_' + F + '_ถึง_' + T + (g ? '_ม' + g : '') + (RGT.size ? '_' + Array.from(RGT).join('-').replace(/\s+/g, '') : '')); toast(fmt === 'jpg' ? 'บันทึกรูปภาพ A4 แล้ว (แยกไฟล์ทีละหน้า)' : 'บันทึกไฟล์แล้ว', 'success'); }
     catch (e) { toast('ส่งออกไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); }
   };
   window.k8SldExport = async function (fmt) {
