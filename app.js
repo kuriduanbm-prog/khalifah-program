@@ -2985,7 +2985,10 @@ function fetchFreshPrayerLocation() {
 
         // v20.92 · พิกัดเก่าที่เครื่องจำไว้ (เช่น ตำแหน่งที่หอพักก่อนเดินมามัสยิด) และอยู่นอกจุด → ไม่ใช้ ให้ตรวจใหม่
         const ageMs = Math.max(0, Date.now() - (Number(position.timestamp) || Date.now()));
-        if (!matchedTarget && ageMs > 20000) {
+        // v21.12 · พิกัดเก่าที่ตกอยู่ใน "หอพัก" ก็ไม่ใช้ (นักเรียนเพิ่งเดินจากหอพักมามัสยิด เครื่องยังจำตำแหน่งหอพัก) · รับพิกัดเก่าเฉพาะที่อยู่ในมัสยิด/มุศ็อลลา
+        const mKind = matchedTarget ? String(matchedTarget.kind || (typeof window.k8GeoKind === 'function' ? window.k8GeoKind(matchedTarget) : '') || '') : '';
+        const inMosque = !!matchedTarget && (mKind === 'mosque' || /มัสยิด|มุศ็อลลา|มุศอลลา|surau|masjid/i.test(String(matchedTarget.name || '')));
+        if (ageMs > 20000 && !inMosque) {
           return reject({ code: 'STALE', message: 'มือถือยังส่งตำแหน่งเก่า (ประมาณ ' + Math.max(1, Math.round(ageMs / 60000)) + ' นาทีก่อน) · รอ 5–10 วินาที หรือขยับไปใกล้ประตู/ที่โล่ง แล้วกดตรวจพิกัดอีกครั้ง' });
         }
         // v20.92 · บอกระยะจาก "มัสยิดที่ใกล้ที่สุด" (เดิมใช้จุดหลัก ซึ่งแอดมินอาจตั้งเป็นหอพัก)
