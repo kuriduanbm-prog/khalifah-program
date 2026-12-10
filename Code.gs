@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.05'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.13'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -4355,12 +4355,16 @@ function respondStudentLeave_(d, session) {
   const r = leaveLock_(function () {
     const L = readStuLeaves_(); const ix = L.findIndex(function (x) { return x.id === id; }); it = L[ix];
     if (!it) return { success: false, message: 'ไม่พบคำขอนี้' };
+    // v21.13 · กดซ้ำ/ระบบส่งซ้ำ แต่สถานะเป็นอย่างที่ขออยู่แล้ว → ถือว่าสำเร็จ (ไม่ทำซ้ำ ไม่แจ้งเตือนซ้ำ)
+    const want = act === 'approve' ? 'approved' : act === 'reject' ? 'rejected' : 'cancelled';
+    if (it.status === want) return { success: true, already: true };
     if (act === 'revoke') { if (it.status !== 'approved') return { success: false, message: 'ยกเลิกได้เฉพาะคำขอที่อนุมัติแล้ว' }; it.status = 'cancelled'; }
     else { if (it.status !== 'pending') return { success: false, message: 'คำขอนี้พิจารณาไปแล้ว' }; it.status = act === 'approve' ? 'approved' : 'rejected'; }
     it.by = cleanVal(session.name || session.userId); it.at = new Date().toISOString(); it.note = cleanVal(d.note || '').substring(0, 200);
     slWriteOne_(L, ix); return { success: true };
   });
   if (!r.success) return r;
+  if (r.already) return { success: true, already: true, item: it, message: 'บันทึกไว้แล้ว · ' + it.name };
   try { if (/ป่วย/.test(String(it.type || '') + ' ' + String(it.reason || ''))) sickPlaceRefund_(it, it.status === 'approved'); } catch (e) {} // v20.48 · ป่วย: อนุมัติ=คืน · ไม่อนุมัติ/ยกเลิก=หักกลับ
   const msg = it.status === 'approved' ? 'อนุมัติการลาแล้ว' : it.status === 'rejected' ? 'ไม่อนุมัติการลา' : 'ยกเลิกการลาแล้ว';
   try { sendNotification_({ title: msg, body: slTxt_(it) + ' · ' + it.type + (it.note ? ' · หมายเหตุ: ' + it.note : '') + ' · โดย ' + it.by, audience: 'students', values: [it.sid], expires: it.to }, { userId: session.userId, name: it.by }); } catch (e) {}

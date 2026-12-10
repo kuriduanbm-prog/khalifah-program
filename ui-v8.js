@@ -3855,7 +3855,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.12';
+  const APP_VERSION = '21.13';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -12993,7 +12993,12 @@ window.k8HfMiss = function (slot) {
     };
     setTimeout(() => { const b = m.querySelector('.is-ok'); if (b) b.focus(); }, 30);
   };
+  const SLBUSY = {};
   window.k8SlAns = async function (id, action) {
+    if (SLBUSY[id]) return; // v21.13 · กันกดซ้ำ/แตะสองครั้งระหว่างรอระบบ
+    SLBUSY[id] = 1; try { await slAns(id, action); } finally { delete SLBUSY[id]; }
+  };
+  async function slAns(id, action) {
     let note = '';
     if (action === 'reject') { const v = window.prompt('เหตุผลที่ไม่อนุมัติ (ไม่บังคับ)', ''); if (v === null) return; note = v; } // v18.23 · กดยกเลิก = ไม่ทำอะไร
     if (action === 'revoke' && !window.confirm('ยกเลิกการลาที่อนุมัติไปแล้ว?')) return;
@@ -13004,8 +13009,15 @@ window.k8HfMiss = function (slot) {
     let r = null; try { r = await gasApiCall('respondStudentLeave', { data: { id, action, note } }, 20000); } catch (e) {}
     if (it) delete it._busy;
     if (r && r.success) { loadApproved(true); document.dispatchEvent(new CustomEvent('k8-sl-changed')); }
+    else if (r && /พิจารณาไปแล้ว|ปิดไปแล้ว/.test(String(r.message || ''))) {
+      // v21.13 · ครั้งแรกบันทึกสำเร็จแล้ว แต่คำตอบมาไม่ถึง (ระบบส่งซ้ำ) → ไม่คืนสถานะ · โหลดสถานะจริงจากระบบ
+      await loadApproved(true); const now = ADM.list.find((x) => x.id === id);
+      try { paintOv(); paintAdmin(); } catch (e) {} document.dispatchEvent(new CustomEvent('k8-sl-changed'));
+      const want = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
+      if (now && now.status !== want) toast('คำขอนี้ถูกพิจารณาไปแล้ว (' + (now.status === 'approved' ? 'อนุมัติ' : now.status === 'rejected' ? 'ไม่อนุมัติ' : now.status === 'cancelled' ? 'ยกเลิก' : now.status) + ')', 'info');
+    }
     else { if (it) { it.status = prev; try { paintOv(); paintAdmin(); } catch (e) {} } toast(((r && r.message) || 'บันทึกไม่สำเร็จ') + ' · คืนสถานะเดิมแล้ว ลองอีกครั้ง', 'error'); }
-  };
+  }
   // v18.37 · ภาพรวมแอดมิน: การ์ด "คำขอลาเรียนรออนุมัติ" (แบบ LV1) · อนุมัติ/ไม่อนุมัติได้ทันที
   const OVC = { 'ป่วย': '#dc2626', 'ลากิจ': '#0369a1', 'กลับบ้าน': '#d97706', 'กิจกรรมนอกโรงเรียน': '#7c3aed', 'อื่น ๆ': '#475569' };
   const OVI = { 'ป่วย': '🤒', 'ลากิจ': '📝', 'กลับบ้าน': '🏠', 'กิจกรรมนอกโรงเรียน': '🏆', 'อื่น ๆ': '•••' };
