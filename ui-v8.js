@@ -3140,8 +3140,12 @@ window.k8RegBirthChange = function (v) {
   window.k8HasRO = RO;
   let dirtyUntil = 0; // มีการแก้ไขในเครื่องที่ยังส่งไม่ถึงระบบ → ยังไม่ดึงข้อมูลจากระบบมาทับ
   const roMsg = () => { if (typeof showToast === 'function') showToast('เข้าสู่ระบบก่อนจึงจะบันทึกได้', 'info'); };
-  function H() { const s = stu(); if (!s) return null; try { return getStudentHasanat(s.studentId); } catch (e) { return null; } }
-  function saveH(h) { const s = stu(); if (h && s && !h.studentId) h.studentId = s.studentId; try { saveStudentHasanat(h); } catch (e) {} }
+  function H() {
+    const s = stu(); if (!s) return null; let h = null; try { h = getStudentHasanat(s.studentId); } catch (e) { h = null; }
+    if (SRV.agg && sameId(SRV.id, s.studentId)) { h = Object.assign({ studentId: s.studentId }, h || {}); ['quran', 'memorization'].forEach((k) => { if (SRV.agg[k]) h[k] = Object.assign({}, h[k] || {}, SRV.agg[k]); }); } // v21.15
+    return h;
+  }
+  function saveH(h) { if (SRV.agg) SRV.agg = null; const s = stu(); if (h && s && !h.studentId) h.studentId = s.studentId; try { saveStudentHasanat(h); } catch (e) {} }
   // v21.14 · ผลบุญ: รวมข้อมูลจากระบบ (หน่วยความจำ) กับในเครื่อง · กันกรณีแคชถูกล้าง/พื้นที่เต็ม แล้วหน้าแรกขึ้น 0
   const SRV = { id: '', at: 0, list: [], busy: false };
   function rows() {
@@ -3180,8 +3184,8 @@ window.k8RegBirthChange = function (v) {
     const done = Math.min(30, Math.floor(page / PER_JUZ));
     return { page, khatam, done, juz: Math.min(30, done + 1), stars: done };
   }
-  function dayPages(date) { if (RO() || isSelf()) { const rr = rowOf(date); if (rr && rr.quran && rr.quran.pagesToday != null) return Number(rr.quran.pagesToday) || 0; } if (RO()) { const r0 = rowOf(date); return r0 ? Number(r0.quran && r0.quran.pagesToday) || 0 : 0; } const h = H(); const d = h && h.dailyLogs && h.dailyLogs[date]; if (d && typeof d.quranPages === 'number') return d.quranPages; if (d && typeof d.pagesToday === 'number') return d.pagesToday; const r = rowOf(date); return r && r.quran ? Number(r.quran.pagesToday) || 0 : 0; }
-  function daySunnah(date) { const h = H(); const r1 = isSelf() ? rowOf(date) : null; const d = !RO() && !(r1 && r1.sunnah && r1.sunnah.rawatib) && h && h.dailyLogs && h.dailyLogs[date]; if (d && d.sunnah) return d.sunnah; const r = rowOf(date); if (r && r.sunnah) { const rw = r.sunnah.rawatib || {}; return { rawatib: rw, duhaRakaat: Number(rw.duhaRakaat) || 0, witrRakaat: Number(rw.witrRakaat) || 0, tahajjudRakaat: Number(rw.tahajjudRakaat) || 0, totalRakaat: Number(r.sunnah.totalRakaat) || 0 }; } return null; }
+  function dayPages(date) { if (RO() || isSelf() || asTarget()) { const rr = rowOf(date); if (rr && rr.quran && rr.quran.pagesToday != null) return Number(rr.quran.pagesToday) || 0; } if (RO()) { const r0 = rowOf(date); return r0 ? Number(r0.quran && r0.quran.pagesToday) || 0 : 0; } const h = H(); const d = h && h.dailyLogs && h.dailyLogs[date]; if (d && typeof d.quranPages === 'number') return d.quranPages; if (d && typeof d.pagesToday === 'number') return d.pagesToday; const r = rowOf(date); return r && r.quran ? Number(r.quran.pagesToday) || 0 : 0; }
+  function daySunnah(date) { const h = H(); const r1 = (isSelf() || asTarget()) ? rowOf(date) : null; const d = !RO() && !(r1 && r1.sunnah && r1.sunnah.rawatib) && h && h.dailyLogs && h.dailyLogs[date]; if (d && d.sunnah) return d.sunnah; const r = rowOf(date); if (r && r.sunnah) { const rw = r.sunnah.rawatib || {}; return { rawatib: rw, duhaRakaat: Number(rw.duhaRakaat) || 0, witrRakaat: Number(rw.witrRakaat) || 0, tahajjudRakaat: Number(rw.tahajjudRakaat) || 0, totalRakaat: Number(r.sunnah.totalRakaat) || 0 }; } return null; }
   function sunTotal(x) { let t = 0; RAWATIB.forEach(([k, , n]) => { if (x.rawatib && x.rawatib[k]) t += n; }); return t + (Number(x.duhaRakaat) || 0) + (Number(x.witrRakaat) || 0) + (Number(x.tahajjudRakaat) || 0); }
   function range() {
     const t = new Date(); const d0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
@@ -3420,7 +3424,9 @@ window.k8RegBirthChange = function (v) {
   // v18.39 · นักเรียนดึงผลบุญล่าสุดจากระบบ (แอดมินบันทึกให้ระหว่างที่นักเรียนเปิดแอปค้างไว้ · เดิมต้องออกแล้วเข้าใหม่จึงเห็น)
   let pullAt = 0, pulling = false;
   async function pullMine(gap) {
-    if (pulling || !isSelf() || Date.now() < dirtyUntil) return; let s = null; try { s = currentStudent || null; } catch (e) {} if (!s || !s.studentId) return;
+    // v21.15 · แอดมินที่เลือกนักเรียน (บันทึกแทน) ก็ดึงข้อมูลล่าสุดของนักเรียนคนนั้นจากระบบด้วย
+    if (pulling || !(isSelf() || asTarget()) || Date.now() < dirtyUntil) return; const s = stu(); if (!s || !s.studentId) return;
+    if (!sameId(SRV.id, s.studentId)) pullAt = 0;
     if (Date.now() - pullAt < (gap == null ? 60000 : gap) || navigator.onLine === false) return;
     pulling = true; pullAt = Date.now();
     let res = null; try { res = await gasApiCall('getHasanat', { studentId: s.studentId }, 20000); } catch (e) {}
@@ -3435,6 +3441,7 @@ window.k8RegBirthChange = function (v) {
       const key = Object.keys(all).find((k) => sameId(k, s.studentId)) || (typeof cleanIdString === 'function' ? cleanIdString(s.studentId) : String(s.studentId));
       const cur = all[key] = all[key] || {};
       next.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach((it) => { ['quran', 'memorization', 'sunnah'].forEach((k) => { if (it[k]) cur[k] = Object.assign({}, cur[k] || {}, it[k]); }); });
+      SRV.agg = { quran: cur.quran, memorization: cur.memorization, sunnah: cur.sunnah }; // v21.15 · ถ้าเขียนลงเครื่องไม่ได้ ใช้ค่านี้แทน
       writeJSON('khalifah_student_hasanat', all);
     }
     if (JSON.stringify(rows()) !== before) { render(); try { if (typeof window.renderHomeF === 'function') window.renderHomeF(); } catch (e) {} } // v21.14 · เดิมเรียก renderHomeF ที่มองไม่เห็น หน้าแรกจึงไม่อัปเดต
@@ -3865,7 +3872,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.14';
+  const APP_VERSION = '21.15';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -10163,6 +10170,7 @@ try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('messa
     el.innerHTML = ''; el.appendChild(k);
     try { const S = window.k8HasState; if (S) { const d = new Date(); S.date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); S.add = 0; S.sun = null; S.editPage = false; } } catch (e) {}
     try { window.renderHasanatV9(); } catch (e) {}
+    try { window.k8HasPull && window.k8HasPull(0); } catch (e) {} // v21.15 · ดึงข้อมูลล่าสุดของนักเรียนคนนี้จากระบบ
     window.scrollTo(0, 0);
   };
   window.k8HasBack = function () { renderPicker(); window.scrollTo(0, 0); };
