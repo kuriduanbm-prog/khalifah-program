@@ -4830,6 +4830,7 @@ async function executePrayerCaptureStep2() {
     locationName: accurateLocName,
     distanceMeters: verifiedLocation.distanceMeters,
     isWithinZone: verifiedLocation.isWithinZone,
+    gpsAccuracy: verifiedLocation.accuracy, gpsAgeSec: verifiedLocation.gpsAgeSec, // v21.16
     photo: photoBase64,
     photoUrl: photoBase64,
     photoBase64: photoBase64,
@@ -5058,6 +5059,7 @@ function captureAndRecordPrayer() {
     locationName: verifiedLocation.locationName,
     distanceMeters: verifiedLocation.distanceMeters,
     isWithinZone: verifiedLocation.isWithinZone,
+    gpsAccuracy: verifiedLocation.accuracy, gpsAgeSec: verifiedLocation.gpsAgeSec, // v21.16
     photoUrl: photoBase64
   };
 

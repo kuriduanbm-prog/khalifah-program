@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.13'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.16'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -3206,6 +3206,8 @@ function recordPrayer(data) {
   // v19.98 · นักเรียนที่แอดมินกำหนดสถานที่ละหมาดเฉพาะ: เช็คที่อื่น = หักคะแนน (แทนการหักหอพัก/ผิดสถานที่ทั่วไป ไม่หักซ้ำ)
   let prx = null; try { prx = placeRestrictOf_(cleanSid, dateStr, prayerNameThai, statusThai, lat, lng, data.locationName || ''); } catch (e) { prx = null; }
   if (sickDorm) { dorm = null; wpZone = ''; prx = null; }
+  // v21.16 · พิกัดไม่น่าเชื่อถือ (GPS คลาดเคลื่อนมาก / พิกัดเก่า / ใกล้มัสยิดในระยะคลาดเคลื่อน) → ไม่หักคะแนนสถานที่ · ให้แอดมินดูรูปแทน
+  if (dorm || wpZone || prx) { try { const dq = placeDoubt_(data, lat, lng); if (dq) { dorm = null; wpZone = ''; prx = null; timeFlags = String(timeFlags || '').split(' · ').filter(function (t) { return t && !/^ละหมาดที่หอพัก/.test(t); }).join(' · '); timeFlags = (timeFlags ? timeFlags + ' · ' : '') + '⚠ พิกัดไม่ชัด (' + dq + ') · ไม่หักคะแนนสถานที่ · แอดมินตรวจจากรูป'; } } catch (e) {} }
   if (prx) { dorm = null; wpZone = ''; timeFlags = (timeFlags ? timeFlags + ' · ' : '') + 'ผิดสถานที่ที่กำหนด: ต้องละหมาดที่ ' + prx.allowed.join(' หรือ ') + ' · จุดที่เช็ค: ' + prx.zone; }
   try { wpFridayFixOnce_(); } catch (e) {}
   {
@@ -3322,6 +3324,19 @@ function geoPickZone_(la, lo, zs) {
     if (!best || sc < best.sc - 1e-9) best = { z: z, d: d, sc: sc };
   });
   return best;
+}
+/** v21.16 · เหตุที่พิกัดไม่น่าเชื่อถือพอจะหักคะแนนสถานที่ ('' = เชื่อถือได้) */
+function placeDoubt_(data, lat, lng) {
+  const acc = Number(data && (data.gpsAccuracy != null ? data.gpsAccuracy : data.accuracy));
+  const age = Number(data && data.gpsAgeSec);
+  if (isFinite(age) && age > 20) return 'พิกัดเก่า ' + Math.round(age) + ' วินาที';
+  if (isFinite(acc) && acc > 35) return 'GPS คลาดเคลื่อน ±' + Math.round(acc) + ' ม.';
+  const la = Number(lat), lo = Number(lng); if (!isFinite(la) || !isFinite(lo) || !(la || lo)) return '';
+  const a = isFinite(acc) && acc > 0 ? acc : 10;
+  const near = geoZones_().filter(function (z) { return z && (z.kind === 'mosque' || /มัสยิด|มุศ็อลลา|มุศอลลา/.test(String(z.name || ''))); }).some(function (z) {
+    return geoDist_(la, lo, Number(z.lat), Number(z.lng)) <= Math.max(20, Number(z.radius) || 0) + a + 10;
+  });
+  return near ? 'อยู่ห่างมัสยิดไม่เกินระยะคลาดเคลื่อน' : '';
 }
 function geoZones_() { try { const z = JSON.parse((getSettings().data || {}).GeoZones || '[]'); return Array.isArray(z) ? z : []; } catch (e) { return []; } }
 function geoDist_(a1, o1, a2, o2) { const R = 6371000, t = Math.PI / 180; const da = (a2 - a1) * t, dn = (o2 - o1) * t; const h = Math.sin(da / 2) * Math.sin(da / 2) + Math.cos(a1 * t) * Math.cos(a2 * t) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
