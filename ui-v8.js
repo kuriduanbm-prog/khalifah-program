@@ -517,6 +517,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const mine = allH[sid] || {};
     if (!memLatest && mine.memorization) memLatest = Number(mine.memorization.count) || (mine.memorization.memorizedSurahs || []).filter((x) => !/\(/.test(String(x))).length || 0;
     let memNew = memLatest;
+    try { if (window.k8HasSync) window.k8HasSync(); } catch (e) {}
     if (typeof window.k8HasanatStats === 'function') {
       const ymdL = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       const st = window.k8HasanatStats(ymdL(range.start), ymdL(range.end));
@@ -3141,7 +3142,15 @@ window.k8RegBirthChange = function (v) {
   const roMsg = () => { if (typeof showToast === 'function') showToast('เข้าสู่ระบบก่อนจึงจะบันทึกได้', 'info'); };
   function H() { const s = stu(); if (!s) return null; try { return getStudentHasanat(s.studentId); } catch (e) { return null; } }
   function saveH(h) { const s = stu(); if (h && s && !h.studentId) h.studentId = s.studentId; try { saveStudentHasanat(h); } catch (e) {} }
-  function rows() { const s = stu(); return s ? readJSON('khalifah_hasanat_rows', []).filter((r) => r && sameId(r.studentId, s.studentId)) : []; }
+  // v21.14 · ผลบุญ: รวมข้อมูลจากระบบ (หน่วยความจำ) กับในเครื่อง · กันกรณีแคชถูกล้าง/พื้นที่เต็ม แล้วหน้าแรกขึ้น 0
+  const SRV = { id: '', at: 0, list: [], busy: false };
+  function rows() {
+    const s = stu(); if (!s) return [];
+    const by = {}; if (SRV.id && sameId(SRV.id, s.studentId)) SRV.list.forEach((r) => { if (r && r.date) by[r.date] = r; });
+    readJSON('khalifah_hasanat_rows', []).forEach((r) => { if (r && r.date && sameId(r.studentId, s.studentId)) by[r.date] = r; });
+    return Object.values(by);
+  }
+  window.k8HasSync = function () { try { if (window.k8HasPull) window.k8HasPull(); } catch (e) {} };
   function rowOf(date) { return rows().find((r) => r.date === date) || null; }
   function upsertRow(date, patch) {
     const s = stu(); if (!s) return;
@@ -3419,6 +3428,7 @@ window.k8RegBirthChange = function (v) {
     if (!res || !res.success || !Array.isArray(res.data)) return;
     const next = res.data.filter((r) => r && sameId(r.studentId, s.studentId)).map((h) => ({ studentId: h.studentId, date: h.date, by: h.by || "", quran: h.quran, memorization: h.memorization, sunnah: h.sunnah }));
     const before = JSON.stringify(rows());
+    SRV.id = s.studentId; SRV.at = Date.now(); SRV.list = next.map((h) => Object.assign({}, h, { date: String(h.date || '').slice(0, 10) })); // v21.14 · เก็บในหน่วยความจำด้วย (ถ้าเขียนลงเครื่องไม่ได้ ก็ยังแสดงได้)
     writeJSON('khalifah_hasanat_rows', readJSON('khalifah_hasanat_rows', []).filter((r) => !(r && sameId(r.studentId, s.studentId))).concat(next));
     if (next.length) {
       const all = readJSON('khalifah_student_hasanat', {});
@@ -3427,7 +3437,7 @@ window.k8RegBirthChange = function (v) {
       next.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach((it) => { ['quran', 'memorization', 'sunnah'].forEach((k) => { if (it[k]) cur[k] = Object.assign({}, cur[k] || {}, it[k]); }); });
       writeJSON('khalifah_student_hasanat', all);
     }
-    if (JSON.stringify(rows()) !== before) { render(); try { if (typeof renderHomeF === 'function') renderHomeF(); } catch (e) {} }
+    if (JSON.stringify(rows()) !== before) { render(); try { if (typeof window.renderHomeF === 'function') window.renderHomeF(); } catch (e) {} } // v21.14 · เดิมเรียก renderHomeF ที่มองไม่เห็น หน้าแรกจึงไม่อัปเดต
   }
   window.k8HasPull = pullMine;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pullMine(); });
@@ -3855,7 +3865,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.13';
+  const APP_VERSION = '21.14';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
