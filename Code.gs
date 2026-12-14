@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.17'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.23'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1875,6 +1875,7 @@ function dispatchAction_(action, req, data, session, ctx) {
     case 'girlPlacePenalty': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return girlPlacePenaltyByLog_(data);
     case 'scanOwnerMismatch': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return ownerMismatch_(data, false, session);
     case 'fixOwnerMismatch': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return ownerMismatch_(data, true, session);
+    case 'getLateQuotaWeek': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return lateQuotaWeek_(data); // v21.23
     case 'getPrayerLateQuota': return Object.assign({ success: true }, prayerLateQuota_(isStudent ? session.userId : (data.studentId || ''), data.date || '', ''));
     case 'getStarRewards': return getStarRewards_(); // v20.72
     case 'getPrintForms': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return printFormsGet_(); // v21.17
@@ -7796,7 +7797,7 @@ function getPrayerApprovals() {
   // v20.60 · คำร้องรออนุมัติที่ซ้ำ (คนเดิม เวลาเดิม วันเดิม) → ส่งเฉพาะรายการล่าสุด
   const top = {}; const kOf = function (r) { return String(r.studentId).replace(/^0+/, '') + '|' + r.prayerSlot + '|' + r.date; };
   list.forEach(function (r, i) { if (r.status !== 'pending') return; const k = kOf(r); if (top[k] == null || String(r.createdAt) >= String(list[top[k]].createdAt)) top[k] = i; });
-  return { success: true, status: 'success', data: list.filter(function (r, i) { return r.status !== 'pending' || top[kOf(r)] === i; }) };
+  return { success: true, status: 'success', data: list.filter(function (r, i) { return !/^deleted/.test(String(r.status || '')) && (r.status !== 'pending' || top[kOf(r)] === i); }) };
 }
 
 /** v17.2 · รูปหลักฐานคำร้องละหมาด: เก็บลง Google Drive (ไม่ยัดรูปใหญ่ลงเซลล์) */
@@ -7889,13 +7890,45 @@ function prayerLateQuota_(sid, date, slot) {
   const seen = {}; let same = false;
   rows.forEach(function (r) {
     if (!me || key(r[1]) !== me) return;
-    const st = String(r[10] || 'pending').toLowerCase(); if (/reject|cancel|ไม่อนุมัติ|ยกเลิก/.test(st)) return;
+    const st = String(r[10] || 'pending').toLowerCase(); if (/reject|cancel|ไม่อนุมัติ|ยกเลิก/.test(st) || st === 'deleted-pending') return;
     if (/ประจำเดือน|อุซุร/.test(String(r[7] || '') + ' ' + String(r[8] || ''))) return;
     const d = formatSheetDate(r[6]); if (!d || d < ws || d > we2) return;
     const k = d + '|' + formatPrayerTimeThai(r[5]); seen[k] = 1; if (slot && d === ds && formatPrayerTimeThai(r[5]) === sl) same = true;
   });
+  // v21.23 · คำขอที่อนุมัติแล้วแต่ถูกลบแถวไป (ก่อนมีการลบแบบซ่อน) → นับจากบันทึกละหมาด "อนุมัติย้อนหลัง" (PRY-APPR-…)
+  try { lateApprRecs_(ws, we2).forEach(function (x) { if (key(x.sid) !== me) return; const k = x.date + '|' + x.slot; seen[k] = 1; if (slot && x.date === ds && x.slot === sl) same = true; }); } catch (e) {}
   const used = Object.keys(seen).length;
   return { used: used, limit: PRAYER_LATE_QUOTA_, left: Math.max(0, PRAYER_LATE_QUOTA_ - used), weekStart: ws, weekEnd: we, same: same };
+}
+/** v21.23 · บันทึกละหมาดที่มาจากการอนุมัติคำขอย้อนหลัง (ไม่รวมประจำเดือน) ในช่วงวันที่ */
+function lateApprRecs_(from, to) {
+  const sh = getSpreadsheet().getSheetByName(SHEETS.PRAYERS); if (!sh) return [];
+  const out = [];
+  readPrayerRows_(sh).forEach(function (r) {
+    if (!/^PRY-APPR-/.test(String(r[0] || ''))) return; const d = formatSheetDate(r[6]); if (!d || d < from || d > to) return;
+    if (/ประจำเดือน|อุซุร/.test(String(r[14] || '') + ' ' + String(r[15] || ''))) return;
+    out.push({ sid: String(r[1] || ''), date: d, slot: formatPrayerTimeThai(r[4] || r[5]), reqId: String(r[0]).replace(/^PRY-APPR-/, '') });
+  });
+  return out;
+}
+/** v21.23 · แอดมิน: การใช้สิทธิ์แจ้งย้อนหลังของทุกคนในสัปดาห์ (อาทิตย์–เสาร์) รวมคำขอที่ถูกลบ/ที่อนุมัติแล้ว */
+function lateQuotaWeek_(data) {
+  const ws = String((data && (data.weekStart || (data.data || {}).weekStart)) || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ws)) return { success: false, message: 'ไม่ระบุสัปดาห์' };
+  const d0 = new Date(ws + 'T12:00:00Z'); const we = new Date(d0.getTime() + 6 * 86400000).toISOString().slice(0, 10);
+  const key = function (v) { return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); };
+  const M = {}; const put = function (sid, d, sl, st) { const k = key(sid); if (!k) return; const o = M[k] = M[k] || {}; const kk = d + '|' + sl; if (!o[kk] || /approved/.test(st)) o[kk] = st; };
+  const sh = getSpreadsheet().getSheetByName(SHEETS.PRAYER_APPROVALS);
+  const rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues() : [];
+  rows.forEach(function (r) {
+    const st = String(r[10] || 'pending').toLowerCase(); if (/reject|cancel|ไม่อนุมัติ|ยกเลิก/.test(st) || st === 'deleted-pending') return;
+    if (/ประจำเดือน|อุซุร/.test(String(r[7] || '') + ' ' + String(r[8] || ''))) return;
+    const d = formatSheetDate(r[6]); if (!d || d < ws || d > we) return;
+    put(r[1], d, formatPrayerTimeThai(r[5]), /approved|อนุมัติแล้ว/.test(st) ? 'approved' : 'pending');
+  });
+  lateApprRecs_(ws, we).forEach(function (x) { put(x.sid, x.date, x.slot, 'approved'); });
+  const out = {}; Object.keys(M).forEach(function (k) { out[k] = Object.keys(M[k]).sort().map(function (kk) { const p = kk.split('|'); return { date: p[0], slot: p[1], status: M[k][kk] }; }); });
+  return { success: true, weekStart: ws, weekEnd: we, limit: PRAYER_LATE_QUOTA_, usage: out };
 }
 function prayerReqWindow_(date, slot) {
   const ds = formatSheetDate(date); const k = spSlot_(slot); if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !k) return null;
@@ -7985,7 +8018,9 @@ function deletePrayerLateRequest_(data) {
   if (!k) return { success: false, message: 'ไม่พบรหัสคำขอ' };
   const sheet = getSpreadsheet().getSheetByName(SHEETS.PRAYER_APPROVALS);
   if (!sheet) return { success: false, message: 'ไม่พบแผ่นงานคำขออนุมัติละหมาด' };
-  const n = deleteRowsWhere_(sheet, function (r) { return !!ids[cleanVal(r[0])]; });
+  // v21.23 · ลบแบบซ่อน (ไม่ลบแถวจริง) → สิทธิ์แจ้งย้อนหลังที่ใช้ไปแล้ว (อนุมัติ) ยังนับต่อ · รายการไม่แสดงในหน้าอนุมัติ
+  let n = 0; const lr = sheet.getLastRow();
+  if (lr > 1) { const v = sheet.getRange(2, 1, lr - 1, 11).getValues(); v.forEach(function (r, i) { if (!ids[cleanVal(r[0])]) return; const st = String(r[10] || 'pending'); if (/^deleted/.test(st)) return; sheet.getRange(i + 2, 11).setValue('deleted-' + (/approved|อนุมัติแล้ว/i.test(st) ? 'approved' : /reject|ไม่อนุมัติ/i.test(st) ? 'rejected' : 'pending')); n++; }); }
   if (k > 1) return { success: true, deleted: n, message: 'ลบคำขอแล้ว ' + n + ' รายการ' };
   return { success: true, deleted: n, message: n ? 'ลบคำขอแล้ว' : 'ไม่มีคำขอนี้ในระบบแล้ว' };
 }

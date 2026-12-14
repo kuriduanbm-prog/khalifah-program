@@ -2285,7 +2285,7 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
         '<span class="k8-ap-bsp"></span>' + (SEL.size ? '<span class="k8-ap-bn">เลือกแล้ว ' + SEL.size + ' รายการ</span><button type="button" class="k8-ap-bclr" onclick="k8ApSelAll(false)">ล้าง</button><button type="button" class="k8-ap-bdel" onclick="k8ApDelMany(false)">' + TRASH + 'ลบที่เลือก (' + SEL.size + ')</button>' : '') +
         '<button type="button" class="k8-ap-bdel is-all" onclick="k8ApDelMany(true)">' + TRASH + 'ลบทั้งหมด</button></div>' : '';
       const QM = quotaMap(L);
-      grid.innerHTML = quotaPanel(L) + bar + (sorted.length ? sorted.map((l) => {
+      grid.innerHTML = '<button type="button" class="k8-ov-qbtn is-ap" onclick="k8QtOpen()"><span aria-hidden="true">🎫</span><span><b>ดูสิทธิ์แจ้งย้อนหลัง &amp; การลา ม.4–ม.5</b><small>รวมรายการที่ถูกลบไปแล้ว</small></span><span aria-hidden="true">›</span></button>' + bar + (sorted.length ? sorted.map((l) => {
         const s = ns(l.status);
         const qo = QM[qid(l.studentId) + '|' + wkOf(l.date)] || {}; const qn = Object.keys(qo).length; // v21.21 · สิทธิ์ที่ใช้ในสัปดาห์ของคำขอนี้
         const photo = l.photoUrl ? '<button type="button" class="k8-ap-photo" onclick="viewPhotoInNewTab(\'' + js(l.photoUrl) + '\')" aria-label="ดูภาพหลักฐาน"><img src="' + esc(l.photoUrl) + '" alt="ภาพหลักฐาน" loading="lazy"></button>' : '<div class="k8-ap-photo is-empty">ไม่มีภาพ</div>';
@@ -3913,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.22';
+  const APP_VERSION = '21.23';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -13133,6 +13133,7 @@ window.k8HfMiss = function (slot) {
       h += pend.slice(0, 4).map((x) => '<article class="k8-ov-sl-it" style="--c:' + (OVC[x.type] || '#475569') + '"><div class="k8-ov-sl-top"><span class="k8-ov-sl-av" aria-hidden="true">' + esc(firstCh(x.name)) + '</span><div><b>' + esc(x.name || x.sid) + ' · ' + esc(sg(x.grade)) + '</b><small>' + (OVI[x.type] || '') + ' ' + esc(x.type) + ' · ' + esc(span2(x)) + '</small></div></div>' + metaRow(x) + window.k8SlRtBadge(x) + (x.reason && x.reason !== x.type ? '<p>“' + esc(x.reason) + '”</p>' : '') + window.k8LeaveDocsHtml(x.docs, 'is-sm') + '<div class="k8-ov-sl-act">' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(' + q(x.id) + ')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(' + q(x.id) + ',\'reject\')">ไม่อนุมัติ</button><button type="button" class="is-ok" onclick="k8SlAns(' + q(x.id) + ',\'approve\')">✓ อนุมัติ</button></div></article>').join('');
       if (pend.length > 4) h += '<button type="button" class="k8-ov-more" onclick="k8BellGo(\'sleaves\')">และอีก ' + (pend.length - 4) + ' คำขอ ›</button>';
     } else h += '<p class="k8-ov-sl-empty">✓ ไม่มีคำขอลาเรียนค้าง</p>';
+    h += '<button type="button" class="k8-ov-qbtn" onclick="k8QtOpen()"><span aria-hidden="true">🎫</span><span><b>ตรวจสิทธิ์การลา &amp; แจ้งละหมาดย้อนหลัง</b><small>ม.4–ม.5 · รายสัปดาห์ · ใครใช้สิทธิ์ไปกี่ครั้ง</small></span><span aria-hidden="true">›</span></button>'; // v21.23
     h += '<small class="k8-ov-sl-foot">' + (now.length ? 'วันนี้ลาอยู่ ' + now.length + ' คน · ' + now.slice(0, 2).map((x) => esc(String(x.name || '').split(' ')[0]) + ' (' + esc(sg(x.grade)) + ')').join(' · ') + (now.length > 2 ? ' · และอีก ' + (now.length - 2) : '') : 'วันนี้ไม่มีนักเรียนลา') + '</small>';
     box.innerHTML = h;
   }
@@ -17533,3 +17534,79 @@ window.k8AttImg = async function () {
     try { showToast('บันทึกรูปภาพ A4 แล้ว', 'success'); } catch (e) {}
   } catch (e) { try { showToast('บันทึกรูปภาพไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); } catch (x) {} }
 };
+
+/* ---------- v21.23 · ตรวจสิทธิ์การลา & แจ้งละหมาดย้อนหลัง (ม.4–ม.5) · ข้อมูลจากระบบ (รวมคำขอที่ถูกลบ/อนุมัติแล้ว) ---------- */
+(function () {
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const id = (v) => String(v || '').replace(/\D/g, '').replace(/^0+/, '');
+  const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const dTh = (ds) => { const d = new Date(String(ds).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? ds : DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
+  const gOf = (g) => { const m = String(g || '').match(/(\d)/); return m ? m[1] : ''; };
+  const V = { w: 0, g: '', tab: 'late', f: 'used', late: {}, lv: null, busy: false, err: '' };
+  const LIM = 3;
+  const wk = () => { const d = new Date(); d.setDate(d.getDate() + V.w * 7 - d.getDay()); return ymd(d); };
+  const wkEnd = (ws) => { const d = new Date(ws + 'T12:00:00'); d.setDate(d.getDate() + 6); return ymd(d); };
+  function studs() { let L = []; try { L = allStudents || []; } catch (e) {} return L.filter((x) => x && x.studentId && /^[45]$/.test(gOf(x.grade)) && !/ลาออก|พ้นสภาพ|จบ/.test(String(x.status || ''))); }
+  async function load(force) {
+    const ws = wk(); if (V.busy) return; if (!force && V.late[ws] && (V.lv || V.tab === 'late')) return; V.busy = true; V.err = ''; paint();
+    try {
+      const [a, b] = await Promise.all([gasApiCall('getLateQuotaWeek', { weekStart: ws, data: { weekStart: ws } }, 45000).catch(() => null), V.lv && !force ? Promise.resolve(null) : gasApiCall('getStudentLeaves', {}, 45000).catch(() => null)]);
+      if (a && a.success) V.late[ws] = a.usage || {};
+      else {
+        V.err = a && a.code === 'FORBIDDEN' ? 'เฉพาะแอดมิน' : (a && /Unknown|ไม่รู้จัก|action/i.test(String(a.message || '')) ? 'ต้อง Deploy Code.gs เวอร์ชัน 21.23 ก่อน · ตอนนี้ใช้ข้อมูลในเครื่อง' : 'ดึงข้อมูลจากระบบไม่สำเร็จ · ใช้ข้อมูลในเครื่อง');
+        const M = {}; let L = []; try { L = getPrayerApprovalsList() || []; } catch (e) {}
+        L.forEach((l) => { const st = String(l.status || 'pending').toLowerCase(); if (/reject|cancel|ไม่อนุมัติ/.test(st) || /ประจำเดือน|อุซุร/.test(String(l.reasonPreset || '') + String(l.reasonDetail || ''))) return; const d = String(l.date || '').slice(0, 10); if (d < ws || d > wkEnd(ws)) return; const k = id(l.studentId); (M[k] = M[k] || []).push({ date: d, slot: l.prayerSlot, status: /approved/.test(st) ? 'approved' : 'pending' }); });
+        V.late[ws] = M;
+      }
+      if (b && b.success && Array.isArray(b.data)) V.lv = b.data;
+    } finally { V.busy = false; paint(); }
+  }
+  function lvRows(ws) {
+    const we = wkEnd(ws); const M = {};
+    (V.lv || []).forEach((x) => {
+      if (!x || /reject|cancel|ยกเลิก|ไม่อนุ/.test(String(x.status || '')) || /^SLB/.test(String(x.batch || ''))) return;
+      const f = String(x.from || ''), t = String(x.to || x.from || ''); if (t < ws || f > we) return;
+      let days = 0; for (let d = new Date((f > ws ? f : ws) + 'T12:00:00'); ymd(d) <= (t < we ? t : we); d.setDate(d.getDate() + 1)) { if (d.getDay() !== 6) days++; }
+      const k = id(x.sid || x.studentId); (M[k] = M[k] || []).push({ type: x.type || 'อื่น ๆ', from: f, to: t, days, status: x.status, allDay: x.allDay, tFrom: x.tFrom, tTo: x.tTo, where: x.where });
+    });
+    return M;
+  }
+  function body() {
+    const ws = wk(); const S = studs();
+    const L = V.late[ws] || {}; const LV = lvRows(ws);
+    const rows = S.map((s) => { const k = id(s.studentId); const u = L[k] || []; const lv = LV[k] || []; return { s, g: gOf(s.grade), u, lv, n: V.tab === 'late' ? u.length : lv.length }; }).filter((r) => !V.g || r.g === V.g);
+    const cnt = V.tab === 'late' ? { used: rows.filter((r) => r.n > 0).length, full: rows.filter((r) => r.n >= LIM).length, none: rows.filter((r) => !r.n).length, all: rows.length } : { used: rows.filter((r) => r.n > 0).length, full: rows.filter((r) => r.n >= LIM).length, none: rows.filter((r) => !r.n).length, all: rows.length };
+    const list = rows.filter((r) => V.f === 'all' || (V.f === 'full' ? r.n >= LIM : V.f === 'used' ? r.n > 0 : !r.n)).sort((a, b) => b.n - a.n || a.g.localeCompare(b.g) || String(a.s.fullName || '').localeCompare(String(b.s.fullName || ''), 'th'));
+    const chip = (k, l, n) => '<button type="button" aria-pressed="' + (V.f === k) + '" onclick="k8QtSet(\'f\',\'' + k + '\')">' + l + ' <b>' + n + '</b></button>';
+    const gch = (k, l) => '<button type="button" aria-pressed="' + (V.g === k) + '" onclick="k8QtSet(\'g\',\'' + k + '\')">' + l + '</button>';
+    const lvTxt = (x) => esc(x.type) + ' · ' + esc(dTh(x.from)) + (x.to && x.to !== x.from ? '–' + esc(dTh(x.to)) : '') + (x.allDay === false && x.tFrom ? ' ' + esc(x.tFrom) + '–' + esc(x.tTo || '') : '') + (x.status === 'pending' ? ' ⏳' : ' ✓');
+    let h = '<div class="k8-apq-h"><div class="k8-qt-tabs" role="tablist"><button type="button" role="tab" aria-selected="' + (V.tab === 'late') + '" onclick="k8QtSet(\'tab\',\'late\')">แจ้งละหมาดย้อนหลัง</button><button type="button" role="tab" aria-selected="' + (V.tab === 'lv') + '" onclick="k8QtSet(\'tab\',\'lv\')">การลา</button></div>' +
+      '<div class="k8-apq-wk"><button type="button" aria-label="สัปดาห์ก่อน" onclick="k8QtSet(\'w\',-1)">‹</button><span>' + dTh(ws) + ' – ' + dTh(wkEnd(ws)) + (V.w === 0 ? ' · สัปดาห์นี้' : '') + '</span><button type="button" aria-label="สัปดาห์ถัดไป" onclick="k8QtSet(\'w\',1)"' + (V.w >= 0 ? ' disabled' : '') + '>›</button></div></div>' +
+      '<small class="k8-qt-note">' + (V.tab === 'late' ? 'สิทธิ์สัปดาห์ละ ' + LIM + ' ครั้ง (1 เวลาละหมาด = 1 ครั้ง) · นับรออนุมัติ + อนุมัติแล้ว (รวมที่ถูกลบออกจากหน้าอนุมัติ) · ไม่นับที่ไม่อนุมัติ/ประจำเดือน' : 'จำนวนครั้งที่ลา (ใบลา) ในสัปดาห์ · นับรออนุมัติ + อนุมัติ · ไม่นับที่ไม่อนุมัติ/ยกเลิก และวันหยุดที่แอดมินลาให้ทุกคน · "ครบ 3" = ลาตั้งแต่ 3 ครั้ง') + '</small>' +
+      (V.err ? '<p class="k8-qt-err" role="status">' + esc(V.err) + '</p>' : '') +
+      '<div class="k8-apq-f"><span class="k8-apq-g">' + gch('', 'ม.4–5') + gch('4', 'ม.4') + gch('5', 'ม.5') + '</span><span class="k8-apq-c">' + chip('used', V.tab === 'late' ? 'ใช้สิทธิ์แล้ว' : 'ลาแล้ว', cnt.used) + chip('full', V.tab === 'late' ? 'ครบ 3 แล้ว' : 'ลา 3 ครั้งขึ้นไป', cnt.full) + chip('none', V.tab === 'late' ? 'ยังไม่ใช้' : 'ไม่ได้ลา', cnt.none) + chip('all', 'ทั้งหมด', cnt.all) + '</span></div>';
+    if (V.busy && !V.late[ws]) return h + '<p class="k8-apq-e">กำลังดึงข้อมูลจากระบบ…</p>';
+    if (!list.length) return h + '<p class="k8-apq-e">' + (S.length ? 'ไม่มีนักเรียนในกลุ่มนี้' : 'ยังไม่มีรายชื่อนักเรียน ม.4–ม.5') + '</p>';
+    return h + '<ul class="k8-apq-l">' + list.map((r) => '<li class="' + (r.n >= LIM ? 'is-full' : r.n ? 'is-used' : '') + '"><div class="k8-apq-n"><b>' + esc(r.s.fullName || r.s.studentId) + '</b><span>ม.' + r.g + ' · ' + esc(r.s.studentId) + '</span></div>' +
+      (V.tab === 'late'
+        ? '<div class="k8-apq-u" role="img" aria-label="ใช้สิทธิ์ ' + r.n + ' จาก ' + LIM + ' ครั้ง">' + Array.from({ length: LIM }, (_, i) => '<i class="' + (i < r.n ? 'on' : '') + '"></i>').join('') + '<em>' + r.n + '/' + LIM + '</em></div>' +
+          (r.u.length ? '<div class="k8-apq-k">' + r.u.map((x) => '<span class="' + (x.status === 'approved' ? 'is-ok' : 'is-wait') + '">' + esc(dTh(x.date)) + ' ' + esc(x.slot) + (x.status === 'approved' ? ' ✓' : ' ⏳') + '</span>').join('') + '</div>' : '<div class="k8-apq-k is-none">ยังไม่ใช้สิทธิ์ · เหลือ ' + LIM + ' ครั้ง</div>')
+        : '<div class="k8-apq-u"><em>' + r.n + ' ครั้ง' + (r.lv.length ? ' · ' + r.lv.reduce((a, x) => a + x.days, 0) + ' วัน' : '') + '</em></div>' +
+          (r.lv.length ? '<div class="k8-apq-k">' + r.lv.map((x) => '<span class="' + (x.status === 'pending' ? 'is-wait' : 'is-ok') + '">' + lvTxt(x) + '</span>').join('') + '</div>' : '<div class="k8-apq-k is-none">ไม่ได้ลาในสัปดาห์นี้</div>')) + '</li>').join('') + '</ul>';
+  }
+  function paint() { const b = document.getElementById('k8QtBody'); if (b) b.innerHTML = body(); }
+  window.k8QtSet = function (k, v) { if (k === 'w') { V.w = Math.min(0, V.w + v); load(false); } else V[k] = v; if (k === 'tab' && v === 'lv' && !V.lv) load(true); paint(); };
+  window.k8QtOpen = function () {
+    let m = document.getElementById('k8Qt');
+    if (!m) {
+      document.body.insertAdjacentHTML('beforeend', '<div class="k8-qt" id="k8Qt" role="dialog" aria-modal="true" aria-labelledby="k8QtT"><div class="k8-qt-box"><div class="k8-qt-top"><div><h2 id="k8QtT">ตรวจสิทธิ์การลา &amp; แจ้งละหมาดย้อนหลัง</h2><small>นักเรียน ม.4–ม.5 · ข้อมูลจากระบบ</small></div><div class="k8-qt-ta"><button type="button" onclick="k8QtReload()">↻ รีเฟรช</button><button type="button" class="k8-qt-x" aria-label="ปิด" onclick="k8QtClose()">✕</button></div></div><section class="k8-apq k8-qt-in" id="k8QtBody"></section></div></div>');
+      m = document.getElementById('k8Qt');
+      m.addEventListener('click', (e) => { if (e.target === m) window.k8QtClose(); });
+      m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); window.k8QtClose(); } });
+    }
+    m.hidden = false; document.documentElement.classList.add('k8fm-open'); paint(); load(false); setTimeout(() => { const x = m.querySelector('.k8-qt-x'); if (x) x.focus(); }, 30);
+  };
+  window.k8QtReload = function () { V.late = {}; V.lv = null; load(true); };
+  window.k8QtClose = function () { const m = document.getElementById('k8Qt'); if (m) m.hidden = true; document.documentElement.classList.remove('k8fm-open'); };
+})();

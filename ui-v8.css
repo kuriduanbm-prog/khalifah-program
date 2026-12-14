@@ -8690,3 +8690,34 @@ html[data-theme="dark"] .k8-ap-q.is-full{background:#3b0d0d !important;color:#fe
 .k8-pn-head.is-qout small.k8q{color:#b91c1c;font-weight:600}
 .k8-pn-save.is-qout{opacity:.5;filter:grayscale(.7)}
 html[data-theme="dark"] .k8-pn-head.is-qout small.k8q{color:#fca5a5 !important}
+
+/* v21.23 · ปุ่ม/หน้าต่าง ตรวจสิทธิ์การลา & แจ้งย้อนหลัง */
+.k8-ov-qbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:10px 0 4px;padding:8px 12px;border:0;border-radius:14px;background:linear-gradient(100deg,#0c4a6e,#0369a1);color:#fff;text-align:left;font:inherit;cursor:pointer}
+.k8-ov-qbtn > span:first-child{font-size:20px}.k8-ov-qbtn > span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.k8-ov-qbtn b{font-size:14.5px}.k8-ov-qbtn small{font-size:12px;color:#e0f2fe}.k8-ov-qbtn > span:last-child{font-size:20px}
+.k8-ov-qbtn.is-ap{grid-column:1 / -1;margin:0 0 10px}
+.k8-ov-qbtn:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.k8-qt{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:rgba(15,23,42,.55);overflow:auto}
+.k8-qt[hidden]{display:none}
+.k8-qt-box{width:min(1100px,100%);background:#f1f5f9;border-radius:18px;overflow:hidden;font-family:'IBM Plex Sans Thai',sans-serif}
+.k8-qt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0}
+.k8-qt-top h2{margin:0;font-size:17px;color:#0c4a6e}.k8-qt-top small{color:#475569;font-size:12.5px}
+.k8-qt-ta{display:flex;gap:6px}.k8-qt-ta button{min-height:40px;padding:4px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0c4a6e;font:700 13.5px 'IBM Plex Sans Thai',sans-serif;cursor:pointer}.k8-qt-ta .k8-qt-x{width:40px;padding:0}
+.k8-qt-in{margin:12px}
+.k8-qt-tabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:#e2e8f0}
+.k8-qt-tabs button{min-height:38px;padding:4px 14px;border:0;border-radius:9px;background:transparent;color:#334155;font:700 13.5px 'IBM Plex Sans Thai',sans-serif;cursor:pointer}
+.k8-qt-tabs button[aria-selected="true"]{background:#fff;color:#0c4a6e;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+.k8-qt-note{display:block;margin-top:8px;color:#475569;font-size:12.5px}
+.k8-qt-err{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:13px}
+.k8-qt button:focus-visible{outline:3px solid #0369a1;outline-offset:2px}
+.k8-qt .k8-apq-l{max-height:none}
+@media (max-width:640px){.k8-qt{padding:0}.k8-qt-box{border-radius:0;min-height:100%}}
+html[data-theme="dark"] .k8-qt-box{background:#0b1220 !important}
+html[data-theme="dark"] .k8-qt-top{background:#0f172a !important;border-color:#1e293b !important}
+html[data-theme="dark"] .k8-qt-top h2{color:#bae6fd !important}
+html[data-theme="dark"] .k8-qt-top small,html[data-theme="dark"] .k8-qt-note{color:#94a3b8 !important}
+html[data-theme="dark"] .k8-qt-ta button{background:#1e293b !important;color:#e0f2fe !important;border-color:#334155 !important}
+html[data-theme="dark"] .k8-qt-tabs{background:#1e293b !important}
+html[data-theme="dark"] .k8-qt-tabs button{color:#cbd5e1 !important}
+html[data-theme="dark"] .k8-qt-tabs button[aria-selected="true"]{background:#0f172a !important;color:#bae6fd !important}
+html[data-theme="dark"] .k8-qt-err{background:#2a1a0a !important;color:#fdba74 !important}
