@@ -4520,14 +4520,15 @@ async function startPrayerCheckStep1() {
   }
 
   try {
-    const loc = await fetchFreshPrayerLocation();
+    // v21.19 · กันค้าง "กำลังตรวจสอบพิกัด…" ไม่สิ้นสุด (หน้าต่างขออนุญาตตำแหน่งไม่โผล่ เช่น เปิดในแอป LINE/Facebook) → ครบ 35 วินาทีแจ้งวิธีแก้
+    const loc = await Promise.race([fetchFreshPrayerLocation(), new Promise((_, rj) => setTimeout(() => rj({ code: 'HANG', message: 'เบราว์เซอร์ไม่ตอบเรื่องตำแหน่ง' }), 35000))]);
     try { const gi = document.getElementById('k8GeoIos'); if (gi) gi.remove(); } catch (e) {}
 
     // ซ่อน Overlay กลางกล้อง
     if (centerOverlay) centerOverlay.style.display = 'none';
 
     // เปิดกล้องสดทันที
-    const camOk = await initLiveCamera();
+    const camOk = await Promise.race([initLiveCamera(), new Promise((r) => setTimeout(() => { try { showToast('เปิดกล้องไม่ได้ · กด "อนุญาต" ให้เว็บใช้กล้อง หรือเปิดเว็บด้วย Chrome/Safari แล้วลองใหม่', 'error'); } catch (e) {} r(false); }, 25000))]);
     if (!camOk) {
       if (btnCapture) {
         btnCapture.disabled = false;
@@ -4600,6 +4601,11 @@ function k8GeoFail(err) {
   if (ios && (code === 2 || code === 3)) return k8GeoHelp('ios-unavail');
   if (code === 2) return showToast('หาตำแหน่งไม่ได้ · เปิด "ตำแหน่ง/GPS" ในแผงตั้งค่าด่วนของมือถือ แล้วกดตรวจสอบพิกัดอีกครั้ง', 'error');
   if (code === 'STALE') return showToast(err.message, 'warning');
+  if (code === 'HANG') {
+    const inApp = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok/i.test(ua);
+    showToast(inApp ? 'กำลังเปิดเว็บในแอป LINE/Facebook ซึ่งขอตำแหน่งไม่ได้ · กดเมนู ⋮ แล้วเลือก "เปิดใน Chrome/เบราว์เซอร์" แล้วลองใหม่' : 'มือถือไม่ตอบเรื่องตำแหน่ง · ตรวจว่าเปิด "ตำแหน่ง/GPS" และอนุญาตให้เว็บนี้ใช้ตำแหน่ง แล้วลองใหม่', 'error');
+    return k8GeoHelp();
+  }
   if (code === 3) return showToast('หาตำแหน่งไม่ทันเวลา · เปิด Wi‑Fi และ "ตำแหน่งที่แม่นยำ" ในตั้งค่าตำแหน่งของมือถือ หรือขยับออกไปที่โล่ง/ใกล้ประตู แล้วลองใหม่', 'warning');
   showToast('ไม่สามารถดึงพิกัดได้: ' + ((err && err.message) || err) + ' · ลองใหม่อีกครั้ง', 'error');
 }
@@ -4689,7 +4695,7 @@ async function executePrayerCaptureStep2() {
   // ตรวจสอบว่ากล้องพร้อมทำงานหรือไม่
   if (!activeCameraStream || !video || video.readyState < 2) {
     showToast('กำลังเตรียมกล้องถ่ายภาพ กรุณารอสักครู่...', 'info');
-    const camOk = await initLiveCamera();
+    const camOk = await Promise.race([initLiveCamera(), new Promise((r) => setTimeout(() => { try { showToast('เปิดกล้องไม่ได้ · กด "อนุญาต" ให้เว็บใช้กล้อง หรือเปิดเว็บด้วย Chrome/Safari แล้วลองใหม่', 'error'); } catch (e) {} r(false); }, 25000))]);
     if (!camOk) {
       prayerCheckStep = 1;
       checkPrayerUnlockState();
