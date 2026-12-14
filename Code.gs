@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.16'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.17'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1216,6 +1216,7 @@ function publicSettings_(settings) {
   Object.keys(settings || {}).forEach(function (k) {
     if (/master|password|secret|token|otp/i.test(k)) return;
     if (/^TeacherLeaves$|^EnrollCodes$|^Enrollments$|^PeriodEpisodes$|^StudentDorms$|^StudentLeaves$|^SchoolTeacherSchools$/.test(k)) return; // ลาสอน / ลงทะเบียนรายวิชา: ไม่เปิดสาธารณะ
+    if (/^PrintForms$/.test(k)) return; // v21.17 · แบบฟอร์มพิมพ์ (มีรายชื่อนักเรียน) · เฉพาะแอดมินผ่าน getPrintForms
     if (/^Timetable/.test(k)) return; // ตารางสอน: อ่านผ่าน getTimetable (มีสิทธิ์และการเปิด/ปิดการมองเห็น)
     o[k] = settings[k];
   });
@@ -1876,6 +1877,8 @@ function dispatchAction_(action, req, data, session, ctx) {
     case 'fixOwnerMismatch': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return ownerMismatch_(data, true, session);
     case 'getPrayerLateQuota': return Object.assign({ success: true }, prayerLateQuota_(isStudent ? session.userId : (data.studentId || ''), data.date || '', ''));
     case 'getStarRewards': return getStarRewards_(); // v20.72
+    case 'getPrintForms': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return printFormsGet_(); // v21.17
+    case 'savePrintForms': if (!ctx.isAdmin) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะแอดมิน' }; return printFormsSave_(data);
     case 'saveStarRewards': return saveStarRewards_(data, session);
     case 'getMyStars': return myStars_(isStudent ? session.userId : (data.studentId || (data.data || {}).studentId));
     case 'checkMyPrayers': if (!isStudent) return { success: false, code: 'FORBIDDEN', message: 'เฉพาะนักเรียน' }; return checkMyPrayers_(data, session);
@@ -3337,6 +3340,17 @@ function placeDoubt_(data, lat, lng) {
     return geoDist_(la, lo, Number(z.lat), Number(z.lng)) <= Math.max(20, Number(z.radius) || 0) + a + 10;
   });
   return near ? 'อยู่ห่างมัสยิดไม่เกินระยะคลาดเคลื่อน' : '';
+}
+/** v21.17 · แบบฟอร์มพิมพ์ของแอดมิน (เช่น แบบบันทึกการเข้าอ่านหนังสือภาคกลางคืน) */
+function printFormsGet_() {
+  let f = []; try { f = JSON.parse((getSettings().data || {}).PrintForms || '[]'); } catch (e) { f = []; }
+  return { success: true, forms: Array.isArray(f) ? f : [] };
+}
+function printFormsSave_(data) {
+  const f = (data && (data.forms || (data.data || {}).forms)) || null;
+  if (!Array.isArray(f)) return { success: false, message: 'ข้อมูลแบบฟอร์มไม่ถูกต้อง' };
+  const js = JSON.stringify(f.slice(0, 40)); if (js.length > 45000) return { success: false, message: 'แบบฟอร์มใหญ่เกินไป (ลดจำนวนแบบฟอร์มหรือรายชื่อ)' };
+  return saveSetting({ key: 'PrintForms', value: js, description: 'แบบฟอร์มพิมพ์ของแอดมิน (JSON)' });
 }
 function geoZones_() { try { const z = JSON.parse((getSettings().data || {}).GeoZones || '[]'); return Array.isArray(z) ? z : []; } catch (e) { return []; } }
 function geoDist_(a1, o1, a2, o2) { const R = 6371000, t = Math.PI / 180; const da = (a2 - a1) * t, dn = (o2 - o1) * t; const h = Math.sin(da / 2) * Math.sin(da / 2) + Math.cos(a1 * t) * Math.cos(a2 * t) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(h)); }

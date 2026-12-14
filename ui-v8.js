@@ -3872,7 +3872,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.16';
+  const APP_VERSION = '21.17';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -17280,4 +17280,158 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     return r;
   };
   wrap.__k8pv = true; window.gasApiCall = wrap;
+})();
+
+/* ---------- v21.17 · แบบฟอร์มพิมพ์ (แอดมิน) · แก้ไขได้ทุกส่วน · โลโก้คอลีฟะห์ + โทนสีแอป ---------- */
+(function () {
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) {} };
+  const LS = 'k8_print_forms';
+  const NIGHT = ['นายอดิศักดิ์ มาหมัด', 'นายกุลโรจน์ เปาะจิ', 'เด็กชายญามาลุดดีน หะยีหมัด', 'นายอารีฟีน เท่งนา', 'นายมูฮำหมัดมับรูร หลังปูเต๊ะ', 'นายกิตติคุณ ศรีคร้าม', 'นายอานัส หะยีปูเตะ', 'นายรอมฎอน สามะ', 'นายอะหะหมัด สะยีสะเอะ', 'นายอนิส วอลี', 'นายอัฟฮัม ยีตา', 'นายมูฮำหมัดอัลฮาฟีซ โอ๊ะหลง', 'นายภูธาร บุตรแขก', 'นายบุญฤทธิ์ วงศา', 'นายอิลฮามีย์ เจะแม็ง', 'นายอันวาร์ กฤตมโนวต', 'นายอัสนาวี มัสรซัน', 'นายมูฮัมหมัด นาอิม ม.ฟาซิม', 'นายซูไดซี อาแวปูเตะ', 'นายอับดุลรอนิง โตะลู', 'นายอนีส หะยีเปาะหะ', 'นายอับดุลฆอฟูร ดาโอะ', 'นายมัสฟู แมฮะ'];
+  const uid = () => 'F' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const nightForm = () => ({
+    id: uid(), name: 'แบบบันทึกการเข้าอ่านหนังสือภาคกลางคืน',
+    title: 'แบบบันทึกการเข้าอ่านหนังสือภาคกลางคืน',
+    sub: 'โปรแกรมคอลีฟะห์ (นักเรียนชาย) | เวลา 20.00–22.30 น. คณะวิทยาศาสตร์และเทคโนโลยี',
+    line: 'วันที่ ........../ ธันวาคม / 2569     ลงชื่อผู้ดูแล ..................................................................',
+    orient: 'land', rows: 25, font: 15, foot: '', sign: '',
+    cols: [{ k: 'no', l: 'ที่', w: 6 }, { k: 'name', l: 'ชื่อ–นามสกุล', w: 30 }, { k: 'text', l: 'ห้อง', w: 8 }, { k: 'text', l: 'เวลาเข้า', w: 12 }, { k: 'text', l: 'เวลาออก', w: 12 }, { k: 'text', l: '20.00 น. *10 นาที', w: 12, split: 2 }, { k: 'text', l: 'หมายเหตุ', w: 20 }],
+    names: NIGHT.join('\n')
+  });
+  const S = { forms: [], cur: null, srv: false, dirty: false };
+  const F = () => S.forms.find((f) => f.id === S.cur) || S.forms[0];
+  function loadLocal() { try { const x = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
+  function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(S.forms)); } catch (e) {} }
+
+  /* ---------- เอกสาร (ใช้ทั้งพรีวิวและพิมพ์) ---------- */
+  const CSS = '.k8fm-doc{font-family:"IBM Plex Sans Thai","Sarabun",sans-serif;color:#0f172a;background:#fff;box-sizing:border-box}' +
+    '.k8fm-doc *{box-sizing:border-box}' +
+    '.k8fm-hd{display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:12px;background:linear-gradient(100deg,#0c4a6e,#075985 60%,#0369a1);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.k8fm-hd svg{flex:none;width:96px;height:auto;fill:#fff}' +
+    '.k8fm-hd h1{margin:0;font-size:1.45em;line-height:1.25;font-weight:700}' +
+    '.k8fm-hd p{margin:2px 0 0;font-size:.86em;color:#e0f2fe}' +
+    '.k8fm-line{margin:10px 2px 8px;font-size:.95em;font-weight:600;color:#0c4a6e;white-space:pre-wrap}' +
+    '.k8fm-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.95em}' +
+    '.k8fm-tb th{background:#e0f2fe;color:#0c4a6e;font-weight:700;border:1px solid #64748b;padding:5px 4px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.k8fm-tb td{border:1px solid #94a3b8;padding:0 6px;height:2.05em;vertical-align:middle}' +
+    '.k8fm-tb td.c{text-align:center;color:#334155}' +
+    '.k8fm-tb tbody tr:nth-child(even) td{background:#f8fafc;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.k8fm-tb thead{display:table-header-group}.k8fm-tb tr{page-break-inside:avoid}' +
+    '.k8fm-ft{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:12px;font-size:.85em;color:#475569}' +
+    '.k8fm-sg{text-align:center;color:#0f172a;font-size:1.05em;line-height:1.9}';
+  function cellsOf(f) { const out = []; f.cols.forEach((c, ci) => { const n = Math.max(1, Math.min(6, Number(c.split) || 1)); for (let j = 0; j < n; j++) out.push({ c, ci, j, n, w: (Number(c.w) || 10) / n }); }); return out; }
+  function docHTML(f) {
+    const names = String(f.names || '').split(/\n/).map((x) => x.trim()).filter(Boolean);
+    const total = Math.max(names.length, Math.min(200, Number(f.rows) || 0));
+    const cells = cellsOf(f); const tw = cells.reduce((a, x) => a + x.w, 0) || 1;
+    const textCols = f.cols.map((c, i) => (c.k === 'text' ? i : -1)).filter((i) => i >= 0);
+    let h = '<div class="k8fm-doc" style="font-size:' + (Number(f.font) || 15) + 'px">';
+    h += '<div class="k8fm-hd"><svg viewBox="0 15 300 157" role="img" aria-label="KHALIFAH PROGRAM"><use href="#k8LogoCal"/><use href="#k8LogoTxt"/></svg><div><h1>' + esc(f.title) + '</h1>' + (f.sub ? '<p>' + esc(f.sub) + '</p>' : '') + '</div></div>';
+    if (f.line) h += '<div class="k8fm-line">' + esc(f.line) + '</div>';
+    h += '<table class="k8fm-tb"><colgroup>' + cells.map((x) => '<col style="width:' + (x.w / tw * 100).toFixed(2) + '%">').join('') + '</colgroup><thead><tr>' +
+      f.cols.map((c) => '<th colspan="' + Math.max(1, Math.min(6, Number(c.split) || 1)) + '">' + esc(c.l) + '</th>').join('') + '</tr></thead><tbody>';
+    for (let i = 0; i < total; i++) {
+      const parts = (names[i] || '').split('|').map((x) => x.trim());
+      h += '<tr>' + cells.map((x) => {
+        if (x.c.k === 'no') return '<td class="c">' + (i + 1) + '</td>';
+        if (x.c.k === 'name') return '<td>' + esc(parts[0] || '') + '</td>';
+        const ti = textCols.indexOf(x.ci); const v = x.j === 0 && ti >= 0 ? parts[ti + 1] || '' : '';
+        return '<td class="c">' + esc(v) + '</td>';
+      }).join('') + '</tr>';
+    }
+    h += '</tbody></table>';
+    if (f.foot || f.sign) h += '<div class="k8fm-ft"><span>' + esc(f.foot || '') + '</span>' + (f.sign ? '<div class="k8fm-sg">ลงชื่อ ......................................................<br>(......................................................)<br>' + esc(f.sign) + '</div>' : '') + '</div>';
+    return h + '</div>';
+  }
+
+  /* ---------- ตัวแก้ไข ---------- */
+  function shell() {
+    let m = document.getElementById('k8Fm'); if (m) return m;
+    document.body.insertAdjacentHTML('beforeend', '<div class="k8fm" id="k8Fm" role="dialog" aria-modal="true" aria-labelledby="k8FmT" hidden><div class="k8fm-box">' +
+      '<div class="k8fm-top"><div><h2 id="k8FmT">แบบฟอร์มพิมพ์</h2><small id="k8FmSt">แก้ไขได้ทุกส่วน · ดูตัวอย่างด้านขวา</small></div><div class="k8fm-ta"><button type="button" class="is-main" onclick="k8FmPrint()">🖨 พิมพ์ / PDF</button><button type="button" onclick="k8FmSave()">บันทึก</button><button type="button" class="k8fm-x" aria-label="ปิด" onclick="k8FmClose()">✕</button></div></div>' +
+      '<div class="k8fm-main"><div class="k8fm-ed" id="k8FmEd"></div><div class="k8fm-pv"><div class="k8fm-paper" id="k8FmPv"></div></div></div></div></div>');
+    m = document.getElementById('k8Fm');
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); window.k8FmClose(); } });
+    return m;
+  }
+  const inp = (lab, key, v, extra) => '<label class="k8fm-f"><span>' + lab + '</span><input type="text" value="' + esc(v) + '" oninput="k8FmSet(\'' + key + '\',this.value)"' + (extra || '') + '></label>';
+  function edHTML() {
+    const f = F(); if (!f) return '';
+    return '<div class="k8fm-sel"><label class="k8fm-f"><span>แบบฟอร์ม</span><select onchange="k8FmPick(this.value)">' + S.forms.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.id ? ' selected' : '') + '>' + esc(x.name || x.title || 'ไม่มีชื่อ') + '</option>').join('') + '</select></label>' +
+      '<div class="k8fm-sb"><button type="button" onclick="k8FmNew()">+ ใหม่</button><button type="button" onclick="k8FmDup()">ทำสำเนา</button><button type="button" class="is-del" onclick="k8FmDel()">ลบ</button></div></div>' +
+      '<fieldset class="k8fm-g"><legend>หัวเอกสาร</legend>' + inp('ชื่อแบบฟอร์ม (ในรายการ)', 'name', f.name) + inp('หัวเรื่อง', 'title', f.title) + inp('บรรทัดรอง', 'sub', f.sub) + inp('บรรทัดวันที่ / ลงชื่อ', 'line', f.line) + '</fieldset>' +
+      '<fieldset class="k8fm-g"><legend>หน้ากระดาษ</legend><div class="k8fm-row">' +
+        '<label class="k8fm-f"><span>แนวกระดาษ</span><select onchange="k8FmSet(\'orient\',this.value)"><option value="land"' + (f.orient !== 'port' ? ' selected' : '') + '>แนวนอน</option><option value="port"' + (f.orient === 'port' ? ' selected' : '') + '>แนวตั้ง</option></select></label>' +
+        '<label class="k8fm-f"><span>จำนวนแถว</span><input type="number" min="1" max="200" inputmode="numeric" value="' + esc(f.rows) + '" oninput="k8FmSet(\'rows\',this.value)"></label>' +
+        '<label class="k8fm-f"><span>ขนาดตัวอักษร</span><input type="number" min="10" max="22" inputmode="numeric" value="' + esc(f.font) + '" oninput="k8FmSet(\'font\',this.value)"></label></div>' +
+        inp('หมายเหตุท้ายตาราง (ไม่ใส่ก็ได้)', 'foot', f.foot) + inp('ช่องลงชื่อท้ายเอกสาร (เช่น ผู้ดูแล · ไม่ใส่ = ไม่มี)', 'sign', f.sign) + '</fieldset>' +
+      '<fieldset class="k8fm-g"><legend>คอลัมน์</legend><ol class="k8fm-cols">' + f.cols.map((c, i) =>
+        '<li><input type="text" aria-label="ชื่อคอลัมน์ที่ ' + (i + 1) + '" value="' + esc(c.l) + '" oninput="k8FmCol(' + i + ',\'l\',this.value)">' +
+        '<select aria-label="ชนิดคอลัมน์" onchange="k8FmCol(' + i + ',\'k\',this.value)"><option value="no"' + (c.k === 'no' ? ' selected' : '') + '>ลำดับ</option><option value="name"' + (c.k === 'name' ? ' selected' : '') + '>ชื่อ</option><option value="text"' + (c.k === 'text' ? ' selected' : '') + '>ช่องกรอก</option></select>' +
+        '<label title="ความกว้าง">กว้าง<input type="number" min="2" max="80" value="' + esc(c.w) + '" oninput="k8FmCol(' + i + ',\'w\',this.value)"></label>' +
+        '<label title="แบ่งช่องย่อย">แบ่ง<input type="number" min="1" max="6" value="' + esc(c.split || 1) + '" oninput="k8FmCol(' + i + ',\'split\',this.value)"></label>' +
+        '<span class="k8fm-mv"><button type="button" aria-label="เลื่อนขึ้น" onclick="k8FmMove(' + i + ',-1)"' + (i ? '' : ' disabled') + '>↑</button><button type="button" aria-label="เลื่อนลง" onclick="k8FmMove(' + i + ',1)"' + (i < f.cols.length - 1 ? '' : ' disabled') + '>↓</button><button type="button" class="is-del" aria-label="ลบคอลัมน์ ' + esc(c.l) + '" onclick="k8FmColDel(' + i + ')">✕</button></span></li>').join('') +
+      '</ol><button type="button" class="k8fm-add" onclick="k8FmColAdd()">+ เพิ่มคอลัมน์</button></fieldset>' +
+      '<fieldset class="k8fm-g"><legend>รายชื่อ (1 บรรทัด = 1 แถว)</legend><p class="k8fm-hint">ใส่ข้อมูลช่องอื่นต่อท้ายด้วยเครื่องหมาย | เช่น <code>นายอนิส วอลี | 204</code> จะเติม "204" ในช่องกรอกช่องแรก</p>' +
+        '<textarea id="k8FmNames" rows="10" oninput="k8FmSet(\'names\',this.value)">' + esc(f.names) + '</textarea>' +
+        '<div class="k8fm-pull"><select id="k8FmPG" aria-label="เพศ"><option value="M">นักเรียนชาย</option><option value="F">นักเรียนหญิง</option><option value="">ทุกคน</option></select><select id="k8FmPC" aria-label="ชั้น"><option value="">ทุกชั้น</option>' + [1, 2, 3, 4, 5, 6].map((n) => '<option value="' + n + '">ม.' + n + '</option>').join('') + '</select><button type="button" onclick="k8FmPull()">ดึงรายชื่อจากระบบ</button></div></fieldset>';
+  }
+  function paintPv() {
+    const f = F(); const pv = document.getElementById('k8FmPv'); if (!f || !pv) return;
+    pv.className = 'k8fm-paper ' + (f.orient === 'port' ? 'is-port' : 'is-land'); pv.innerHTML = docHTML(f);
+    fit();
+  }
+  function fit() { const pv = document.getElementById('k8FmPv'); if (!pv) return; const host = pv.parentElement; pv.style.zoom = ''; const w = pv.offsetWidth || 1; const z = Math.min(1, (host.clientWidth - 24) / w); pv.style.zoom = z > 0 ? z.toFixed(3) : ''; }
+  window.addEventListener('resize', () => { const m = document.getElementById('k8Fm'); if (m && !m.hidden) fit(); });
+  function paintEd() { const ed = document.getElementById('k8FmEd'); if (ed) ed.innerHTML = edHTML(); }
+  function status(t) { const el = document.getElementById('k8FmSt'); if (el) el.textContent = t; }
+  let tSave = null;
+  function touch() { S.dirty = true; saveLocal(); status('ยังไม่ได้บันทึกขึ้นระบบ · บันทึกในเครื่องแล้ว'); clearTimeout(tSave); tSave = setTimeout(() => window.k8FmSave(true), 2500); }
+
+  window.k8FmSet = function (k, v) { const f = F(); if (!f) return; f[k] = (k === 'rows' || k === 'font') ? Number(v) || 0 : v; paintPv(); touch(); };
+  window.k8FmCol = function (i, k, v) { const f = F(); if (!f || !f.cols[i]) return; f.cols[i][k] = (k === 'w' || k === 'split') ? Math.max(k === 'split' ? 1 : 2, Number(v) || 0) : v; paintPv(); touch(); };
+  window.k8FmMove = function (i, d) { const f = F(); const j = i + d; if (!f || j < 0 || j >= f.cols.length) return; const t = f.cols[i]; f.cols[i] = f.cols[j]; f.cols[j] = t; paintEd(); paintPv(); touch(); };
+  window.k8FmColDel = function (i) { const f = F(); if (!f || f.cols.length <= 1) return; f.cols.splice(i, 1); paintEd(); paintPv(); touch(); };
+  window.k8FmColAdd = function () { const f = F(); if (!f) return; f.cols.push({ k: 'text', l: 'คอลัมน์ใหม่', w: 10 }); paintEd(); paintPv(); touch(); };
+  window.k8FmPick = function (id) { S.cur = id; paintEd(); paintPv(); };
+  window.k8FmNew = function () { const f = { id: uid(), name: 'แบบฟอร์มใหม่', title: 'แบบฟอร์มใหม่', sub: 'โปรแกรมคอลีฟะห์', line: 'วันที่ ........../ ............ / ..........', orient: 'port', rows: 20, font: 15, foot: '', sign: '', cols: [{ k: 'no', l: 'ที่', w: 6 }, { k: 'name', l: 'ชื่อ–นามสกุล', w: 34 }, { k: 'text', l: 'หมายเหตุ', w: 20 }], names: '' }; S.forms.push(f); S.cur = f.id; paintEd(); paintPv(); touch(); };
+  window.k8FmDup = function () { const f = F(); if (!f) return; const c = JSON.parse(JSON.stringify(f)); c.id = uid(); c.name = (f.name || f.title) + ' (สำเนา)'; S.forms.push(c); S.cur = c.id; paintEd(); paintPv(); touch(); };
+  window.k8FmDel = function () { const f = F(); if (!f) return; if (!confirm('ลบแบบฟอร์ม "' + (f.name || f.title) + '" ?')) return; S.forms = S.forms.filter((x) => x.id !== f.id); if (!S.forms.length) S.forms.push(nightForm()); S.cur = S.forms[0].id; paintEd(); paintPv(); touch(); };
+  window.k8FmPull = function () {
+    const g = document.getElementById('k8FmPG').value, c = document.getElementById('k8FmPC').value; let L = []; try { L = allStudents || []; } catch (e) {}
+    const isF = (s) => /หญิง|female|^f$/i.test(String(s.gender || '')) || /^(นางสาว|นาง|เด็กหญิง|ด\.ญ\.)/.test(String(s.fullName || ''));
+    const gN = (s) => { const m = String(s.grade || '').match(/(\d)/); return m ? m[1] : ''; };
+    L = L.filter((s) => s && s.fullName && !/ลาออก|พ้นสภาพ|จบ/.test(String(s.status || '')) && (!g || (g === 'F') === isF(s)) && (!c || gN(s) === c)).sort((a, b) => gN(a).localeCompare(gN(b)) || String(a.fullName).localeCompare(String(b.fullName), 'th'));
+    if (!L.length) { toast('ไม่พบนักเรียนตามที่เลือก', 'warning'); return; }
+    const f = F(); if (String(f.names || '').trim() && !confirm('แทนที่รายชื่อเดิมด้วยรายชื่อจากระบบ ' + L.length + ' คน ?')) return;
+    f.names = L.map((s) => s.fullName).join('\n'); if ((Number(f.rows) || 0) < L.length) f.rows = L.length;
+    paintEd(); paintPv(); touch(); toast('ดึงรายชื่อ ' + L.length + ' คนแล้ว', 'success');
+  };
+  window.k8FmSave = async function (quiet) {
+    clearTimeout(tSave); saveLocal(); status('กำลังบันทึกขึ้นระบบ…');
+    let r = null; try { r = await gasApiCall('savePrintForms', { forms: S.forms, data: { forms: S.forms } }, 30000); } catch (e) {}
+    if (r && r.success) { S.dirty = false; status('บันทึกแล้ว · ' + new Date().toTimeString().slice(0, 5) + ' น.'); if (!quiet) toast('บันทึกแบบฟอร์มแล้ว', 'success'); }
+    else { status('บันทึกในเครื่องแล้ว · ขึ้นระบบไม่สำเร็จ' + (r && r.message ? ' (' + r.message + ')' : '')); if (!quiet) toast((r && r.message) || 'บันทึกขึ้นระบบไม่สำเร็จ · เก็บไว้ในเครื่องแล้ว', 'warning'); }
+  };
+  window.k8FmPrint = function () {
+    const f = F(); if (!f) return;
+    const defs = (document.getElementById('k8LogoCal') || {}).ownerSVGElement; const svgDefs = defs ? defs.outerHTML : '';
+    const html = '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>' + esc(f.title) + '</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet"><style>@page{size:A4 ' + (f.orient === 'port' ? 'portrait' : 'landscape') + ';margin:10mm}body{margin:0}' + CSS + '</style></head><body>' + svgDefs + docHTML(f) + '</body></html>';
+    const old = document.getElementById('k8FmPf'); if (old) old.remove();
+    const fr = document.createElement('iframe'); fr.id = 'k8FmPf'; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(fr); const w = fr.contentWindow; w.document.open(); w.document.write(html); w.document.close();
+    const go = () => { try { w.focus(); w.print(); } catch (e) { toast('พิมพ์ไม่สำเร็จ', 'error'); } };
+    setTimeout(() => { try { (w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 150)); } catch (e) { go(); } }, 400);
+  };
+  window.k8FmClose = function () { const m = document.getElementById('k8Fm'); if (m) m.hidden = true; document.documentElement.classList.remove('k8fm-open'); if (S.dirty) window.k8FmSave(true); };
+  window.k8FmOpen = async function () {
+    const m = shell(); m.hidden = false; document.documentElement.classList.add('k8fm-open');
+    if (!S.forms.length) { S.forms = loadLocal(); if (!S.forms.length) S.forms = [nightForm()]; S.cur = S.forms[0].id; }
+    paintEd(); paintPv(); setTimeout(() => { const b = m.querySelector('.k8fm-x'); if (b) b.focus(); }, 30);
+    if (!S.srv) {
+      let r = null; try { r = await gasApiCall('getPrintForms', {}, 30000); } catch (e) {}
+      if (r && r.success) { S.srv = true; if (Array.isArray(r.forms) && r.forms.length && !S.dirty) { S.forms = r.forms; if (!S.forms.some((x) => x.id === S.cur)) S.cur = S.forms[0].id; saveLocal(); paintEd(); paintPv(); } status('ข้อมูลล่าสุดจากระบบ'); }
+      else status('ใช้ข้อมูลในเครื่อง' + (r && r.code === 'FORBIDDEN' ? ' · เฉพาะแอดมิน' : ''));
+    }
+  };
 })();
