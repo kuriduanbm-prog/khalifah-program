@@ -3872,7 +3872,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.19';
+  const APP_VERSION = '21.20';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8986,7 +8986,12 @@ window.k8SafeSwitch = function (sets, removes) {
     const hm = (m) => pd(Math.floor(m / 60)) + ':' + pd(m % 60);
     const onLv = (st, k) => { try { const w = winOf(k); return !!(window.k8StuLeaveOn && window.k8StuLeaveOn(st.studentId, viewD, w ? hm(w.startMin) : '', w ? hm(Math.min(w.endMin, 1439)) : '', 'pray')); } catch (e) { return false; } }; // v18.29 · ลาเรียนที่อนุมัติ = ได้รับอนุญาต
     // v19.87 · ถ้าวันนั้นเช็คละหมาดจริงแล้ว (ไม่ใช่อุซุร) = กลับมาละหมาดแล้ว → ช่องอื่นแสดงตามปกติ ไม่ขึ้นประจำเดือน
-    const resumed = {}; rows.forEach((r) => { if (Object.keys(r.p).some((k) => r.p[k] && !/ประจำเดือน|อุซุร/.test(String(r.p[k].status || '')))) resumed[r.sid] = 1; });
+    // v21.20 · วันที่เริ่มมีประจำเดือน: ละหมาดที่เช็คไว้ "ก่อน" กดเริ่ม (เช่น ซุบฮิ) ไม่นับว่ากลับมาละหมาดแล้ว · นับเฉพาะที่เช็คหลังเวลากดเริ่ม
+    const tOf = (rec) => { const m = String((rec && (rec.time || rec.timestamp)) || '').match(/(\d{1,2}):(\d{2})/); if (!m) return ''; if (rec && !rec.time && rec.timestamp) { try { const d = new Date(rec.timestamp); if (!isNaN(d)) return pd(d.getHours()) + ':' + pd(d.getMinutes()); } catch (e) {} } return pd(+m[1]) + ':' + m[2]; };
+    const resumed = {}; rows.forEach((r) => {
+      const ep = perOf(r.sid, viewD); const st0 = ep && String(ep.start) === viewD ? (String(ep.createdAt || '').match(/(\d{2}):(\d{2})/) || [])[0] || '' : '';
+      if (Object.keys(r.p).some((k) => r.p[k] && !/ประจำเดือน|อุซุร/.test(String(r.p[k].status || '')) && !(st0 && tOf(r.p[k]) && tOf(r.p[k]) < st0))) resumed[r.sid] = 1;
+    });
     loadPer(); const onPer = (st) => !resumed[cid(st.studentId)] && perCovers(cid(st.studentId), viewD); // v18.32 · มีประจำเดือน = อุซุร (ไม่ใช่ขาด)
     const missed = (st, k) => { if (viewD > todayS || onLv(st, k) || onPer(st)) return false; const reg = regOf(st); if (reg && reg >= viewD) return false; if (viewD < todayS) return true; return nowM > endOf(k) && k !== 'อีชาอ์'; };
     const missN = {}; rows.forEach((r) => { missN[r.sid] = slots.filter((x) => !r.p[x.key] && missed(r.s, x.key)).length; });
