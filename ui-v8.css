@@ -8684,3 +8684,9 @@ html[data-theme="dark"] .k8-apq-k span{background:#2a1a0a !important;color:#fdba
 html[data-theme="dark"] .k8-apq-k span.is-ok{background:#052e16 !important;color:#86efac !important;border-color:#14532d !important}
 html[data-theme="dark"] .k8-ap-q{background:#2a1a0a !important;color:#fdba74 !important}
 html[data-theme="dark"] .k8-ap-q.is-full{background:#3b0d0d !important;color:#fecaca !important}
+
+/* v21.22 · ใช้สิทธิ์แจ้งย้อนหลังครบแล้ว: ปุ่มสีจาง */
+.k8-pn-head.is-qout{opacity:.55;filter:grayscale(.6)}
+.k8-pn-head.is-qout small.k8q{color:#b91c1c;font-weight:600}
+.k8-pn-save.is-qout{opacity:.5;filter:grayscale(.7)}
+html[data-theme="dark"] .k8-pn-head.is-qout small.k8q{color:#fca5a5 !important}

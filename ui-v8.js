@@ -3913,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.21';
+  const APP_VERSION = '21.22';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8791,7 +8791,22 @@ window.k8SafeSwitch = function (sets, removes) {
   }
   // v20.30 · สิทธิ์แจ้งย้อนหลัง 3 ครั้ง/สัปดาห์ (อาทิตย์–ศุกร์) · ถามเซิร์ฟเวอร์ ตามวันที่ที่เลือก
   const Q = { key: '', at: 0, v: null, busy: false };
+  // v21.22 · ใช้สิทธิ์ครบแล้ว → ปุ่ม "แจ้งหมายเหตุละหมาด" เป็นสีจาง + ข้อความแจ้ง · นักเรียนหญิงยังแจ้งประจำเดือนได้
+  const isGirl = () => { try { const s = currentStudent || {}; return /หญิง|female|^f$/i.test(String(s.gender || '')) || /^(นางสาว|นาง|เด็กหญิง|ด\.ญ\.)/.test(String(s.fullName || '')); } catch (e) { return false; } };
+  const qOut = () => !!(Q.v && Q.v.left <= 0);
+  const qIsPer = () => /ประจำเดือน|อุซุร/.test((($('prayerNoteInput') || {}).value || ''));
+  function headPaint() {
+    const h = $('prayerNotesHeader'); if (!h) return; const sm = h.querySelector('.k8-pn-t small'); const out = qOut();
+    if (sm && !sm.dataset.orig) sm.dataset.orig = sm.textContent;
+    h.classList.toggle('is-qout', out);
+    if (sm) sm.classList.toggle('k8q', out);
+    if (sm) sm.textContent = out ? 'คุณใช้สิทธิ์ในการแจ้งย้อนหลังละหมาดครบแล้ว (' + ((Q.v && Q.v.limit) || 3) + '/' + ((Q.v && Q.v.limit) || 3) + ' สัปดาห์นี้)' + (isGirl() ? ' · แจ้งประจำเดือนยังได้' : '') : (sm.dataset.orig || sm.textContent);
+    h.setAttribute('aria-description', out ? 'ใช้สิทธิ์แจ้งย้อนหลังครบแล้ว' : '');
+    const sv = document.querySelector('.k8-pn-save'); if (sv) sv.classList.toggle('is-qout', out && !qIsPer());
+  }
+  window.k8PnHeadPaint = headPaint;
   function quotaPaint() {
+    try { headPaint(); } catch (e) {}
     const el = $('k8PnQuota'); if (!el) return; const q = Q.v;
     const rsn = (($('prayerNoteInput') || {}).value || '');
     if (!q || /ประจำเดือน|อุซุร/.test(rsn)) { el.hidden = true; return; }
@@ -8809,6 +8824,16 @@ window.k8SafeSwitch = function (sets, removes) {
     Q.busy = false; quotaPaint(); return Q.v;
   }
   window.k8PnQuota = quota;
+  (function () {
+    const o = window.togglePrayerNotesCollapse; if (typeof o !== 'function') return;
+    window.togglePrayerNotesCollapse = function () {
+      const body = $('prayerNotesCollapseBody'); const opening = body && body.style.display === 'none';
+      if (opening && qOut() && !isGirl()) { quotaPop(Q.v); return; } // ชาย: ไม่มีเหตุอื่นที่ไม่นับสิทธิ์ → แจ้งเลย
+      const r = o.apply(this, arguments); if (opening) { try { quota(false); } catch (e) {} } return r;
+    };
+  })();
+  setTimeout(function chk() { try { if (typeof currentStudent !== 'undefined' && currentStudent) quota(false); } catch (e) {} }, 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (typeof currentStudent !== 'undefined' && currentStudent) quota(false); } catch (e) {} } });
   // v20.57 · ใช้สิทธิ์แจ้งย้อนหลังครบแล้ว → หน้าต่างแจ้งเตือน (เห็นชัดกว่าข้อความมุมจอ)
   function quotaPop(q, msg) {
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8832,6 +8857,8 @@ window.k8SafeSwitch = function (sets, removes) {
   function syncSave() {
     let n = 0; try { n = (selectedPrayerNoteTimeSlots || []).length; } catch (e) {}
     const sv = document.querySelector('.k8-pn-save');
+    try { headPaint(); } catch (e) {}
+    if (sv && !sv.disabled && qOut() && !qIsPer()) { sv.textContent = 'ใช้สิทธิ์แจ้งย้อนหลังครบแล้วสัปดาห์นี้'; return; }
     if (sv && !sv.disabled) { sv.textContent = n ? 'ส่งคำร้องให้แอดมิน · ' + (n === 5 ? 'ครบ 5 เวลา' : n + ' เวลา') : 'เลือกเวลาละหมาดก่อน'; sv.classList.toggle('is-off', !n); }
   }
   ['updatePrayerNoteChipsUI', 'togglePrayerNoteTime', 'selectAllPrayerNoteTimes', 'applyPrayerNotePreset', 'togglePrayerNotesCollapse'].forEach((fn) => { const o = window[fn]; if (typeof o === 'function') window[fn] = function () { const r = o.apply(this, arguments); setTimeout(() => { syncSave(); initDate(); mine(); }, 1); return r; }; });
