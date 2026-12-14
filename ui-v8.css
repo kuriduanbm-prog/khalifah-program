@@ -8638,3 +8638,49 @@ html[data-theme="dark"] .k8fm-ta button.is-main{background:#0369a1 !important;bo
 html[data-theme="dark"] .k8fm-sb button,html[data-theme="dark"] .k8fm-add,html[data-theme="dark"] .k8fm-pull button{background:#0c2a3e !important;color:#bae6fd !important;border-color:#0c4a6e !important}
 html[data-theme="dark"] .k8fm-sb .is-del,html[data-theme="dark"] .k8fm-mv .is-del{background:#3b0d0d !important;color:#fecaca !important;border-color:#7f1d1d !important}
 html[data-theme="dark"] .k8fm-hint code{background:#1e293b !important}
+
+/* v21.21 · สิทธิ์แจ้งละหมาดย้อนหลัง (ม.4–ม.5) */
+.k8-apq{grid-column:1 / -1;margin:0 0 12px;padding:14px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+.k8-apq-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.k8-apq-h h3{margin:0;font-size:16px;color:#0c4a6e}.k8-apq-h small{color:#475569;font-size:12.5px}
+.k8-apq-wk{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:#0c4a6e}
+.k8-apq-wk button{width:36px;height:36px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0c4a6e;font-size:18px;cursor:pointer}
+.k8-apq-wk button:disabled{opacity:.35;cursor:default}
+.k8-apq-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:10px 0}
+.k8-apq-g,.k8-apq-c{display:flex;flex-wrap:wrap;gap:6px}
+.k8-apq-f button{min-height:36px;padding:4px 12px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#334155;font:600 13px 'IBM Plex Sans Thai',sans-serif;cursor:pointer}
+.k8-apq-f button b{margin-left:2px}
+.k8-apq-f button[aria-pressed="true"]{background:#0369a1;border-color:#0369a1;color:#fff}
+.k8-apq-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;max-height:420px;overflow:auto}
+.k8-apq-l li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:9px 11px;border:1px solid #e2e8f0;border-left:4px solid #cbd5e1;border-radius:12px;background:#f8fafc}
+.k8-apq-l li.is-used{border-left-color:#f59e0b}.k8-apq-l li.is-full{border-left-color:#dc2626;background:#fef2f2}
+.k8-apq-n{min-width:0}.k8-apq-n b{display:block;font-size:14px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.k8-apq-n span{font-size:12px;color:#475569}
+.k8-apq-u{display:flex;align-items:center;gap:4px}
+.k8-apq-u i{width:12px;height:12px;border-radius:50%;background:#e2e8f0;border:1px solid #cbd5e1}
+.k8-apq-u i.on{background:#f59e0b;border-color:#d97706}
+.is-full .k8-apq-u i.on{background:#dc2626;border-color:#b91c1c}
+.k8-apq-u em{margin-left:4px;font-style:normal;font-weight:700;font-size:13px;color:#0f172a}
+.k8-apq-k{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px;font-size:12px}
+.k8-apq-k span{padding:1px 8px;border-radius:999px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.k8-apq-k span.is-ok{background:#f0fdf4;color:#166534;border-color:#bbf7d0}
+.k8-apq-k.is-none{color:#64748b}
+.k8-apq-e{margin:6px 0 0;color:#64748b;font-size:13px}
+.k8-ap-q{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:700}
+.k8-ap-q.is-full{background:#fef2f2;color:#b91c1c}
+.k8-apq button:focus-visible{outline:3px solid #0369a1;outline-offset:2px}
+html[data-theme="dark"] .k8-apq{background:#0f172a !important;border-color:#1e293b !important}
+html[data-theme="dark"] .k8-apq-h h3,html[data-theme="dark"] .k8-apq-wk{color:#bae6fd !important}
+html[data-theme="dark"] .k8-apq-h small,html[data-theme="dark"] .k8-apq-n span,html[data-theme="dark"] .k8-apq-k.is-none,html[data-theme="dark"] .k8-apq-e{color:#94a3b8 !important}
+html[data-theme="dark"] .k8-apq-wk button,html[data-theme="dark"] .k8-apq-f button{background:#1e293b !important;color:#e2e8f0 !important;border-color:#334155 !important}
+html[data-theme="dark"] .k8-apq-f button[aria-pressed="true"]{background:#0369a1 !important;border-color:#0369a1 !important;color:#fff !important}
+html[data-theme="dark"] .k8-apq-l li{background:#111827 !important;border-color:#1e293b !important}
+html[data-theme="dark"] .k8-apq-l li.is-used{border-left-color:#f59e0b !important}
+html[data-theme="dark"] .k8-apq-l li.is-full{background:#2a1010 !important;border-left-color:#ef4444 !important}
+html[data-theme="dark"] .k8-apq-n b,html[data-theme="dark"] .k8-apq-u em{color:#f1f5f9 !important}
+html[data-theme="dark"] .k8-apq-u i{background:#334155 !important;border-color:#475569 !important}
+html[data-theme="dark"] .k8-apq-u i.on{background:#f59e0b !important;border-color:#d97706 !important}
+html[data-theme="dark"] .is-full .k8-apq-u i.on{background:#ef4444 !important;border-color:#dc2626 !important}
+html[data-theme="dark"] .k8-apq-k span{background:#2a1a0a !important;color:#fdba74 !important;border-color:#7c2d12 !important}
+html[data-theme="dark"] .k8-apq-k span.is-ok{background:#052e16 !important;color:#86efac !important;border-color:#14532d !important}
+html[data-theme="dark"] .k8-ap-q{background:#2a1a0a !important;color:#fdba74 !important}
+html[data-theme="dark"] .k8-ap-q.is-full{background:#3b0d0d !important;color:#fecaca !important}

@@ -2284,11 +2284,13 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
         (done.length ? '<button type="button" class="k8-ap-bsel" onclick="k8ApSelDone()">เลือกเฉพาะที่พิจารณาแล้ว (' + done.length + ')</button>' : '') +
         '<span class="k8-ap-bsp"></span>' + (SEL.size ? '<span class="k8-ap-bn">เลือกแล้ว ' + SEL.size + ' รายการ</span><button type="button" class="k8-ap-bclr" onclick="k8ApSelAll(false)">ล้าง</button><button type="button" class="k8-ap-bdel" onclick="k8ApDelMany(false)">' + TRASH + 'ลบที่เลือก (' + SEL.size + ')</button>' : '') +
         '<button type="button" class="k8-ap-bdel is-all" onclick="k8ApDelMany(true)">' + TRASH + 'ลบทั้งหมด</button></div>' : '';
-      grid.innerHTML = bar + (sorted.length ? sorted.map((l) => {
+      const QM = quotaMap(L);
+      grid.innerHTML = quotaPanel(L) + bar + (sorted.length ? sorted.map((l) => {
         const s = ns(l.status);
+        const qo = QM[qid(l.studentId) + '|' + wkOf(l.date)] || {}; const qn = Object.keys(qo).length; // v21.21 · สิทธิ์ที่ใช้ในสัปดาห์ของคำขอนี้
         const photo = l.photoUrl ? '<button type="button" class="k8-ap-photo" onclick="viewPhotoInNewTab(\'' + js(l.photoUrl) + '\')" aria-label="ดูภาพหลักฐาน"><img src="' + esc(l.photoUrl) + '" alt="ภาพหลักฐาน" loading="lazy"></button>' : '<div class="k8-ap-photo is-empty">ไม่มีภาพ</div>';
         return '<article class="k8-ap-card k8-ap-late' + (SEL.has(l.id) ? ' is-sel' : '') + '"><label class="k8-ap-chk" title="เลือก"><input type="checkbox" ' + (SEL.has(l.id) ? 'checked' : '') + ' onchange="k8ApSel(\'' + js(l.id) + '\', this.checked)" aria-label="เลือกคำขอของ ' + esc(l.studentName || l.studentId) + '"></label>' + photo + '<div class="k8-ap-lb"><b>' + esc(l.studentName || l.studentId) + (l.grade ? ' · ' + esc(String(l.grade).replace('มัธยมศึกษาปีที่ ', 'ม.')) : '') + '</b>' +
-          '<span class="k8-ap-meta">' + esc(l.prayerSlot || '-') + ' · ' + esc(l.date || '-') + '</span>' + (l.photoUrl ? (function () { const ps = String(l.photoSource || ''); const cam = /camera|กล้อง/.test(ps); const gal = /gallery|แนบ/.test(ps); return '<span class="k8-ap-src ' + (cam ? 'is-cam' : gal ? 'is-gal' : '') + '">' + (cam ? '📷 ถ่ายจากกล้อง' : gal ? '🖼️ แนบจากเครื่อง' : 'รูปแนบ (ไม่ทราบที่มา)') + '</span>'; })() : '') + '<span class="k8-bap-why">เหตุผล: ' + esc([l.reasonPreset, l.reasonDetail].filter(Boolean).join(' · ') || '-') + '</span>' +
+          '<span class="k8-ap-meta">' + esc(l.prayerSlot || '-') + ' · ' + esc(l.date || '-') + '</span>' + (l.date ? '<span class="k8-ap-q' + (qn >= QLIM ? ' is-full' : '') + '">ใช้สิทธิ์สัปดาห์นี้ ' + qn + '/' + QLIM + '</span>' : '') + (l.photoUrl ? (function () { const ps = String(l.photoSource || ''); const cam = /camera|กล้อง/.test(ps); const gal = /gallery|แนบ/.test(ps); return '<span class="k8-ap-src ' + (cam ? 'is-cam' : gal ? 'is-gal' : '') + '">' + (cam ? '📷 ถ่ายจากกล้อง' : gal ? '🖼️ แนบจากเครื่อง' : 'รูปแนบ (ไม่ทราบที่มา)') + '</span>'; })() : '') + '<span class="k8-bap-why">เหตุผล: ' + esc([l.reasonPreset, l.reasonDetail].filter(Boolean).join(' · ') || '-') + '</span>' +
           (s === 'pending'
             ? '<div class="k8-ap-acts2"><button type="button" class="is-ok" onclick="adminApprovePrayerRequest(\'' + js(l.id) + '\')">อนุมัติ</button><button type="button" class="is-no" onclick="adminRejectPrayerRequest(\'' + js(l.id) + '\')">ไม่อนุมัติ</button></div>'
             : '<span class="k8-ap-done" style="color:' + (s === 'approved' ? '#15803d' : '#b91c1c') + '">' + (s === 'approved' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติ') + (l.approvedBy || l.rejectedBy ? ' โดย ' + esc(l.approvedBy || l.rejectedBy) : '') + '</span>') +
@@ -2297,6 +2299,45 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
       }).join('') : '<div class="k8-li-empty">ไม่มีคำขอละหมาดย้อนหลัง</div>');
     }
   }
+  /* v21.21 · สิทธิ์แจ้งละหมาดย้อนหลัง 3 ครั้ง/สัปดาห์ (ม.4–ม.5) · นับแบบเดียวกับระบบ: อาทิตย์–เสาร์ตามวันที่ละหมาด · รออนุมัติ+อนุมัติ · ไม่นับไม่อนุมัติ/ยกเลิก/ประจำเดือน · 1 เวลา = 1 ครั้ง */
+  const QT = { w: 0, g: '', f: 'used' }; const QLIM = 3;
+  const qid = (v) => String(v || '').replace(/\D/g, '').replace(/^0+/, '');
+  const ymdL = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const wkOf = (ds) => { const d = new Date(String(ds).slice(0, 10) + 'T12:00:00'); if (isNaN(d)) return ''; d.setDate(d.getDate() - d.getDay()); return ymdL(d); };
+  const qGrade = (g) => { const m = String(g || '').match(/(\d)/); return m ? m[1] : ''; };
+  const MONq = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], DOWq = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const dTh = (ds) => { const d = new Date(String(ds).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? ds : DOWq[d.getDay()] + ' ' + d.getDate() + ' ' + MONq[d.getMonth()]; };
+  function quotaMap(L) {
+    const M = {}; // sid|weekStart → { keys:{date|slot: status} }
+    L.forEach((l) => {
+      const st = ns(l.status); if (/reject|cancel/.test(st)) return;
+      if (/ประจำเดือน|อุซุร/.test(String(l.reasonPreset || '') + ' ' + String(l.reasonDetail || '') + ' ' + String(l.reason || ''))) return;
+      const ds = String(l.date || '').slice(0, 10); const wk = wkOf(ds); if (!wk) return;
+      const k = qid(l.studentId) + '|' + wk; const sk = ds + '|' + String(l.prayerSlot || '');
+      const o = M[k] = M[k] || {}; if (!o[sk] || st === 'approved') o[sk] = st;
+    });
+    return M;
+  }
+  function quotaPanel(L) {
+    const M = quotaMap(L); const base = new Date(); base.setDate(base.getDate() + QT.w * 7); const wk = wkOf(ymdL(base));
+    const we = new Date(wk + 'T12:00:00'); we.setDate(we.getDate() + 6);
+    let S = []; try { S = (allStudents || []).filter((x) => x && x.studentId && /^[45]$/.test(qGrade(x.grade)) && !/ลาออก|พ้นสภาพ|จบ/.test(String(x.status || ''))); } catch (e) {}
+    const rows = S.map((x) => { const o = M[qid(x.studentId) + '|' + wk] || {}; const ks = Object.keys(o).sort(); return { s: x, g: qGrade(x.grade), used: ks.length, ks, o }; });
+    const inG = rows.filter((r) => !QT.g || r.g === QT.g);
+    const cnt = { full: inG.filter((r) => r.used >= QLIM).length, used: inG.filter((r) => r.used > 0).length, none: inG.filter((r) => !r.used).length, all: inG.length };
+    const list = inG.filter((r) => QT.f === 'all' || (QT.f === 'full' ? r.used >= QLIM : QT.f === 'used' ? r.used > 0 : !r.used))
+      .sort((a, b) => b.used - a.used || a.g.localeCompare(b.g) || String(a.s.fullName || '').localeCompare(String(b.s.fullName || ''), 'th'));
+    const chip = (k, l, n) => '<button type="button" aria-pressed="' + (QT.f === k) + '" onclick="k8ApQ(\'f\',\'' + k + '\')">' + l + ' <b>' + n + '</b></button>';
+    const gch = (k, l) => '<button type="button" aria-pressed="' + (QT.g === k) + '" onclick="k8ApQ(\'g\',\'' + k + '\')">' + l + '</button>';
+    return '<section class="k8-apq" aria-labelledby="k8ApqT"><div class="k8-apq-h"><div><h3 id="k8ApqT">สิทธิ์แจ้งละหมาดย้อนหลัง · ม.4–ม.5</h3><small>สัปดาห์ละ ' + QLIM + ' ครั้ง (1 เวลาละหมาด = 1 ครั้ง) · ไม่นับที่ไม่อนุมัติ/ประจำเดือน</small></div>' +
+      '<div class="k8-apq-wk"><button type="button" aria-label="สัปดาห์ก่อน" onclick="k8ApQ(\'w\',-1)">‹</button><span>' + dTh(wk) + ' – ' + dTh(ymdL(we)) + (QT.w === 0 ? ' · สัปดาห์นี้' : '') + '</span><button type="button" aria-label="สัปดาห์ถัดไป" onclick="k8ApQ(\'w\',1)"' + (QT.w >= 0 ? ' disabled' : '') + '>›</button></div></div>' +
+      '<div class="k8-apq-f"><span class="k8-apq-g">' + gch('', 'ม.4–5') + gch('4', 'ม.4') + gch('5', 'ม.5') + '</span><span class="k8-apq-c">' + chip('used', 'ใช้สิทธิ์แล้ว', cnt.used) + chip('full', 'ครบ 3 แล้ว', cnt.full) + chip('none', 'ยังไม่ใช้', cnt.none) + chip('all', 'ทั้งหมด', cnt.all) + '</span></div>' +
+      (list.length ? '<ul class="k8-apq-l">' + list.map((r) => '<li class="' + (r.used >= QLIM ? 'is-full' : r.used ? 'is-used' : '') + '"><div class="k8-apq-n"><b>' + esc(r.s.fullName || r.s.studentId) + '</b><span>ม.' + r.g + ' · ' + esc(r.s.studentId) + '</span></div>' +
+        '<div class="k8-apq-u" role="img" aria-label="ใช้สิทธิ์ ' + r.used + ' จาก ' + QLIM + ' ครั้ง">' + Array.from({ length: QLIM }, (_, i) => '<i class="' + (i < r.used ? 'on' : '') + '"></i>').join('') + '<em>' + Math.min(r.used, 99) + '/' + QLIM + '</em></div>' +
+        (r.ks.length ? '<div class="k8-apq-k">' + r.ks.map((k) => { const p = k.split('|'); const st = r.o[k]; return '<span class="' + (st === 'approved' ? 'is-ok' : 'is-wait') + '">' + esc(dTh(p[0])) + ' ' + esc(p[1]) + (st === 'approved' ? ' ✓' : ' ⏳') + '</span>'; }).join('') + '</div>' : '<div class="k8-apq-k is-none">ยังไม่ใช้สิทธิ์ · เหลือ ' + QLIM + ' ครั้ง</div>') + '</li>').join('') + '</ul>'
+        : '<p class="k8-apq-e">' + (S.length ? 'ไม่มีนักเรียนในกลุ่มนี้' : 'ยังไม่มีรายชื่อนักเรียน ม.4–ม.5 ในเครื่อง') + '</p>') + '</section>';
+  }
+  window.k8ApQ = function (k, v) { if (k === 'w') QT.w = Math.min(0, QT.w + v); else QT[k] = v; render(); };
   window.k8ApSel = function (id, on) { if (on) SEL.add(id); else SEL.delete(id); render(); };
   window.k8ApSelAll = function (on) { SEL.clear(); if (on) lates().forEach((l) => SEL.add(l.id)); render(); };
   window.k8ApSelDone = function () { SEL.clear(); lates().forEach((l) => { if (ns(l.status) !== 'pending') SEL.add(l.id); }); render(); };
@@ -3872,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.20';
+  const APP_VERSION = '21.21';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
