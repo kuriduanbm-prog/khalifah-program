@@ -3872,7 +3872,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.17';
+  const APP_VERSION = '21.18';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -17435,3 +17435,28 @@ try { const lf = document.getElementById("k8LoadFail"); if (lf) lf.remove(); } c
     }
   };
 })();
+
+/* v21.18 · มอนิเตอร์ผู้สแกนกิจกรรม (แอดมิน): บันทึกรายชื่อผู้เข้าร่วมเป็นรูปภาพ A4 (แยกไฟล์ทีละหน้า) */
+window.k8AttImg = async function () {
+  let L = []; try { L = currentAttendeesList || []; } catch (e) {}
+  if (!L.length) { try { showToast('ไม่มีรายชื่อผู้เข้าร่วมสำหรับบันทึก', 'warning'); } catch (e) {} return; }
+  let act = null; try { act = (activities || []).find((a) => a.id === currentViewingActivityId || a.activityId === currentViewingActivityId); } catch (e) {}
+  const title = (act && act.title) || 'กิจกรรม';
+  const gS = (g) => { const m = String(g || '').match(/(\d)/); return m ? 'ม.' + m[1] : (g || '-'); };
+  const byG = {}; L.forEach((x) => { const k = gS(x.grade); byG[k] = (byG[k] || 0) + 1; });
+  const ds = String((act && act.date) || new Date().toLocaleDateString('sv-SE')); const dm = ds.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const range = dm ? (+dm[3]) + ' ' + ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][+dm[2] - 1] + ' ' + (+dm[1] + 543) : ds;
+  const D = {
+    name: title, title: ['รายชื่อผู้เข้าร่วมกิจกรรม', act && act.type, act && act.location].filter(Boolean).join(' · '), range,
+    kpis: [{ l: 'เข้าร่วมแล้ว', v: String(L.length), s: 'คน' }].concat(Object.keys(byG).sort().slice(0, 3).map((k) => ({ l: k, v: String(byG[k]), s: 'คน' }))),
+    sections: [{ key: 'att', title: 'รายชื่อผู้เข้าร่วม · ' + title, color: '#0369a1',
+      cols: [['ที่', 6, 'c'], ['รหัสนักเรียน', 14, 'c'], ['ชื่อ - สกุล', 34, 'l'], ['ชั้น', 8, 'c'], ['วันที่', 14, 'c'], ['เวลา', 10, 'c'], ['ลงชื่อ', 14, 'c']],
+      rows: L.map((x, i) => ({ v: [i + 1, x.studentId || '-', x.studentName || '-', gS(x.grade), x.formattedDate || '-', x.formattedTime || '-', ''] })),
+      note: 'ข้อมูลจากการสแกน QR Code / เช็คชื่อในระบบ ณ เวลาที่บันทึกรูป' }]
+  };
+  try {
+    if (!window.k8Rep) throw new Error('k8Rep');
+    await window.k8Rep.run('jpg', D, 'ผู้เข้าร่วม_' + title.replace(/[\/\\?%*:|"<>\s]+/g, '_') + '_' + new Date().toLocaleDateString('sv-SE'));
+    try { showToast('บันทึกรูปภาพ A4 แล้ว', 'success'); } catch (e) {}
+  } catch (e) { try { showToast('บันทึกรูปภาพไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); } catch (x) {} }
+};
