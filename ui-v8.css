@@ -8721,3 +8721,22 @@ html[data-theme="dark"] .k8-qt-tabs{background:#1e293b !important}
 html[data-theme="dark"] .k8-qt-tabs button{color:#cbd5e1 !important}
 html[data-theme="dark"] .k8-qt-tabs button[aria-selected="true"]{background:#0f172a !important;color:#bae6fd !important}
 html[data-theme="dark"] .k8-qt-err{background:#2a1a0a !important;color:#fdba74 !important}
+
+/* v21.24 · สิทธิ์การลาบนการ์ดคำขอ */
+.k8-slq{display:flex;align-items:center;gap:8px;margin:8px 0 6px;padding:6px 10px;border-radius:10px;background:#f0f9ff;color:#075985;font-size:13px;line-height:1.4}
+.k8-slq b{color:#0c4a6e}
+.k8-slq-d{display:inline-flex;gap:3px;flex:none}
+.k8-slq-d i{width:10px;height:10px;border-radius:50%;background:#e2e8f0;border:1px solid #cbd5e1}
+.k8-slq-d i.on{background:#0369a1;border-color:#075985}
+.k8-slq.is-full{background:#fff7ed;color:#9a3412}.k8-slq.is-full b{color:#7c2d12}.k8-slq.is-full .k8-slq-d i.on{background:#f59e0b;border-color:#d97706}
+.k8-slq.is-over{background:#fef2f2;color:#991b1b}.k8-slq.is-over b{color:#7f1d1d}.k8-slq.is-over .k8-slq-d i.on{background:#dc2626;border-color:#b91c1c}
+html[data-theme="dark"] .k8-slq{background:#0c2a3e !important;color:#bae6fd !important}
+html[data-theme="dark"] .k8-slq b{color:#e0f2fe !important}
+html[data-theme="dark"] .k8-slq-d i{background:#334155 !important;border-color:#475569 !important}
+html[data-theme="dark"] .k8-slq-d i.on{background:#38bdf8 !important;border-color:#0ea5e9 !important}
+html[data-theme="dark"] .k8-slq.is-full{background:#2a1a0a !important;color:#fdba74 !important}
+html[data-theme="dark"] .k8-slq.is-full b{color:#fed7aa !important}
+html[data-theme="dark"] .k8-slq.is-full .k8-slq-d i.on{background:#f59e0b !important;border-color:#d97706 !important}
+html[data-theme="dark"] .k8-slq.is-over{background:#3b0d0d !important;color:#fecaca !important}
+html[data-theme="dark"] .k8-slq.is-over b{color:#fee2e2 !important}
+html[data-theme="dark"] .k8-slq.is-over .k8-slq-d i.on{background:#ef4444 !important;border-color:#dc2626 !important}

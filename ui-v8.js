@@ -3913,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.23';
+  const APP_VERSION = '21.24';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -13058,7 +13058,7 @@ window.k8HfMiss = function (slot) {
     if (ADM.open) {
       h += '<div class="k8-sl-ab"><div class="k8h-mini-seg">' + [['pending', 'รออนุมัติ ' + pend.length], ['now', 'อนุมัติแล้ว (ยังไม่สิ้นสุด) ' + now.length], ['hist', 'ประวัติ']].map(([k, l]) => '<button type="button" aria-pressed="' + (ADM.tab === k) + '" onclick="k8SlAdmTab(\'' + k + '\')">' + l + '</button>').join('') + '</div>' +
         (L.length ? '<ul class="k8-sl-list">' + L.map((x) => '<li><div class="k8-sl-top"><b>' + esc(x.name) + ' <small>' + esc(String(x.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.')) + ' · ' + esc(x.sid) + '</small></b>' + pill(x.status) + '</div><span class="k8-sl-when">' + esc(span(x)) + '</span><small>' + esc(x.type) + (x.where ? (/^หอพัก/.test(x.where) ? ' · <b class="k8-sl-dorm">อยู่หอพัก (ต้องเช็คละหมาด)</b>' : ' · อยู่' + esc(whereTxt(x.where))) : '') + (x.reason && x.reason !== x.type ? ' · ' + esc(x.reason) : '') + '</small>' + (x.createdAt && window.k8SlSent ? '<small class="k8-slsent">ส่งเมื่อ ' + esc(window.k8SlSent(x.createdAt)) + '</small>' : '') + window.k8SlRtBadge(x) + (x.by && x.status !== 'pending' ? '<small>' + (ST[x.status] || ST.pending)[0] + 'โดย ' + esc(x.by) + '</small>' : '') + window.k8LeaveDocsHtml(x.docs) +
-          (x.status === 'pending' ? '<div class="k8-sl-acts"><button type="button" class="is-ok" onclick="k8SlAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button>' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(\'' + esc(x.id) + '\')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : x.status === 'approved' && x.to >= t ? '<div class="k8-sl-acts"><button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'revoke\')">ยกเลิกการลา</button></div>' : '') + '</li>').join('') + '</ul>' : '<p class="k8-asum-empty">' + (ADM.tab === 'pending' ? 'ไม่มีคำขอรออนุมัติ' : 'ยังไม่มีรายการ') + '</p>') + '</div>';
+          (x.status === 'pending' ? window.k8SlQuota(x) + '<div class="k8-sl-acts"><button type="button" class="is-ok" onclick="k8SlAns(\'' + esc(x.id) + '\',\'approve\')">อนุมัติ</button>' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(\'' + esc(x.id) + '\')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'reject\')">ไม่อนุมัติ</button></div>' : x.status === 'approved' && x.to >= t ? '<div class="k8-sl-acts"><button type="button" class="is-no" onclick="k8SlAns(\'' + esc(x.id) + '\',\'revoke\')">ยกเลิกการลา</button></div>' : '') + '</li>').join('') + '</ul>' : '<p class="k8-asum-empty">' + (ADM.tab === 'pending' ? 'ไม่มีคำขอรออนุมัติ' : 'ยังไม่มีรายการ') + '</p>') + '</div>';
     }
     box.innerHTML = h;
   }
@@ -13118,6 +13118,20 @@ window.k8HfMiss = function (slot) {
   // v20.54 · แสดงสถานที่ลา (เน้น "หอพัก") + เวลาที่ส่งคำขอ
   window.k8SlSent = function (iso) { const d = new Date(iso); if (!iso || isNaN(d)) return ''; const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); const t = new Date(); const same = d.toDateString() === t.toDateString(); const y = new Date(t); y.setDate(t.getDate() - 1); return (same ? 'วันนี้' : d.toDateString() === y.toDateString() ? 'เมื่อวาน' : dTh2(ymd(d))) + ' ' + hm + ' น.'; };
   window.k8SlWhereChip = function (w) { w = String(w || '').trim(); if (!w) return ''; const dorm = /^หอพัก/.test(w); const home = /^บ้าน/.test(w); const t = w.replace(/^อื่น ๆ:\s*/, ''); return '<span class="k8-slw' + (dorm ? ' is-dorm' : '') + '">' + (dorm ? '🛏️ ลาอยู่หอพัก' : home ? '🏠 ลาอยู่บ้าน' : '📍 ลาอยู่ ' + esc(t)) + '</span>'; };
+  // v21.24 · สิทธิ์การลา 3 ครั้ง/สัปดาห์ (อาทิตย์–เสาร์ ตามวันเริ่มลา) · แสดงบนการ์ดคำขอก่อนกดอนุมัติ · ไม่นับไม่อนุมัติ/ยกเลิก/ลาให้ทุกคน
+  const SLQ = 3;
+  window.k8SlQuota = function (x) {
+    if (!x || !x.from) return '';
+    const d = new Date(String(x.from).slice(0, 10) + 'T12:00:00'); if (isNaN(d)) return ''; d.setDate(d.getDate() - d.getDay());
+    const ws = ymd(d); const e = new Date(d); e.setDate(e.getDate() + 6); const we = ymd(e);
+    const k = String(x.sid || '').replace(/\D/g, '').replace(/^0+/, '');
+    const L = (ADM.list || []).filter((y) => y && String(y.sid || '').replace(/\D/g, '').replace(/^0+/, '') === k && !/reject|cancel/.test(String(y.status || '')) && !/^SLB/.test(String(y.batch || '')) && String(y.from) >= ws && String(y.from) <= we)
+      .sort((a, b) => String(a.from).localeCompare(String(b.from)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    const n = L.length; const pos = L.findIndex((y) => y.id === x.id) + 1; const over = pos > SLQ;
+    const ap = L.filter((y) => y.status === 'approved').length;
+    return '<div class="k8-slq' + (over ? ' is-over' : n >= SLQ ? ' is-full' : '') + '" role="note"><span class="k8-slq-d" aria-hidden="true">' + Array.from({ length: SLQ }, (_, i) => '<i class="' + (i < Math.min(n, SLQ) ? 'on' : '') + '"></i>').join('') + '</span>' +
+      '<span>สิทธิ์ลาสัปดาห์นี้ <b>' + Math.min(n, 99) + '/' + SLQ + '</b>' + (pos ? ' · ใบนี้คือครั้งที่ ' + pos : '') + (ap ? ' · อนุมัติแล้ว ' + ap : '') + (over ? ' · <b>เกินสิทธิ์</b>' : '') + '</span></div>';
+  };
   const metaRow = (x) => { const w = window.k8SlWhereChip(x.where), t = window.k8SlSent(x.createdAt); return w || t ? '<div class="k8-ov-sl-meta">' + w + (t ? '<span class="k8-slsent">ส่งเมื่อ <time datetime="' + esc(x.createdAt) + '">' + esc(t) + '</time></span>' : '') + '</div>' : ''; };
   function paintOv() {
     const row = document.querySelector('#admin-tab-overview .k8-ov-row'); if (!row || !isAdm()) return;
@@ -13130,7 +13144,7 @@ window.k8HfMiss = function (slot) {
     const q = (v) => "'" + esc(v) + "'";
     let h = '<div class="hf-head"><h2 id="k8OvSlT">คำขอลาเรียนรออนุมัติ' + (pend.length ? ' <span class="k8-ov-sl-n">' + pend.length + '</span>' : '') + '</h2><button type="button" class="k8-ov-more" onclick="k8SldOpen()">สรุปการลารายวัน ›</button></div>';
     if (pend.length) {
-      h += pend.slice(0, 4).map((x) => '<article class="k8-ov-sl-it" style="--c:' + (OVC[x.type] || '#475569') + '"><div class="k8-ov-sl-top"><span class="k8-ov-sl-av" aria-hidden="true">' + esc(firstCh(x.name)) + '</span><div><b>' + esc(x.name || x.sid) + ' · ' + esc(sg(x.grade)) + '</b><small>' + (OVI[x.type] || '') + ' ' + esc(x.type) + ' · ' + esc(span2(x)) + '</small></div></div>' + metaRow(x) + window.k8SlRtBadge(x) + (x.reason && x.reason !== x.type ? '<p>“' + esc(x.reason) + '”</p>' : '') + window.k8LeaveDocsHtml(x.docs, 'is-sm') + '<div class="k8-ov-sl-act">' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(' + q(x.id) + ')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(' + q(x.id) + ',\'reject\')">ไม่อนุมัติ</button><button type="button" class="is-ok" onclick="k8SlAns(' + q(x.id) + ',\'approve\')">✓ อนุมัติ</button></div></article>').join('');
+      h += pend.slice(0, 4).map((x) => '<article class="k8-ov-sl-it" style="--c:' + (OVC[x.type] || '#475569') + '"><div class="k8-ov-sl-top"><span class="k8-ov-sl-av" aria-hidden="true">' + esc(firstCh(x.name)) + '</span><div><b>' + esc(x.name || x.sid) + ' · ' + esc(sg(x.grade)) + '</b><small>' + (OVI[x.type] || '') + ' ' + esc(x.type) + ' · ' + esc(span2(x)) + '</small></div></div>' + metaRow(x) + window.k8SlRtBadge(x) + (x.reason && x.reason !== x.type ? '<p>“' + esc(x.reason) + '”</p>' : '') + window.k8LeaveDocsHtml(x.docs, 'is-sm') + window.k8SlQuota(x) + '<div class="k8-ov-sl-act">' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(' + q(x.id) + ')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(' + q(x.id) + ',\'reject\')">ไม่อนุมัติ</button><button type="button" class="is-ok" onclick="k8SlAns(' + q(x.id) + ',\'approve\')">✓ อนุมัติ</button></div></article>').join('');
       if (pend.length > 4) h += '<button type="button" class="k8-ov-more" onclick="k8BellGo(\'sleaves\')">และอีก ' + (pend.length - 4) + ' คำขอ ›</button>';
     } else h += '<p class="k8-ov-sl-empty">✓ ไม่มีคำขอลาเรียนค้าง</p>';
     h += '<button type="button" class="k8-ov-qbtn" onclick="k8QtOpen()"><span aria-hidden="true">🎫</span><span><b>ตรวจสิทธิ์การลา &amp; แจ้งละหมาดย้อนหลัง</b><small>ม.4–ม.5 · รายสัปดาห์ · ใครใช้สิทธิ์ไปกี่ครั้ง</small></span><span aria-hidden="true">›</span></button>'; // v21.23
