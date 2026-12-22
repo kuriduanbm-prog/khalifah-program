@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.25'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.26'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -3871,6 +3871,7 @@ function prayerTimeCheck_(data, timestamp) {
   } else if (sentAt > 0 && Math.abs(now - sentAt) > 5 * 60000) {
     trueMs = claimed0 + (now - sentAt); out.push('นาฬิกาเครื่องไม่ตรง (คลาด ' + mn(now - sentAt) + ')');
   }
+  if (Number(data.slept) > 0 && !hasAge) out.push('เครื่องพักหน้าจอระหว่างรอส่ง ' + mn(Number(data.slept) * 60000) + ' · ใช้เวลาตอนถ่าย');
   if (now - trueMs > 15 * 60000) out.push('ส่งย้อนหลัง ' + mn(now - trueMs) + ' (ถ่ายตอนไม่มีเน็ต)');
   else if (trueMs - now > 5 * 60000) { out.push('เวลาถ่ายอยู่ในอนาคต ' + mn(trueMs - now)); trueMs = now; }
   return { flags: out.join(' · '), trueMs: trueMs, shifted: Math.abs(claimed0 - trueMs) > 5 * 60000 };
