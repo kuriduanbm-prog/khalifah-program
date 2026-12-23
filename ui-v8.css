@@ -8775,3 +8775,9 @@ html[data-theme="dark"] .k8-ovlp-who small,html[data-theme="dark"] .k8-ovlp-s{co
 html[data-theme="dark"] .k8-ovlp-a .is-no{background:#1e293b !important;color:#fca5a5 !important;border-color:#7f1d1d !important}
 html[data-theme="dark"] .k8-ovlp-more,html[data-theme="dark"] .k8-ovlp-lnk{color:#7dd3fc !important}
 html[data-theme="dark"] .k8-ovlp-n{border-color:#1e293b !important}
+/* v21.29 · ไอคอนแจ้งละหมาดย้อนหลังบนแถบบนสุด */
+.k8-lptop svg { width: 24px; height: 24px; }
+.k8-lptop svg circle { fill: #fff; }
+.k8-lptop.has-new { color: #0369a1; border-color: #7dd3fc; }
+.k8-lptop:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+html[data-theme="dark"] .k8-lptop svg circle { fill: #1e293b !important; }
