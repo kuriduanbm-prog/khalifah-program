@@ -3913,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.26';
+  const APP_VERSION = '21.27';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -13147,7 +13147,7 @@ window.k8HfMiss = function (slot) {
       h += pend.slice(0, 4).map((x) => '<article class="k8-ov-sl-it" style="--c:' + (OVC[x.type] || '#475569') + '"><div class="k8-ov-sl-top"><span class="k8-ov-sl-av" aria-hidden="true">' + esc(firstCh(x.name)) + '</span><div><b>' + esc(x.name || x.sid) + ' · ' + esc(sg(x.grade)) + '</b><small>' + (OVI[x.type] || '') + ' ' + esc(x.type) + ' · ' + esc(span2(x)) + '</small></div></div>' + metaRow(x) + window.k8SlRtBadge(x) + (x.reason && x.reason !== x.type ? '<p>“' + esc(x.reason) + '”</p>' : '') + window.k8LeaveDocsHtml(x.docs, 'is-sm') + window.k8SlQuota(x) + '<div class="k8-ov-sl-act">' + (x.retake ? '' : '<button type="button" class="is-rt" onclick="k8SlRetake(' + q(x.id) + ')">📷 ขอรูปใหม่</button>') + '<button type="button" class="is-no" onclick="k8SlAns(' + q(x.id) + ',\'reject\')">ไม่อนุมัติ</button><button type="button" class="is-ok" onclick="k8SlAns(' + q(x.id) + ',\'approve\')">✓ อนุมัติ</button></div></article>').join('');
       if (pend.length > 4) h += '<button type="button" class="k8-ov-more" onclick="k8BellGo(\'sleaves\')">และอีก ' + (pend.length - 4) + ' คำขอ ›</button>';
     } else h += '<p class="k8-ov-sl-empty">✓ ไม่มีคำขอลาเรียนค้าง</p>';
-    h += '<button type="button" class="k8-ov-qbtn" onclick="k8QtOpen()"><span aria-hidden="true">🎫</span><span><b>ตรวจสิทธิ์การลา &amp; แจ้งละหมาดย้อนหลัง</b><small>ม.4–ม.5 · รายสัปดาห์ · ใครใช้สิทธิ์ไปกี่ครั้ง</small></span><span aria-hidden="true">›</span></button>'; // v21.23
+    // v21.27 · ปุ่มตรวจสิทธิ์ย้ายไปอยู่หน้า อนุมัติ › ละหมาดย้อนหลัง เท่านั้น
     h += '<small class="k8-ov-sl-foot">' + (now.length ? 'วันนี้ลาอยู่ ' + now.length + ' คน · ' + now.slice(0, 2).map((x) => esc(String(x.name || '').split(' ')[0]) + ' (' + esc(sg(x.grade)) + ')').join(' · ') + (now.length > 2 ? ' · และอีก ' + (now.length - 2) : '') : 'วันนี้ไม่มีนักเรียนลา') + '</small>';
     box.innerHTML = h;
   }
