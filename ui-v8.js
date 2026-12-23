@@ -2166,8 +2166,8 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     const un = list.filter((s) => !sexOf(s));
     const SI = starInfo(); const winners = SI.last ? list.filter((x) => { const o = SI.by[norm(x.studentId)]; return o && o.last === SI.last; }) : [];
     const TMN = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; const wk = SI.last ? (function () { const d = new Date(SI.last + 'T12:00:00'); const e = new Date(d.getTime() + 5 * 864e5); return d.getDate() + (d.getMonth() !== e.getMonth() ? ' ' + TMN[d.getMonth()] : '') + '–' + e.getDate() + ' ' + TMN[e.getMonth()] + ' ' + String(e.getFullYear() + 543).slice(2); })() : '';
-    const starBar = winners.length ? '<section class="k8-ss-stars" aria-label="นักเรียนที่ได้ดาวละหมาดสัปดาห์ล่าสุด"><header><span class="k8-ss-starI" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><b>ได้ดาวละหมาดตรงเวลาครบสัปดาห์</b><em>' + esc(wk) + ' · ' + winners.length + ' คน</em></header><div>' +
-      winners.map((x) => '<button type="button" onclick="k8AsSelect(\'' + esc(cid(x.studentId)) + '\')">' + esc(window.k8BareName ? window.k8BareName(x) : x.fullName) + '<small>' + esc(shortG(x.grade)) + ' · ⭐' + SI.by[norm(x.studentId)].n + '</small></button>').join('') + '</div></section>' : '';
+    const starBar = winners.length ? '<details class="k8-ss-stars" aria-label="นักเรียนที่ได้ดาวละหมาดสัปดาห์ล่าสุด"' + (window.__k8SsOpen ? ' open' : '') + ' ontoggle="window.__k8SsOpen=this.open"><summary><span class="k8-ss-starI" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></span><b>ได้ดาวละหมาดตรงเวลาครบสัปดาห์</b><em>' + esc(wk) + ' · ' + winners.length + ' คน</em><span class="k8-ss-tg" aria-hidden="true"><span class="k8-ss-tg-o">ดูรายชื่อ</span><span class="k8-ss-tg-c">ซ่อน</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary><div>' +
+      winners.map((x) => '<button type="button" onclick="k8AsSelect(\'' + esc(cid(x.studentId)) + '\')">' + esc(window.k8BareName ? window.k8BareName(x) : x.fullName) + '<small>' + esc(shortG(x.grade)) + ' · ⭐' + SI.by[norm(x.studentId)].n + '</small></button>').join('') + '</div></details>' : '';
     box.innerHTML = starBar + '<p class="k8-p6-lg"><b>ละหมาด 6 วันล่าสุด</b> (ไม่นับวันเสาร์) · <i class="ok"></i>ตรงเวลา <i class="late"></i>สาย <i class="ex"></i>ลา/อุซุร <i class="miss"></i>ขาด <i class="na"></i>ยังไม่ถึงเวลา</p>' + '<div class="k8-ss-cols">' + col('ชาย', 'is-m', 'นักเรียนชาย') + col('หญิง', 'is-f', 'นักเรียนหญิง') + '</div>' +
       (un.length ? '<section class="k8-ss-col is-u"><header><span class="k8-ss-dot" aria-hidden="true"></span><b>ยังไม่ระบุเพศ</b><em>' + un.length + ' คน</em><button type="button" onclick="k8GxOpen()">ระบุเพศ ›</button></header><div class="k8-ss-list is-grid">' + un.map(card).join('') + '</div></section>' : '');
   }
@@ -3913,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.27';
+  const APP_VERSION = '21.28';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
