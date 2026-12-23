@@ -3913,7 +3913,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.25';
+  const APP_VERSION = '21.26';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -17623,4 +17623,41 @@ window.k8AttImg = async function () {
   };
   window.k8QtReload = function () { V.late = {}; V.lv = null; load(true); };
   window.k8QtClose = function () { const m = document.getElementById('k8Qt'); if (m) m.hidden = true; document.documentElement.classList.remove('k8fm-open'); };
+})();
+/* v21.26 · ภาพรวมแอดมิน: ไอคอน "แจ้งละหมาดย้อนหลัง" + จำนวนรออนุมัติ · อนุมัติ/ไม่อนุมัติได้ทันที */
+(function () {
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const js = (s) => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const ns = (st) => { try { return normalizeApprovalStatus(st); } catch (e) { return String(st || 'pending').toLowerCase(); } };
+  const isAdm = () => { try { return !!currentAdmin && !currentStudent; } catch (e) { return false; } };
+  const sg = (g) => { const m = String(g || '').match(/([1-6])\s*$/) || String(g || '').match(/([1-6])/); return m ? 'ม.' + m[1] : ''; };
+  const nm = (l) => { let n = l.studentName || ''; if (!n) try { const s = (allStudents || []).find((x) => String(x.studentId) === String(l.studentId)); if (s) n = s.fullName; } catch (e) {} return n || l.studentId || '-'; };
+  const gr = (l) => { if (l.grade) return sg(l.grade); try { const s = (allStudents || []).find((x) => String(x.studentId) === String(l.studentId)); return s ? sg(s.grade) : ''; } catch (e) { return ''; } };
+  const dTh = (d) => { const x = new Date(String(d || '') + 'T00:00:00'); return isNaN(x) ? (d || '') : x.getDate() + ' ' + ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][x.getMonth()]; };
+  const ICO = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5v2"/><path d="M13 7c-3.6 2-6 4.2-6 7h12c0-2.8-2.4-5-6-7z"/><path d="M6 27V14h14v13"/><path d="M11 27v-5a2 2 0 0 1 4 0v5"/><path d="M3 27h18"/><circle cx="24" cy="21" r="6" fill="#0369a1"/><path d="M24 18v3.2l2 1.4"/></svg>';
+  function list() { try { return (getPrayerApprovalsList() || []).filter((x) => x && ns(x.status) === 'pending' && !/^deleted/.test(String(x.status || ''))); } catch (e) { return []; } }
+  function paint() {
+    const row = document.querySelector('#admin-tab-overview .k8-ov-row'); if (!row || !isAdm()) return;
+    let box = document.getElementById('k8OvLp');
+    if (!box) { const sl = document.getElementById('k8OvSl'); const h = '<section class="hf-card k8-ovlp" id="k8OvLp" aria-labelledby="k8OvLpT"></section>'; if (sl) sl.insertAdjacentHTML('afterend', h); else row.insertAdjacentHTML('afterbegin', h); box = document.getElementById('k8OvLp'); }
+    const P = list().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    let h = '<button type="button" class="k8-ovlp-ico' + (P.length ? ' has' : '') + '" onclick="k8OvLpGo()" aria-label="แจ้งละหมาดย้อนหลัง รออนุมัติ ' + P.length + ' รายการ · เปิดหน้าอนุมัติ">' + ICO + (P.length ? '<span class="k8-ovlp-n">' + (P.length > 99 ? '99+' : P.length) + '</span>' : '') + '</button>' +
+      '<div class="k8-ovlp-b"><h2 id="k8OvLpT">แจ้งละหมาดย้อนหลัง</h2>';
+    if (P.length) {
+      h += '<p class="k8-ovlp-s">รออนุมัติ <b>' + P.length + '</b> รายการ</p><ul class="k8-ovlp-l">' + P.slice(0, 3).map((l) =>
+        '<li><span class="k8-ovlp-who"><b>' + esc(nm(l)) + '</b><small>' + esc([gr(l), l.prayerSlot || '', dTh(l.date)].filter(Boolean).join(' · ')) + (l.reasonPreset || l.reason ? ' · ' + esc(l.reasonPreset || l.reason) : '') + '</small></span>' +
+        '<span class="k8-ovlp-a"><button type="button" class="is-ok" onclick="k8OvLpAct(\'' + js(l.id) + '\',1)" aria-label="อนุมัติ ' + esc(nm(l)) + '">อนุมัติ</button><button type="button" class="is-no" onclick="k8OvLpAct(\'' + js(l.id) + '\',0)" aria-label="ไม่อนุมัติ ' + esc(nm(l)) + '">ไม่อนุมัติ</button></span></li>').join('') + '</ul>' +
+        (P.length > 3 ? '<button type="button" class="k8-ovlp-more" onclick="k8OvLpGo()">ดูทั้งหมด ' + P.length + ' รายการ ›</button>' : '');
+    } else h += '<p class="k8-ovlp-s is-ok">✓ ไม่มีคำขอค้าง · <button type="button" class="k8-ovlp-lnk" onclick="k8OvLpGo()">ดูประวัติ</button></p>';
+    box.innerHTML = h + '</div>';
+  }
+  window.k8OvLpGo = function () { try { switchAdminTab('approvals', document.getElementById('btnAdminTabApprovals')); } catch (e) {} try { k8ApTab('prayers'); } catch (e) {} };
+  window.k8OvLpAct = async function (id, ok) {
+    const fn = ok ? window.adminApprovePrayerRequest : window.adminRejectPrayerRequest; if (typeof fn !== 'function') return window.k8OvLpGo();
+    try { await fn(id); } catch (e) {} setTimeout(paint, 300); setTimeout(paint, 2500);
+  };
+  { const ro = window.renderAdminOverviewV8; if (typeof ro === 'function') window.renderAdminOverviewV8 = function () { const r = ro.apply(this, arguments); try { paint(); } catch (e) {} return r; }; }
+  { const ra = window.renderApprovalsV8; if (typeof ra === 'function') window.renderApprovalsV8 = function () { const r = ra.apply(this, arguments); try { paint(); } catch (e) {} return r; }; }
+  window.k8OvLpPaint = paint;
+  setInterval(() => { try { if (document.getElementById('k8OvLp') || document.querySelector('#admin-tab-overview .k8-ov-row')) paint(); } catch (e) {} }, 8000);
 })();
