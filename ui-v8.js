@@ -3927,7 +3927,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.34';
+  const APP_VERSION = '21.35';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8182,7 +8182,8 @@ window.k8RegBirthChange = function (v) {
   // v19.50 · แสดงรายชื่อทันที (รายชื่อมีในเครื่องอยู่แล้ว) · สถานะใช้ค่าล่าสุดที่จำไว้ระหว่างรอโหลด
   const RC = (d) => 'khalifah_roll_' + d;
   async function fetchRoll(date) {
-    const r = await gasApiCall('getPrayerRoll', { date: date, slot: ROLL_SLOT }, 25000);
+    let r = null; try { r = await gasApiCall('getPrayerRoll', { date: date, slot: ROLL_SLOT }, 45000); } catch (e) { r = null; }
+    if (!r || !r.success) { await new Promise((ok) => setTimeout(ok, 1500)); r = await gasApiCall('getPrayerRoll', { date: date, slot: ROLL_SLOT }, 45000); } // v21.35 · ลองซ้ำ 1 ครั้ง (ช่วงซุบฮิคนส่งพร้อมกันเยอะ)
     if (!r || !r.success) throw new Error((r && (r.message || r.error)) || 'โหลดไม่สำเร็จ');
     const m = {}; Object.keys(r.marks || {}).forEach((k) => { m[k] = r.marks[k].status; });
     try { localStorage.setItem(RC(date), JSON.stringify({ at: Date.now(), m })); } catch (e) {}
@@ -8193,7 +8194,7 @@ window.k8RegBirthChange = function (v) {
     try { const c = JSON.parse(localStorage.getItem(RC(date)) || 'null'); if (c && c.m) { R.saved = c.m; R.cached = true; } else R.saved = {}; } catch (e) { R.saved = {}; }
     render();
     try { const m = await fetchRoll(date); if (date !== R.date) return; R.saved = m; }
-    catch (e) { if (date !== R.date) return; R.err = /Unknown action|ไม่รู้จัก/i.test(String(e.message)) ? 'old' : 'net'; }
+    catch (e) { if (date !== R.date) return; R.err = /Unknown action|ไม่รู้จัก/i.test(String(e.message)) ? 'old' : 'net'; R.errMsg = String((e && e.message) || '').slice(0, 140); }
     R.loading = false; R.cached = false; render();
   }
   // โหลดรอไว้สำหรับแอดมิน (เปิดหน้ามาจะเห็นสถานะล่าสุดทันที)
@@ -8217,7 +8218,7 @@ window.k8RegBirthChange = function (v) {
       '<input type="search" class="k8-pr-q" placeholder="ค้นหาชื่อหรือรหัสนักเรียน" value="' + esc(R.q) + '" oninput="k8PrQ(this.value)">' +
       '</section>';
     if (R.err === 'old') h += '<div class="k8-tt-warn" role="alert"><b>ระบบหลังบ้านยังไม่รองรับการเช็คชื่อซุบฮิ</b><span>กรุณา Deploy ไฟล์ Code.gs ตัวล่าสุด (Manage deployments → New version)</span></div>';
-    else if (R.err === 'net') h += '<div class="k8-tt-warn" role="alert"><b>โหลดข้อมูลการเช็คไม่ได้</b><span>ตรวจสอบอินเทอร์เน็ต แล้วกด <button type="button" class="k8-bh-link" onclick="k8PrReload()">โหลดใหม่</button></span></div>';
+    else if (R.err === 'net') h += '<div class="k8-tt-warn" role="alert"><b>โหลดข้อมูลการเช็คไม่ได้</b><span>' + (R.errMsg && !/timeout|หมดเวลา|Failed to fetch|network|เครือข่าย/i.test(R.errMsg) ? 'สาเหตุ: ' + String(R.errMsg).replace(/[<>&]/g, '') + ' · ' : 'ระบบตอบช้าหรืออินเทอร์เน็ตไม่เสถียร · ') + 'กด <button type="button" class="k8-bh-link" onclick="k8PrReload()">โหลดใหม่</button> · ยังเช็คชื่อและกดบันทึกได้ตามปกติ</span></div>';
     h += '<section class="k8-pr-sum" aria-label="สรุป">' +
       '<span class="is-ontime"><b>' + cnt.ontime + '</b>ตรงเวลา</span><span class="is-late"><b>' + cnt.late + '</b>มาช้า</span><span class="is-leave"><b>' + cnt.leave + '</b>ลา</span><span class="is-absent"><b>' + cnt.absent + '</b>ไม่มา</span><span class="is-none"><b>' + cnt.none + '</b>ยังไม่เช็ค</span></section>';
     if (R.loading) h += '<p class="k8-pr-syncing" role="status">' + (R.cached ? 'กำลังอัปเดตสถานะล่าสุด…' : 'กำลังโหลดสถานะการเช็ค… (เลือกสถานะได้เลย)') + '</p>';

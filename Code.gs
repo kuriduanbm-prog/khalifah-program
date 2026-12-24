@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.34'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.35'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -4716,7 +4716,17 @@ function getPrayerRoll_(data) {
   const slot = formatPrayerTimeThai(data.slot || 'ซุบฮิ');
   const sheet = getSpreadsheet().getSheetByName(SHEETS.PRAYERS);
   const marks = {};
-  if (sheet) readPrayerRows_(sheet).forEach(function (r) {
+  // v21.35 · อ่านเฉพาะท้ายชีต (แถวใหม่อยู่ล่าง) เร็วกว่าอ่านทั้งชีตมาก · ถ้าท้ายชีตยังไม่ครอบวันนั้นค่อยอ่านทั้งหมด
+  let rows = [];
+  if (sheet) {
+    const n = sheet.getLastRow(), TAIL = 6000;
+    if (n - 1 > TAIL) {
+      rows = sheet.getRange(n - TAIL + 1, 1, TAIL, 16).getValues();
+      const first = formatSheetDate(rows[0][6]) || '';
+      if (!first || first >= date) rows = readPrayerRows_(sheet);
+    } else rows = readPrayerRows_(sheet);
+  }
+  rows.forEach(function (r) {
     if (formatSheetDate(r[6]) !== date || formatPrayerTimeThai(r[4]) !== slot) return;
     const k = String(r[1]).replace(/\D/g, '').replace(/^0+/, ''); if (!k) return;
     const st = String(r[14] || '');
