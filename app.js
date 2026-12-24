@@ -2099,7 +2099,7 @@ function handleSessionExpired(message) {
             if (!json || json.success !== false) return;
             if (json.code === 'AUTH_REQUIRED' && (currentStudent || currentAdmin)) {
               handleSessionExpired(json.message);
-            } else if (json.code === 'FORBIDDEN' && method === 'POST' && !/"action"\s*:\s*"(get|list)/.test(String(opts.body || ''))) {
+            } else if (json.code === 'FORBIDDEN' && method === 'POST' && !/"action"\s*:\s*"(get|list|ai[A-Z]|normalize|scan|ping)/.test(String(opts.body || '')) && Date.now() - (window.__k8LastTap || 0) < 8000) { // v21.36 · เตือนเฉพาะคำสั่งที่ผู้ใช้กดเอง ไม่เตือนงานเบื้องหลัง
               showToast(json.message || 'บัญชีของท่านไม่มีสิทธิ์ใช้งานคำสั่งนี้', 'error');
             }
           }).catch(() => {});
@@ -16231,3 +16231,5 @@ async function deleteEventFromDetail() {
     console.warn('Delete calendar from cloud failed:', err);
   }
 }
+/* v21.36 · เวลาที่ผู้ใช้แตะ/กดปุ่มล่าสุด (ใช้ตัดสินว่าจะเตือน "ไม่มีสิทธิ์" หรือไม่) */
+['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { window.__k8LastTap = Date.now(); }, true); });
