@@ -3927,7 +3927,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.36';
+  const APP_VERSION = '21.37';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -8456,7 +8456,7 @@ window.k8SafeSwitch = function (sets, removes) {
     const st = stash(); if (!st) return;
     try { window.k8SimClear && window.k8SimClear(); } catch (e) {} // v17.70 · ล้างทุกอย่างที่กดในโหมดจำลอง
     const sets = { khalifah_auth_role: st.role || 'admin' }; if (st.admin) sets.khalifah_current_admin = st.admin; if (st.token) sets.khalifah_session_token = st.token;
-    window.k8SafeSwitch(sets, ['khalifah_current_student', KEY]);
+    window.k8SafeSwitch(sets, ['khalifah_current_student', KEY, 'khalifah_all_students']); // v21.37 · ล้างรายชื่อที่ถูกจำกัดตามบัญชีที่ดูแทน
     try { sessionStorage.setItem('k8_after_preview', st.view || 'admin'); } catch (e) {}
     location.reload();
   };
@@ -12779,7 +12779,7 @@ window.k8HfMiss = function (slot) {
   function exitStaff() {
     const st = stash(); if (!st) return;
     const sets = { khalifah_current_admin: st.admin || null, khalifah_auth_role: st.role || 'admin' }; if (st.token) sets.khalifah_session_token = st.token;
-    window.k8SafeSwitch(sets, [KEY]);
+    window.k8SafeSwitch(sets, [KEY, 'khalifah_all_students']); // v21.37
     try { sessionStorage.setItem('k8_after_preview', 'admin'); } catch (e) {}
     location.reload();
   }
@@ -17728,4 +17728,24 @@ window.k8AttImg = async function () {
   window.k8OvLpPaint = paint;
   setInterval(() => { try { paint(); } catch (e) {} }, 4000);
   { const sw = window.switchAdminTab; if (typeof sw === 'function') window.switchAdminTab = function () { const r = sw.apply(this, arguments); try { setTimeout(paint, 50); } catch (e) {} return r; }; }
+})();
+
+/* v21.37 · ตรวจโทเค็นตอนเปิดแอป: แอดมินหลักแต่โทเค็นเป็นของบัญชีอื่น/โหมดดูแทนที่ค้าง (เช่น ออกจากโหมดดูแทนไม่ครบ)
+   → อาการ: รายชื่อนักเรียนหาย เห็นนักเรียนแค่ 1 คน ขึ้น "ไม่มีสิทธิ์" · แก้: คืนโทเค็นเดิมจากที่เก็บ หรือให้เข้าสู่ระบบใหม่ */
+(function () {
+  function payload(t) { try { const p = String(t || '').split('.')[1]; if (!p) return null; const b = p.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4))))); } catch (e) { return null; } }
+  function check() {
+    let a = null, s = null; try { a = currentAdmin; } catch (e) {} try { s = currentStudent; } catch (e) {}
+    if (!a || s || a.staffPreview || a.limited || a.isSubAdmin) return;
+    if (localStorage.getItem('k8_preview_stash')) return;
+    if (a.role !== 'SuperAdmin') return;
+    const p = payload(localStorage.getItem('khalifah_session_token')); if (!p) return;
+    const bad = p.pv || p.x || p.r !== 'admin';
+    if (!bad) return;
+    try { localStorage.removeItem('khalifah_all_students'); } catch (e) {}
+    try { showToast('บัญชีค้างอยู่ในโหมดดูแทน · กรุณาเข้าสู่ระบบแอดมินใหม่อีกครั้ง', 'error'); } catch (e) {}
+    setTimeout(() => { try { if (typeof handleSessionExpired === 'function') handleSessionExpired('บัญชีค้างอยู่ในโหมดดูแทน · กรุณาเข้าสู่ระบบแอดมินใหม่อีกครั้ง'); else if (typeof adminLogout === 'function') adminLogout(); } catch (e) {} }, 1500);
+  }
+  window.k8TokenCheck = check;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(check, 1200)); else setTimeout(check, 1200);
 })();
