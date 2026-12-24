@@ -2181,6 +2181,11 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
     box.innerHTML = '<div class="k8-as-dh"><span class="k8-as-av">' + esc(initialOf(s.fullName)) + '</span><span class="k8-as-dt"><b>' + esc(s.fullName) + '</b><span>' + esc(id) + ' · ' + esc(shortG(s.grade)) + '</span></span></div>' +
       '<dl class="k8-as-dl"><dt>โรงเรียน</dt><dd>' + esc(s.schoolName || s.school || '-') + '</dd><dt>ผู้ปกครอง</dt><dd>' + esc(s.parentPhone || '-') + '</dd><dt>มาเรียน</dt><dd>' + (ap == null ? '-' : ap + '% (มา ' + (a.present || 0) + ' · สาย ' + (a.late || 0) + ' · ลา ' + (a.leave || 0) + ' · ขาด ' + (a.absent || 0) + ')') + '</dd>' +
       '<dt>วันเกิด</dt><dd>' + (function () { const a = window.k8AgeOf && window.k8AgeOf(s.birthDate); if (!a) return '-'; const MN = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; return a.d + ' ' + MN[a.mo - 1] + ' ' + a.be + ' · <b>อายุ ' + a.y + ' ปี</b>'; })() + '</dd>' +
+      '<dt>คะแนนพฤติกรรม</dt><dd id="k8AsBeh">' + (function () { // v21.30
+        const r = window.k8BehScoreOf ? window.k8BehScoreOf(id) : null;
+        if (!r) { if (window.k8BehEnsure) window.k8BehEnsure().then(() => { const el = document.getElementById('k8AsBeh'); const q = window.k8BehScoreOf(id); if (el) el.innerHTML = q ? '<b style="font-size:15px">' + q.sc + '</b> / 100 <span class="k8-as-bhlv" style="color:' + q.c + ';background:' + q.bg + '">' + q.lv + '</span>' : '-'; }).catch(() => {}); return '<span style="color:#64748b">กำลังโหลด…</span>'; }
+        return '<b style="font-size:15px">' + r.sc + '</b> / 100 <span class="k8-as-bhlv" style="color:' + r.c + ';background:' + r.bg + '">' + r.lv + '</span>';
+      })() + '</dd>' +
       '<dt>ละหมาด 6 วัน</dt><dd>' + (pr[norm(s.studentId)] || 0) + ' / ' + (P6.dueN || 0) + ' เวลา <small style="color:#64748b">(ไม่นับวันเสาร์)</small></dd><dt>GPAX</dt><dd>' + gpax(s) + '</dd>' +
       (function () { // v20.05 · ลิงก์เฟซบุ๊ก
         const fb = window.k8FbOf ? window.k8FbOf(id) : '';
@@ -3913,7 +3918,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.29';
+  const APP_VERSION = '21.30';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -4149,6 +4154,9 @@ window.k8RegBirthChange = function (v) {
     return m;
   }
   const clamp = (n) => Math.max(0, Math.min(100, n));
+  // v21.30 · คะแนนพฤติกรรมรายคน (ให้การ์ดนักเรียนฝั่งแอดมินใช้) · คืน null ถ้ายังโหลดไม่เสร็จ
+  window.k8BehScoreOf = function (sid) { if (!B.loaded && !(B.logs && B.logs.length)) return null; const sc = clamp(100 + (scoreMap()[norm(sid)] || 0)); const lv = level(sc); return { sc: sc, lv: lv[0], c: lv[1], bg: lv[2] }; };
+  window.k8BehEnsure = function () { if (B.loaded) return Promise.resolve(); if (!B.loading) load(); return new Promise((ok) => { let n = 0; const t = setInterval(() => { if (!B.loading || ++n > 50) { clearInterval(t); ok(); } }, 300); }); };
   function students() { let list = B.students; if (!list || !list.length) { try { list = allStudents || []; } catch (e) { list = []; } } return list.filter((s) => s && s.studentId && !/ลาออก|สำเร็จ|พ้นสภาพ/.test(String(s.status || ''))); }
   const GR = ['ALL', 'มัธยมศึกษาปีที่ 1', 'มัธยมศึกษาปีที่ 2', 'มัธยมศึกษาปีที่ 3', 'มัธยมศึกษาปีที่ 4', 'มัธยมศึกษาปีที่ 5', 'มัธยมศึกษาปีที่ 6'];
   const gradeSelect = (val, key) => '<select onchange="k8BhSet(\'' + key + '\', this.value)" aria-label="ระดับชั้น">' + GR.map((g) => '<option value="' + g + '"' + (g === val ? ' selected' : '') + '>' + (g === 'ALL' ? 'ทุกชั้น' : shortG(g)) + '</option>').join('') + '</select>';
