@@ -524,7 +524,16 @@ setTimeout(() => window.k8LoadTermSetting && window.k8LoadTermSetting(), 1500);
       pages = st.pages; rakaat = st.rakaat; memNew = st.mem;
     }
     const memTot = Math.max(memLatest, Number(mine.memorization && mine.memorization.count) || 0);
-    const deeds = [['อ่านอัลกุรอาน', fmtNum(pages) + ' หน้า', '#b45309'], ['ท่องจำใหม่', memNew + ' ซูเราะห์', '#15803d', memTot ? 'สะสม ' + memTot + ' / 114' : ''], ['สุนัต', fmtNum(rakaat) + ' ร็อกอะฮ์', '#6d28d9']];
+    // v21.32 · แสดงยอดช่วงที่กว้างกว่าไว้ใต้ตัวเลข (เดิมแท็บ "วันนี้" ขึ้น 0 ทั้งที่สัปดาห์นี้บันทึกแล้ว ดูเหมือนข้อมูลหาย)
+    let wide = null, wideLb = '';
+    if (typeof window.k8HasanatStats === 'function' && hfState.period !== 'month') {
+      const ymdW = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const rw = periodRange(hfState.period === 'day' ? 'week' : 'month', now);
+      try { wide = window.k8HasanatStats(ymdW(rw.start), ymdW(rw.end)); wideLb = hfState.period === 'day' ? 'สัปดาห์นี้ ' : 'เดือนนี้ '; } catch (e) { wide = null; }
+    }
+    const pLb = hfState.period === 'day' ? 'วันนี้' : hfState.period === 'week' ? 'สัปดาห์นี้' : 'เดือนนี้';
+    const wsub = (k, u) => wide ? wideLb + fmtNum(wide[k]) + ' ' + u : '';
+    const deeds = [['อ่านอัลกุรอาน · ' + pLb, fmtNum(pages) + ' หน้า', '#b45309', wsub('pages', 'หน้า')], ['ท่องจำใหม่ · ' + pLb, memNew + ' ซูเราะห์', '#15803d', [wsub('mem', 'ซูเราะห์'), memTot ? 'สะสม ' + memTot + ' / 114' : ''].filter(Boolean).join(' · ')], ['สุนัต · ' + pLb, fmtNum(rakaat) + ' ร็อกอะฮ์', '#6d28d9', wsub('rakaat', 'ร็อกอะฮ์')]];
     document.getElementById('hfDeeds').innerHTML = deeds.map(([label, value, ink, sub]) =>
       '<button type="button" class="hf-deed" onclick="switchView(\'hasanat\')"><span>' + label + '</span><b style="color:' + ink + '">' + esc(value) + '</b>' + (sub ? '<small class="hf-deed-sub">' + esc(sub) + '</small>' : '') + '</button>'
     ).join('');
@@ -3918,7 +3927,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.31';
+  const APP_VERSION = '21.32';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
