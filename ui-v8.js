@@ -3927,7 +3927,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.32';
+  const APP_VERSION = '21.33';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -16711,7 +16711,7 @@ window.k8PdWho = function (sid) {
       const inS = {}; students.forEach((x) => { inS[nid(x.sid)] = 1; });
       const behavior = D.logs.filter((l) => l && l.status !== 'cancelled' && Number(l.points) < 0 && String(l.date || '') >= f.from && String(l.date || '') <= f.to && inS[nid(l.studentId)])
         .map((l) => ({ sid: String(l.studentId), date: String(l.date || ''), time: String(l.time || ''), cat: D.cat(l.cat), title: l.title || '', points: Number(l.points) || 0, note: l.note || '', by: l.byName || l.by || '', photo: l.photoUrl || '' }));
-      r = { success: true, type: 'behavior', grade: f.grade, from: f.from, to: f.to, students: students, behavior: behavior };
+      r = { success: true, type: 'behavior', grade: f.grade, from: f.from, to: f.to, students: students, behavior: behavior, note: 'คะแนนคงเหลือปัจจุบัน = 100 − คะแนนที่ถูกหัก + คะแนนที่ได้เพิ่ม ทั้งภาคเรียนนี้ (ไม่นับรายการที่ยกเลิก)' };
       LAST = { key, at: Date.now(), raw: r };
       return build(localFilter(r));
     }
@@ -16763,13 +16763,15 @@ window.k8PdWho = function (sid) {
     if (r.type === 'behavior') { // v21.31
       const Bm = {}; (r.behavior || []).forEach((b) => { const o = Bm[nid(b.sid)] || (Bm[nid(b.sid)] = { n: 0, pts: 0, last: '' }); o.n++; o.pts += b.points; if (b.date > o.last) o.last = b.date; });
       const hit = S.filter((s) => Bm[nid(s.sid)]).sort((a, b) => Bm[nid(a.sid)].pts - Bm[nid(b.sid)].pts || String(a.grade).localeCompare(String(b.grade)));
-      sec.push({ title: 'สรุปรายบุคคล · ถูกหักคะแนน ' + hit.length + ' คน (จาก ' + S.length + ' คน)', cols: ['ลำดับ', 'รหัส', 'ชื่อ - นามสกุล', 'ชั้น', 'จำนวนครั้ง', 'คะแนนที่ถูกหัก', 'ครั้งล่าสุด'], num: [4, 5],
-        rows: hit.map((s, i) => { const o = Bm[nid(s.sid)]; return [i + 1, s.sid, s.name, gS(s.grade), o.n, o.pts, dTh(o.last)]; }) });
+      const left = (sid) => { const q = window.k8BehScoreOf ? window.k8BehScoreOf(sid) : null; return q ? q.sc + ' / 100' : '-'; }; // v21.33 · คะแนนคงเหลือปัจจุบัน (ภาคเรียนนี้)
+      const lvl = (sid) => { const q = window.k8BehScoreOf ? window.k8BehScoreOf(sid) : null; return q ? q.lv : ''; };
+      sec.push({ title: 'สรุปรายบุคคล · ถูกหักคะแนน ' + hit.length + ' คน (จาก ' + S.length + ' คน)', cols: ['ลำดับ', 'รหัส', 'ชื่อ - นามสกุล', 'ชั้น', 'จำนวนครั้ง', 'คะแนนที่ถูกหัก (ช่วงนี้)', 'คะแนนคงเหลือปัจจุบัน (เต็ม 100)', 'ระดับ', 'ครั้งล่าสุด'], num: [4, 5, 6],
+        rows: hit.map((s, i) => { const o = Bm[nid(s.sid)]; return [i + 1, s.sid, s.name, gS(s.grade), o.n, o.pts, left(s.sid), lvl(s.sid), dTh(o.last)]; }) });
       const Cm = {}; (r.behavior || []).forEach((b) => { const k = b.cat + '|' + b.title; const o = Cm[k] || (Cm[k] = { cat: b.cat, title: b.title, n: 0, pts: 0, who: {} }); o.n++; o.pts += b.points; o.who[nid(b.sid)] = 1; });
       sec.push({ title: 'สรุปตามหัวข้อที่ถูกหัก', cols: ['ลำดับ', 'หมวด', 'หัวข้อ', 'จำนวนครั้ง', 'จำนวนคน', 'คะแนนรวม'], num: [3, 4, 5],
         rows: Object.keys(Cm).map((k) => Cm[k]).sort((a, b) => b.n - a.n).map((o, i) => [i + 1, o.cat, o.title, o.n, Object.keys(o.who).length, o.pts]) });
       sec.push({ title: 'บันทึกการหักคะแนนทั้งหมด ' + (r.behavior || []).length + ' รายการ', detail: true, link: 9, cols: ['วันที่', 'เวลา', 'รหัส', 'ชื่อ - นามสกุล', 'ชั้น', 'หมวด', 'หัวข้อ', 'คะแนน', 'หมายเหตุ / ผู้บันทึก'], num: [7],
-        rows: (r.behavior || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((b) => { const w = who(b.sid); return [dTh(b.date), String(b.time || '').slice(0, 5), w.sid || b.sid, w.name, gS(w.grade), b.cat, b.title, b.points, [b.note, b.by ? 'โดย ' + b.by : ''].filter(Boolean).join(' · '), b.photo]; }) });
+        rows: (r.behavior || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((b) => { const w = who(b.sid); const tm = (function (t) { t = String(t || ''); if (/T.*(Z|[+-]\d\d:?\d\d)$/.test(t)) { const d = new Date(t); if (!isNaN(d)) return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } return (t.match(/(\d{1,2}:\d{2})/) || [])[1] || ''; })(b.time); return [dTh(b.date), tm, w.sid || b.sid, w.name, gS(w.grade), b.cat, b.title, b.points, [b.note, b.by ? 'โดย ' + b.by : ''].filter(Boolean).join(' · '), b.photo]; }) });
     }
     const gTxt = r.grade && r.grade !== 'all' ? gS(r.grade) : 'ทุกระดับชั้น';
     const gSel = ($('exportGender') || {}).value || 'all';
