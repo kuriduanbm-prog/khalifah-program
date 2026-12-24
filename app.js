@@ -13228,7 +13228,7 @@ function setAdminPrayerMode(mode) {
   const btnFails = document.getElementById('btnPrayerModeFails'); const secFails = document.getElementById('adminPrayerFailsSection');
   if (btnFails) btnFails.classList.toggle('active', mode === 'fails');
   if (secFails) secFails.style.display = mode === 'fails' ? 'block' : 'none';
-  if (mode === 'fails') { try { window.k8PfOpen && window.k8PfOpen(); } catch (e) {} return; }
+  if (mode === 'fails') { try { window.k8PflOpen && window.k8PflOpen(); } catch (e) {} return; }
 
   if (mode === 'daily') {
     renderAdminPrayerDailyDashboard();

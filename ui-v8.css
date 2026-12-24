@@ -8784,3 +8784,17 @@ html[data-theme="dark"] .k8-lptop svg circle { fill: #1e293b !important; }
 /* v21.30 · คะแนนพฤติกรรมในการ์ดนักเรียน (แอดมิน) */
 .k8-as-bhlv{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;vertical-align:1px}
 html[data-theme="dark"] .k8-as-bhlv{filter:brightness(.95) !important}
+/* v21.34 · นักเรียนลงผลงานเอง */
+#k8PfSModal { z-index: 1300 !important; }
+.k8-pf-mine { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; margin: 0 0 12px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #b45309, #d97706); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px -10px rgba(180, 83, 9, .8); }
+.k8-pf-mine span { font-size: 18px; line-height: 1; }
+.k8-pf-mine:focus-visible, .k8-pf-mydel:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+.k8-pf-tag.is-self { color: #0369a1; background: #e0f2fe; }
+.k8-pf-mydel { align-self: flex-start; border: 1px solid #fecaca; background: #fff; color: #b91c1c; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 600; padding: 2px 10px; cursor: pointer; }
+.k8-pf-selfnote { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fffbeb; color: #92400e; font-size: 13px; }
+html[data-theme="dark"] .k8-pf-tag.is-self { background: #0c4a6e !important; color: #e0f2fe !important; }
+html[data-theme="dark"] .k8-pf-mydel { background: #1e293b !important; color: #fca5a5 !important; border-color: #7f1d1d !important; }
+html[data-theme="dark"] .k8-pf-selfnote { background: #422006 !important; color: #fde68a !important; }
+.k8-pf-tagrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.k8-pf-tagrow .k8-pf-tag, .k8-pf-tagrow .k8-pf-mydel { align-self: center; }
+.k8-pf-mydel { margin-left: auto; }

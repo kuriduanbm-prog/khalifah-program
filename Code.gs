@@ -12,7 +12,7 @@ const TARGET_SPREADSHEET_ID = '1s8p3EYESW7z2oiLVyzfFIPXck5eyeGxxU98lkkzw-ss';
 // ตั้งค่าที่: Apps Script > ⚙️ Project Settings > Script Properties > เพิ่ม MASTER_ADMIN_PASS
 // (ดูฟังก์ชัน setupSecurity() ด้านล่างสำหรับขั้นตอนตั้งค่าครั้งแรก)
 const SCHEMA_VERSION = '11.0';
-const CODE_VERSION = '21.26'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
+const CODE_VERSION = '21.34'; // รุ่นของไฟล์ Code.gs · แอปใช้ตรวจว่า Deploy ตัวล่าสุดแล้วหรือยัง
 
 /**
  * ฟังก์ชันสำหรับกด "เรียกใช้ (Run)" ครั้งแรกใน Apps Script เพื่อเปิดสิทธิ์ส่งอีเมลอัตโนมัติ (GmailApp & MailApp)
@@ -1287,7 +1287,7 @@ const ACTION_ACCESS = {
   getMyDream: 'student', saveMyDream: 'student', getDreams: 'staff',
   getHalaqahSessions: 'student', halaqahCheckIn: 'student', getMyHalaqah: 'student',
   saveHalaqahSession: 'staff', deleteHalaqahSession: 'staff', getHalaqahQr: 'staff', getHalaqahRoster: 'staff', markHalaqah: 'staff', deleteHalaqahDay: 'staff', skipHalaqahDay: 'staff',
-  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', retakeStudentLeaveDoc: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', regradePrayerLate: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'staff', deletePortfolio: 'staff', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
+  getMyNotifications: 'student', getMyClassLeaves: 'student', getMyDorm: 'student', getHalaqahReport: 'admin', requestStudentLeave: 'student', attachStudentLeaveDoc: 'student', getMyStudentLeaves: 'student', cancelStudentLeave: 'student', getStudentLeaves: 'staff', respondStudentLeave: 'admin', retakeStudentLeaveDoc: 'admin', bulkStudentLeave: 'admin', cancelBulkStudentLeave: 'admin', bulkTeacherLeave: 'admin', regradePrayerLate: 'admin', cancelBulkTeacherLeave: 'admin', listBulkTeacherLeave: 'admin', setStudentDorm: 'admin', requestPeriodSwap: 'staff', respondPeriodSwap: 'staff', getPeriodSwaps: 'staff', getMyPortfolio: 'student', addPortfolio: 'student', deletePortfolio: 'student', getPortfolioList: 'staff', markNotificationRead: 'student', getPolicy: 'student', acknowledgePolicy: 'student',
   sendNotification: 'admin', listSentNotifications: 'admin', deleteNotification: 'admin', deleteNotifications: 'admin', getPolicyAckSummary: 'staff',
   // แอดมินหลักเท่านั้น
   updateLogo: 'owner', batchSync: 'owner',
@@ -4134,6 +4134,8 @@ function pfRows_() { const sh = pfSheet_(); if (sh.getLastRow() < 2) return []; 
 function addPortfolio_(d, session) {
   d = d || {};
   const title = cleanVal(d.title).substring(0, 160); if (!title) return { success: false, message: 'กรุณาใส่ชื่อผลงาน/เกียรติบัตร' };
+  // v21.34 · นักเรียนลงผลงานของตัวเองได้ (บังคับเป็นรหัสตัวเองเท่านั้น)
+  if (session && session.role === 'student') d.studentIds = [session.userId];
   const ids = (Array.isArray(d.studentIds) ? d.studentIds : []).map(cleanVal).filter(Boolean).slice(0, 300);
   if (!ids.length) return { success: false, message: 'เลือกนักเรียนอย่างน้อย 1 คน' };
   const date = /^\d{4}-\d{2}-\d{2}$/.test(cleanVal(d.date)) ? cleanVal(d.date) : Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
@@ -4145,7 +4147,7 @@ function addPortfolio_(d, session) {
   if (stu && stu.getLastRow() > 1) stu.getRange(2, 1, stu.getLastRow() - 1, 4).getValues().forEach(function (r) { info[cleanVal(r[0]).replace(/^0+/, '')] = { id: cleanVal(r[0]), name: cleanVal(r[1]), grade: cleanVal(r[3]) }; });
   const now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
   const rows = []; const miss = [];
-  ids.forEach(function (sid, i) { const st = info[sid.replace(/^0+/, '')]; if (!st) { miss.push(sid); return; } rows.push(['PF-' + Date.now() + '-' + i, st.id, st.name, st.grade, title, cat, level, date, cleanVal(d.award).substring(0, 120), urls.join('\n'), cleanVal(d.note).substring(0, 300), session.userId, cleanVal(session.name || session.userId), now, 'active']); });
+  ids.forEach(function (sid, i) { const st = info[sid.replace(/^0+/, '')]; if (!st) { miss.push(sid); return; } rows.push(['PF-' + Date.now() + '-' + i, st.id, st.name, st.grade, title, cat, level, date, cleanVal(d.award).substring(0, 120), urls.join('\n'), cleanVal(d.note).substring(0, 300), session.userId, session.role === 'student' ? (cleanVal(session.name) || 'นักเรียน') + ' (บันทึกเอง)' : cleanVal(session.name || session.userId), now, 'active']); });
   if (!rows.length) return { success: false, message: 'ไม่พบนักเรียนที่เลือก' };
   const sh = pfSheet_(); const nr = sh.getLastRow() + 1;
   sh.getRange(nr, 2, rows.length, 1).setNumberFormat('@'); sh.getRange(nr, 1, rows.length, PF_HEAD_.length).setValues(rows);
@@ -4155,7 +4157,7 @@ function deletePortfolio_(id, session) {
   const sh = pfSheet_(); if (sh.getLastRow() < 2) return { success: false, message: 'ไม่พบรายการ' };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues();
   for (let i = 0; i < rows.length; i++) if (cleanVal(rows[i][0]) === cleanVal(id)) {
-    if (session.role !== 'admin' && cleanVal(rows[i][11]) !== session.userId) return { success: false, code: 'FORBIDDEN', message: 'ลบได้เฉพาะรายการที่คุณบันทึก' };
+    if (session.role !== 'admin' && cleanVal(rows[i][11]) !== session.userId && !(session.role === 'student' && cleanVal(rows[i][11]).replace(/^0+/, '') === String(session.userId).replace(/^0+/, ''))) return { success: false, code: 'FORBIDDEN', message: 'ลบได้เฉพาะรายการที่คุณบันทึก' };
     sh.getRange(i + 2, 15).setValue('deleted'); return { success: true, message: 'ลบรายการแล้ว' };
   }
   return { success: false, message: 'ไม่พบรายการ' };

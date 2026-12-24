@@ -3927,7 +3927,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.33';
+  const APP_VERSION = '21.34';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -11075,7 +11075,7 @@ window.k8HfMiss = function (slot) {
     const view = document.getElementById('view-admin'); if (!view) return;
     if (l === 'school') {
       // ดูอย่างเดียว: ซ่อนทุกปุ่มที่เพิ่ม/แก้ไข/ลบ/ส่งข้อมูล
-      const RO_SCHOOL = new RegExp(RO_EXEC.source + '|openAdminAdd|k8NewStaff|k8NsSave|k8Bh(Open|Add|Pick|Rule|Save|New)|k8PrMark|k8PrEdit|markPrayer|addPrayer|updatePrayer|k8Pdx|k8PdEdit|k8PdAdd|k8PfAdd|approve|Approve|reject|Reject|saveSetting|k8Ap|k8PreviewStudent|k8Gx');
+      const RO_SCHOOL = new RegExp(RO_EXEC.source + '|openAdminAdd|k8NewStaff|k8NsSave|k8Bh(Open|Add|Pick|Rule|Save|New)|k8PrMark|k8PrEdit|markPrayer|addPrayer|updatePrayer|k8Pdx|k8PdEdit|k8PdAdd|k8PflAdd|k8PfSave|k8PfDel|approve|Approve|reject|Reject|saveSetting|k8Ap|k8PreviewStudent|k8Gx');
       view.querySelectorAll('.admin-content-tab button, .admin-content-tab [onclick]').forEach((b) => { const oc = String(b.getAttribute('onclick') || ''); if (RO_SCHOOL.test(oc) && !b.dataset.k8ro) { b.dataset.k8ro = '1'; b.style.setProperty('display', 'none', 'important'); } });
       document.querySelectorAll('.k8-pr-tools button').forEach((b) => { const oc = String(b.getAttribute('onclick') || ''); if (!/prayer-rank|k8DmOpen/.test(oc)) b.style.setProperty('display', 'none', 'important'); });
       ['btnPrayerModeApprovals'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.setProperty('display', 'none', 'important'); });
@@ -11864,18 +11864,24 @@ window.k8HfMiss = function (slot) {
     const L = P.tab === 'cert' ? all.filter((x) => x.kind === 'cert') : P.tab === 'act' ? all.filter((x) => x.kind === 'act') : all;
     const lvUp = items.filter((x) => x.level && x.level !== 'school').length;
     let h = '<section class="k8-pf-kpi"><div><b>' + acts.length + '</b><small>กิจกรรมที่เข้าร่วม</small></div><div><b>' + items.length + '</b><small>เกียรติบัตร/ผลงาน</small></div><div><b>' + lvUp + '</b><small>ระดับเขตขึ้นไป</small></div></section>' +
+      (isMine() ? '<button type="button" class="k8-pf-mine" onclick="k8PfSelfOpen()"><span aria-hidden="true">＋</span> เพิ่มผลงานของฉัน</button>' : '') +
       '<div class="k8-asum-tabs" role="tablist">' + [['all', 'ทั้งหมด'], ['cert', 'เกียรติบัตร'], ['act', 'กิจกรรม']].map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (P.tab === k) + '" onclick="k8PfTab(\'' + k + '\')">' + l + '</button>').join('') + '</div>';
-    if (!L.length) { B.innerHTML = h + '<p class="k8-asum-empty">' + (P.tab === 'act' ? 'ยังไม่มีกิจกรรมที่สแกนเข้าร่วม' : 'ยังไม่มีเกียรติบัตร · อาจารย์จะสแกนเก็บไว้ให้ที่นี่') + '</p>'; return; }
+    if (!L.length) { B.innerHTML = h + '<p class="k8-asum-empty">' + (P.tab === 'act' ? 'ยังไม่มีกิจกรรมที่สแกนเข้าร่วม' : 'ยังไม่มีเกียรติบัตร · กด “＋ เพิ่มผลงานของฉัน” เพื่อลงเองได้เลย') + '</p>'; return; }
     let yr = ''; P.ph = [];
     h += L.map((x) => {
       const y = year(x.date); const head = y && y !== yr ? '<h3 class="k8-pf-yr">ปี ' + y + '</h3>' : ''; yr = y || yr;
       if (x.kind === 'act') return head + '<article class="k8-pf-it is-act"><span class="k8-pf-ico" aria-hidden="true">🎯</span><div><b>' + esc(x.title) + '</b><small>' + esc(dTh(x.date)) + (x.location ? ' · ' + esc(x.location) : '') + '</small><span class="k8-pf-tag">เข้าร่วมกิจกรรม</span></div></article>';
       const c = CAT[x.cat] || CAT.other;
-      return head + '<article class="k8-pf-it is-cert"><span class="k8-pf-ico" style="background:' + c[1] + '1a;color:' + c[1] + '" aria-hidden="true">🏅</span><div><b>' + esc(x.title) + '</b><small>' + esc(dTh(x.date)) + ' · ระดับ' + esc(LV[x.level] || LV.school) + (x.award ? ' · ' + esc(x.award) : '') + '</small><span class="k8-pf-tag" style="color:' + c[1] + '">' + c[0] + '</span>' + (x.note ? '<p>' + esc(x.note) + '</p>' : '') +
+      return head + '<article class="k8-pf-it is-cert"><span class="k8-pf-ico" style="background:' + c[1] + '1a;color:' + c[1] + '" aria-hidden="true">🏅</span><div><b>' + esc(x.title) + '</b><small>' + esc(dTh(x.date)) + ' · ระดับ' + esc(LV[x.level] || LV.school) + (x.award ? ' · ' + esc(x.award) : '') + '</small><span class="k8-pf-tagrow"><span class="k8-pf-tag" style="color:' + c[1] + '">' + c[0] + '</span>' + (selfBy(x) ? '<span class="k8-pf-tag is-self">บันทึกเอง</span><button type="button" class="k8-pf-mydel" onclick="k8PfMyDel(\'' + esc(x.id) + '\')" aria-label="ลบผลงาน ' + esc(x.title) + '">ลบ</button>' : '') + '</span>' + (x.note ? '<p>' + esc(x.note) + '</p>' : '') +
         ((x.files || []).length ? (function () { const k = P.ph.push({ files: x.files, title: x.title }) - 1; return '<div class="k8-pf-ph">' + x.files.map((u, i) => '<button type="button" onclick="k8PfView(' + k + ',' + i + ')" aria-label="ดูรูปที่ ' + (i + 1) + ' ของ ' + esc(x.title) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>').join('') + '</div>' + (x.files.length > 1 ? '<button type="button" class="k8-pf-dlall" onclick="k8PfDlAll(' + k + ')">⬇ โหลดรูปทั้งหมด (' + x.files.length + ')</button>' : ''); })() : '') + '<small class="k8-pf-by">บันทึกโดย ' + esc(x.byName || '-') + '</small></div></article>';
     }).join('');
     B.innerHTML = h;
   }
+  // v21.34 · นักเรียนลงผลงานเอง
+  function isMine() { try { return !!currentStudent && !!stu() && norm(stu().studentId) === norm(currentStudent.studentId); } catch (e) { return false; } }
+  function selfBy(x) { try { return isMine() && x && x.by && norm(x.by) === norm(currentStudent.studentId); } catch (e) { return false; } }
+  window.k8PfMyDel = async function (id) { if (!window.confirm('ลบผลงานนี้ออกจากแฟ้มผลงาน?')) return; let r = null; try { r = await gasApiCall('deletePortfolio', { id }, 30000); } catch (e) {} if (r && r.success) { toast('ลบผลงานแล้ว', 'success'); if (P.data) P.data.items = (P.data.items || []).filter((x) => x.id !== id); render(); load(); } else toast((r && r.message) || 'ลบไม่สำเร็จ', 'error'); };
+  window.k8PfReload = function () { load(); };
   async function load() {
     const s = stu(); if (!s) return;
     const ck = 'k8_pf_' + norm(s.studentId);
@@ -11905,7 +11911,8 @@ window.k8HfMiss = function (slot) {
   function sRender() {
     const B = document.getElementById('k8PfSBody'); if (!B) return;
     let h = '<div class="k8-sw-tabs">' + [['new', '＋ เก็บเกียรติบัตร'], ['mine', 'ที่บันทึกไว้']].map(([k, l]) => '<button type="button" aria-pressed="' + (F.tab === k) + '" onclick="k8PfSTab(\'' + k + '\')">' + l + '</button>').join('') + '</div>';
-    if (F.tab === 'mine') {
+    if (F.self) h = '<p class="k8-pf-selfnote">ผลงานนี้จะอยู่ในแฟ้มผลงานของคุณ และขึ้นป้าย “บันทึกเอง” ให้อาจารย์เห็น</p>';
+    if (F.tab === 'mine' && !F.self) {
       const L = F.list; h += !L ? '<p class="k8-asum-empty">กำลังโหลด…</p>' : !L.length ? '<p class="k8-asum-empty">ยังไม่มีรายการ</p>' :
         L.map((x) => '<article class="k8-pf-it is-cert"><span class="k8-pf-ico" aria-hidden="true">🏅</span><div><b>' + esc(x.title) + '</b><small>' + esc(x.studentName) + ' · ' + esc(String(x.grade).replace('มัธยมศึกษาปีที่ ', 'ม.')) + ' · ' + esc(dTh(x.date)) + '</small>' + ((x.files || []).length ? '<div class="k8-pf-ph">' + x.files.slice(0, 2).map((u) => '<img src="' + esc(u) + '" alt="" loading="lazy">').join('') + '</div>' : '') + '<button type="button" class="k8-pf-del" onclick="k8PfDel(\'' + esc(x.id) + '\')">ลบ</button></div></article>').join('');
       B.innerHTML = h; return;
@@ -11919,16 +11926,24 @@ window.k8HfMiss = function (slot) {
       '<div class="k8-sw-l"><span>รูปเกียรติบัตร (สูงสุด 4 รูป)</span><div class="k8-pf-cap">' + F.photos.map((p, i) => '<span class="k8-pf-thumb"><img src="' + p.data + '" alt=""><button type="button" aria-label="ลบรูป" onclick="k8PfPhDel(' + i + ')">✕</button></span>').join('') +
         (F.photos.length < 4 ? '<label class="k8-pf-add">📷 สแกน/ถ่ายรูป<input type="file" accept="image/*" capture="environment" hidden onchange="k8PfPh(this)"></label><label class="k8-pf-add is-alt">🖼 เลือกจากเครื่อง<input type="file" accept="image/*" multiple hidden onchange="k8PfPh(this)"></label>' : '') + '</div></div>' +
       '<label class="k8-sw-l"><span>หมายเหตุ (ไม่บังคับ)</span><input type="text" maxlength="300" value="' + esc(F.note) + '" oninput="k8PfSF(\'note\', this.value, 1)"></label>' +
-      '<div class="k8-sw-l"><span>นักเรียนที่ได้รับ (' + F.sel.size + ' คน)</span>' + (F.sel.size ? '<div class="k8-hq-mem-list">' + Array.from(F.sel.entries()).slice(0, 40).map(([k, n]) => '<span>' + esc(n) + '<button type="button" aria-label="เอาออก" onclick="k8PfT(\'' + k + '\')">✕</button></span>').join('') + '</div>' : '') +
+      (F.self ? '' : '<div class="k8-sw-l"><span>นักเรียนที่ได้รับ (' + F.sel.size + ' คน)</span>' + (F.sel.size ? '<div class="k8-hq-mem-list">' + Array.from(F.sel.entries()).slice(0, 40).map(([k, n]) => '<span>' + esc(n) + '<button type="button" aria-label="เอาออก" onclick="k8PfT(\'' + k + '\')">✕</button></span>').join('') + '</div>' : '') +
         '<input type="search" class="k8-asum-q" placeholder="ค้นหาชื่อหรือรหัสนักเรียน" value="' + esc(F.q) + '" oninput="k8PfQ(this)"><div class="k8-na-chips">' + ['ALL', '1', '2', '3', '4', '5', '6'].map((g) => '<button type="button" aria-pressed="' + (F.g === g) + '" onclick="k8PfSF(\'g\',\'' + g + '\')">' + (g === 'ALL' ? 'ทุกชั้น' : 'ม.' + g) + '</button>').join('') + '</div>' +
-        '<ul class="k8-bh-stu k8-pf-stu">' + L.map((x) => { const k = norm(x.studentId); const on = F.sel.has(k); return '<li><button type="button" role="checkbox" aria-checked="' + on + '" onclick="k8PfT(\'' + k + '\')"><span class="k8-bh-chk">' + (on ? '✓' : '') + '</span><span class="k8-bh-who"><b>' + esc(x.fullName) + '</b><small>' + esc(String(x.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.')) + ' · ' + esc(x.studentId) + '</small></span></button></li>'; }).join('') + '</ul></div>' +
-      '<button type="button" class="k8-sw-go" style="background:#b45309" ' + (F.busy ? 'disabled' : '') + ' onclick="k8PfSave()">' + (F.busy ? 'กำลังบันทึก…' : 'บันทึกเกียรติบัตรให้ ' + F.sel.size + ' คน') + '</button></section>';
+        '<ul class="k8-bh-stu k8-pf-stu">' + L.map((x) => { const k = norm(x.studentId); const on = F.sel.has(k); return '<li><button type="button" role="checkbox" aria-checked="' + on + '" onclick="k8PfT(\'' + k + '\')"><span class="k8-bh-chk">' + (on ? '✓' : '') + '</span><span class="k8-bh-who"><b>' + esc(x.fullName) + '</b><small>' + esc(String(x.grade || '').replace('มัธยมศึกษาปีที่ ', 'ม.')) + ' · ' + esc(x.studentId) + '</small></span></button></li>'; }).join('') + '</ul></div>') +
+      '<button type="button" class="k8-sw-go" style="background:#b45309" ' + (F.busy ? 'disabled' : '') + ' onclick="k8PfSave()">' + (F.busy ? 'กำลังบันทึก…' : F.self ? 'บันทึกผลงานของฉัน' : 'บันทึกเกียรติบัตรให้ ' + F.sel.size + ' คน') + '</button></section>';
     B.innerHTML = h;
   }
   window.k8PfStaffOpen = function () {
+    if (!window.__k8PfSelfCall) { if (F.self) { F.sel = new Map(); } F.self = false; } const tt0 = document.getElementById('k8PfST'); if (tt0) { tt0.textContent = 'เก็บเกียรติบัตร/ผลงาน'; const sp0 = tt0.parentElement && tt0.parentElement.querySelector('span'); if (sp0 && sp0.dataset.k8o) sp0.textContent = sp0.dataset.k8o; }
     let m = document.getElementById('k8PfSModal');
     if (!m) { document.body.insertAdjacentHTML('beforeend', '<div class="modal-overlay" id="k8PfSModal" onclick="if(event.target===this)closeModal(\'k8PfSModal\')"><div class="modal-dialog k8-sheet" role="dialog" aria-labelledby="k8PfST"><header class="k8-sheet-head"><div><h2 id="k8PfST">เก็บเกียรติบัตร/ผลงาน</h2><span>สแกนเกียรติบัตรเก็บไว้ในแฟ้มผลงานของนักเรียน · นักเรียนและผู้ปกครองเห็นในเมนู "กิจกรรม &amp; ผลงาน"</span></div><button type="button" class="k8-sheet-x" aria-label="ปิด" onclick="closeModal(\'k8PfSModal\')">✕</button></header><div class="k8-sheet-body" id="k8PfSBody"></div></div></div>'); }
     openModal('k8PfSModal'); sRender();
+  };
+  window.k8PfSelfOpen = function () { // v21.34
+    let me = null; try { me = currentStudent; } catch (e) {} if (!me) return;
+    Object.assign(F, { self: true, tab: 'new', sel: new Map([[norm(me.studentId), me.fullName || '']]) });
+    window.__k8PfSelfCall = 1; try { window.k8PfStaffOpen(); } finally { window.__k8PfSelfCall = 0; } F.self = true;
+    const t = document.getElementById('k8PfST'); if (t) { t.textContent = 'เพิ่มผลงานของฉัน'; const sp = t.parentElement && t.parentElement.querySelector('span'); if (sp) { sp.dataset.k8o = sp.dataset.k8o || sp.textContent; sp.textContent = 'ลงเกียรติบัตร / ผลงานของคุณเอง · ใส่รูปได้สูงสุด 4 รูป'; } }
+    sRender();
   };
   window.k8PfSTab = async function (k) { F.tab = k; sRender(); if (k === 'mine') { let r = null; try { r = await gasApiCall('getPortfolioList', {}, 30000); } catch (e) {} F.list = (r && r.success && r.data) || []; sRender(); } };
   window.k8PfSF = function (k, v, soft) { F[k] = v; if (!soft) sRender(); };
@@ -11943,7 +11958,10 @@ window.k8HfMiss = function (slot) {
     F.busy = true; sRender();
     let r = null; try { r = await gasApiCall('addPortfolio', { data: { title: F.title, cat: F.cat, level: F.level, award: F.award, date: F.date || ymd(new Date()), note: F.note, studentIds: Array.from(F.sel.keys()), photos: F.photos } }, 90000); } catch (e) {}
     F.busy = false;
-    if (r && r.success) { toast(r.message, 'success'); Object.assign(F, { sel: new Map(), photos: [], title: '', award: '', note: '' }); } else toast((r && r.message) || 'บันทึกไม่สำเร็จ', 'error');
+    if (r && r.success) {
+      if (F.self) { toast('บันทึกผลงานลงแฟ้มของคุณแล้ว', 'success'); Object.assign(F, { photos: [], title: '', award: '', note: '' }); try { closeModal('k8PfSModal'); } catch (e) {} load(); return; }
+      toast(r.message, 'success'); Object.assign(F, { sel: new Map(), photos: [], title: '', award: '', note: '' });
+    } else toast((r && r.message) || 'บันทึกไม่สำเร็จ', 'error');
     sRender();
   };
   window.k8PfDel = async function (id) { if (!window.confirm('ลบเกียรติบัตรนี้ออกจากแฟ้มผลงาน?')) return; let r = null; try { r = await gasApiCall('deletePortfolio', { id }, 30000); } catch (e) {} if (r && r.success) { toast(r.message, 'success'); F.list = (F.list || []).filter((x) => x.id !== id); sRender(); } else toast((r && r.message) || 'ลบไม่สำเร็จ', 'error'); };
@@ -16913,13 +16931,13 @@ window.k8PdWho = function (sid) {
     const cnt = {}; L.forEach((x) => { const k = why0(x.reason); cnt[k] = (cnt[k] || 0) + 1; });
     const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 6);
     if (P.hide) L = L.filter((x) => !x.resolved); if (P.why) L = L.filter((x) => why0(x.reason) === P.why);
-    const chip = (v, l) => '<button type="button" class="k8-pfl-chip" aria-pressed="' + (P.range === v) + '" onclick="k8PfRange(\'' + v + '\')">' + l + '</button>';
+    const chip = (v, l) => '<button type="button" class="k8-pfl-chip" aria-pressed="' + (P.range === v) + '" onclick="k8PflRange(\'' + v + '\')">' + l + '</button>';
     let h = '<div class="k8-pfl-bar"><div class="k8-pfl-rg">' + chip('today', 'วันนี้') + chip('yday', 'เมื่อวาน') + chip('7', '7 วัน') + chip('30', '30 วัน') + '</div>' +
-      '<label class="k8-pfl-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="ค้นหาชื่อ / รหัส / ชั้น" value="' + esc(P.q) + '" oninput="k8PfQ(this.value)" aria-label="ค้นหานักเรียน"></label>' +
-      '<label class="k8-pfl-hide"><input type="checkbox"' + (P.hide ? ' checked' : '') + ' onchange="k8PfHide(this.checked)"> ซ่อนรายการที่มีบันทึกภายหลังแล้ว</label>' +
-      '<button type="button" class="k8-pfl-rf" onclick="k8PfLoad()" aria-label="โหลดใหม่"' + (P.busy ? ' disabled' : '') + '><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button></div>';
+      '<label class="k8-pfl-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="ค้นหาชื่อ / รหัส / ชั้น" value="' + esc(P.q) + '" oninput="k8PflQ(this.value)" aria-label="ค้นหานักเรียน"></label>' +
+      '<label class="k8-pfl-hide"><input type="checkbox"' + (P.hide ? ' checked' : '') + ' onchange="k8PflHide(this.checked)"> ซ่อนรายการที่มีบันทึกภายหลังแล้ว</label>' +
+      '<button type="button" class="k8-pfl-rf" onclick="k8PflLoad()" aria-label="โหลดใหม่"' + (P.busy ? ' disabled' : '') + '><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button></div>';
     h += '<p class="k8-pfl-sum">' + (P.busy && !P.rows.length ? 'กำลังโหลด…' : 'ระบบไม่รับ <b>' + (open + done) + '</b> รายการ · <span class="is-no">ยังไม่มีบันทึก ' + open + '</span> · <span class="is-ok">มีบันทึกภายหลังแล้ว ' + done + '</span>') + '</p>';
-    if (top.length > 1 || P.why) h += '<div class="k8-pfl-why"><span>สาเหตุ</span><button type="button" class="k8-pfl-chip" aria-pressed="' + (!P.why) + '" onclick="k8PfWhy(\'\')">ทั้งหมด</button>' + top.map((k) => '<button type="button" class="k8-pfl-chip" aria-pressed="' + (P.why === k) + '" onclick="k8PfWhy(\'' + jsq(k) + '\')">' + esc(k) + ' <em>' + cnt[k] + '</em></button>').join('') + '</div>';
+    if (top.length > 1 || P.why) h += '<div class="k8-pfl-why"><span>สาเหตุ</span><button type="button" class="k8-pfl-chip" aria-pressed="' + (!P.why) + '" onclick="k8PflWhy(\'\')">ทั้งหมด</button>' + top.map((k) => '<button type="button" class="k8-pfl-chip" aria-pressed="' + (P.why === k) + '" onclick="k8PflWhy(\'' + jsq(k) + '\')">' + esc(k) + ' <em>' + cnt[k] + '</em></button>').join('') + '</div>';
     if (P.err) h += '<p class="k8-pfl-err">' + esc(P.err) + '</p>';
     else if (!P.busy && !L.length) h += '<p class="k8-pfl-empty">' + (P.rows.length ? 'ไม่มีรายการตามตัวกรองนี้' : 'ไม่มีการเช็คละหมาดที่ระบบไม่รับในช่วงนี้') + '</p>';
     h += '<ul class="k8-pfl-list">' + L.map((x) => {
@@ -16927,17 +16945,17 @@ window.k8PdWho = function (sid) {
       return '<li class="' + (x.resolved ? 'is-ok' : 'is-no') + '"><div class="k8-pfl-who"><b>' + esc(x.studentName || x.studentId) + '</b><small>' + esc([x.studentId, x.grade].filter(Boolean).join(' · ')) + '</small></div>' +
         '<div class="k8-pfl-what"><b>' + esc(String(x.slot || '-').split(' (')[0]) + ' · ' + esc(thD(x.date)) + (x.time ? ' · ถ่าย ' + esc(String(x.time).slice(0, 5)) + ' น.' : '') + '</b><p>' + esc(x.reason || 'ไม่ทราบสาเหตุ') + '</p>' +
         '<small>ส่ง ' + x.tries + ' ครั้ง · ล่าสุด ' + esc(thD(x.last) + ' ' + String(x.last).slice(11, 16)) + (ll ? ' · ' + ll : '') + '</small></div>' +
-        '<div class="k8-pfl-act">' + (x.resolved ? '<span class="k8-pfl-st is-ok">มีบันทึกแล้ว · ' + esc(String(x.nowStatus || '').split(' (')[0] || '-') + '</span>' : '<span class="k8-pfl-st is-no">ยังไม่มีบันทึก</span><button type="button" class="k8-pfl-add" onclick="k8PfAdd(\'' + jsq(x.studentId) + '\',\'' + jsq(x.slot) + '\',\'' + jsq(x.date) + '\')">บันทึกแทน</button>') + '</div></li>';
+        '<div class="k8-pfl-act">' + (x.resolved ? '<span class="k8-pfl-st is-ok">มีบันทึกแล้ว · ' + esc(String(x.nowStatus || '').split(' (')[0] || '-') + '</span>' : '<span class="k8-pfl-st is-no">ยังไม่มีบันทึก</span><button type="button" class="k8-pfl-add" onclick="k8PflAdd(\'' + jsq(x.studentId) + '\',\'' + jsq(x.slot) + '\',\'' + jsq(x.date) + '\')">บันทึกแทน</button>') + '</div></li>';
     }).join('') + '</ul>';
     el.innerHTML = '<div class="k8-pfl">' + h + '</div>';
   }
-  window.k8PfOpen = function () { paint(); if (!P.rows.length || Date.now() - P.at > 60000) load(); };
-  window.k8PfLoad = load;
-  window.k8PfRange = function (v) { P.range = v; P.why = ''; P.rows = []; load(); };
-  window.k8PfQ = function (v) { P.q = v; clearTimeout(P.qt); P.qt = setTimeout(() => { paint(); const i = document.querySelector('.k8-pfl-q input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 200); };
-  window.k8PfHide = function (v) { P.hide = v; paint(); };
-  window.k8PfWhy = function (v) { P.why = v; paint(); };
-  window.k8PfAdd = function (sid, slot, date) {
+  window.k8PflOpen = function () { paint(); if (!P.rows.length || Date.now() - P.at > 60000) load(); };
+  window.k8PflLoad = load;
+  window.k8PflRange = function (v) { P.range = v; P.why = ''; P.rows = []; load(); };
+  window.k8PflQ = function (v) { P.q = v; clearTimeout(P.qt); P.qt = setTimeout(() => { paint(); const i = document.querySelector('.k8-pfl-q input'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 200); };
+  window.k8PflHide = function (v) { P.hide = v; paint(); };
+  window.k8PflWhy = function (v) { P.why = v; paint(); };
+  window.k8PflAdd = function (sid, slot, date) {
     const di = document.getElementById('adminPrayerDateSelect'); if (di && date) di.value = date;
     try { window.k8PeAdd(sid, slot); } catch (e) {}
     const done = () => { P.at = 0; setTimeout(load, 1500); };
