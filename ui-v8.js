@@ -3918,7 +3918,7 @@ window.k8RegBirthChange = function (v) {
 
 /* ============ Round 10 · Remembered login · fast login · live update & sync · install guide ============ */
 (function () {
-  const APP_VERSION = '21.30';
+  const APP_VERSION = '21.31';
   window.K8_APP_VERSION = APP_VERSION;
   const loggedIn = () => !!(window.getSessionToken && getSessionToken()) && !!(window.currentStudent || window.currentAdmin ||
     localStorage.getItem('khalifah_current_student') || localStorage.getItem('khalifah_current_admin'));
@@ -4156,6 +4156,7 @@ window.k8RegBirthChange = function (v) {
   const clamp = (n) => Math.max(0, Math.min(100, n));
   // v21.30 · คะแนนพฤติกรรมรายคน (ให้การ์ดนักเรียนฝั่งแอดมินใช้) · คืน null ถ้ายังโหลดไม่เสร็จ
   window.k8BehScoreOf = function (sid) { if (!B.loaded && !(B.logs && B.logs.length)) return null; const sc = clamp(100 + (scoreMap()[norm(sid)] || 0)); const lv = level(sc); return { sc: sc, lv: lv[0], c: lv[1], bg: lv[2] }; };
+  window.k8BehData = function () { return { logs: B.logs || [], students: B.students || [], cat: (k) => catOf(k)[1], loaded: B.loaded }; }; // v21.31 · ศูนย์รายงาน
   window.k8BehEnsure = function () { if (B.loaded) return Promise.resolve(); if (!B.loading) load(); return new Promise((ok) => { let n = 0; const t = setInterval(() => { if (!B.loading || ++n > 50) { clearInterval(t); ok(); } }, 300); }); };
   function students() { let list = B.students; if (!list || !list.length) { try { list = allStudents || []; } catch (e) { list = []; } } return list.filter((s) => s && s.studentId && !/ลาออก|สำเร็จ|พ้นสภาพ/.test(String(s.status || ''))); }
   const GR = ['ALL', 'มัธยมศึกษาปีที่ 1', 'มัธยมศึกษาปีที่ 2', 'มัธยมศึกษาปีที่ 3', 'มัธยมศึกษาปีที่ 4', 'มัธยมศึกษาปีที่ 5', 'มัธยมศึกษาปีที่ 6'];
@@ -16661,7 +16662,7 @@ window.k8PdWho = function (sid) {
   const dTh = (s) => { const d = new Date(String(s) + 'T00:00:00'); return isNaN(d) ? String(s || '') : d.getDate() + ' ' + MON[d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(2); };
   const gS = (g) => { const m = String(g || '').match(/([1-6])/); return m ? 'ม.' + m[1] : (g || ''); };
   const nid = (v) => String(v || '').replace(/\D/g, '').replace(/^0+/, '');
-  const TYPES = { all: 'รายงานภาพรวม (เรียน + ละหมาด + กิจกรรม)', prayer: 'รายงานการเช็คละหมาด 5 เวลา และพิกัด', attendance: 'รายงานการเข้าเรียน มาสาย ลา ขาด', activities: 'รายงานการเข้าร่วมกิจกรรม' };
+  const TYPES = { all: 'รายงานภาพรวม (เรียน + ละหมาด + กิจกรรม)', prayer: 'รายงานการเช็คละหมาด 5 เวลา และพิกัด', attendance: 'รายงานการเข้าเรียน มาสาย ลา ขาด', activities: 'รายงานการเข้าร่วมกิจกรรม' , behavior: 'รายงานพฤติกรรมที่ถูกหักคะแนน' };
   const SLOTS = ['ซุบฮิ', 'ซุฮริ', 'อัศรฺ', 'มัฆริบ', 'อีชาอ์'];
   const slotKey = (s) => { try { return normalizePrayerSlotKey(s); } catch (e) { return s; } };
   const pk = (st) => { st = String(st || ''); if (/อุซุร|ประจำเดือน|ป่วย|^ลา/.test(st)) return 'ex'; if (/ขาด/.test(st)) return 'miss'; if (/สาย|ช้า|อนุมัติ/.test(st)) return 'late'; return 'ok'; };
@@ -16681,7 +16682,7 @@ window.k8PdWho = function (sid) {
     const keep = {}; const S = (r.students || []).filter((s) => (!q || (s.name + ' ' + s.sid).toLowerCase().indexOf(q) !== -1 || nid(s.sid) === nid(q)) && (g === 'all' || genderOf(s) === g));
     S.forEach((s) => { keep[nid(s.sid)] = 1; });
     const f = (L) => (L ? L.filter((x) => keep[nid(x.sid)]) : L);
-    return Object.assign({}, r, { students: S, prayers: f(r.prayers), attendance: f(r.attendance), activities: f(r.activities), qLabel: (q ? 'ค้นหา “' + q + '”' : '') + (q && g !== 'all' ? ' · ' : '') + (g !== 'all' ? 'นักเรียน' + g : '') });
+    return Object.assign({}, r, { students: S, prayers: f(r.prayers), attendance: f(r.attendance), activities: f(r.activities), behavior: f(r.behavior), qLabel: (q ? 'ค้นหา “' + q + '”' : '') + (q && g !== 'all' ? ' · ' : '') + (g !== 'all' ? 'นักเรียน' + g : '') });
   }
   async function fetchData() {
     const f = filters();
@@ -16689,7 +16690,23 @@ window.k8PdWho = function (sid) {
     const key = JSON.stringify(f);
     if (LAST && LAST.key === key && Date.now() - LAST.at < 60000) return build(localFilter(LAST.raw));
     toast('กำลังดึงข้อมูลรายงาน…', 'info');
-    let r = null; try { r = await gasApiCall('exportReport', { data: f }, 120000); } catch (e) {}
+    let r = null;
+    if (f.type === 'behavior') { // v21.31 · ใช้ข้อมูลพฤติกรรมชุดเดียวกับหน้าพฤติกรรม (ไม่ต้อง Deploy Code.gs ใหม่)
+      toast('กำลังดึงข้อมูลพฤติกรรม…', 'info');
+      try { if (window.k8BehEnsure) await window.k8BehEnsure(); } catch (e) {}
+      const D = window.k8BehData ? window.k8BehData() : null;
+      if (!D || (!D.loaded && !D.logs.length)) { toast('ดึงข้อมูลพฤติกรรมไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); return null; }
+      let all = []; try { all = allStudents || []; } catch (e) {} if (!all.length) all = D.students || [];
+      const gOk = (g) => f.grade === 'all' || String(g || '') === f.grade || gS(g) === gS(f.grade);
+      const students = all.filter((x) => x && x.studentId && gOk(x.grade) && !/ลาออก|สำเร็จ|พ้นสภาพ/.test(String(x.status || ''))).map((x) => ({ sid: String(x.studentId), name: x.fullName || x.name || '', grade: x.grade || '', gender: x.gender || '' }));
+      const inS = {}; students.forEach((x) => { inS[nid(x.sid)] = 1; });
+      const behavior = D.logs.filter((l) => l && l.status !== 'cancelled' && Number(l.points) < 0 && String(l.date || '') >= f.from && String(l.date || '') <= f.to && inS[nid(l.studentId)])
+        .map((l) => ({ sid: String(l.studentId), date: String(l.date || ''), time: String(l.time || ''), cat: D.cat(l.cat), title: l.title || '', points: Number(l.points) || 0, note: l.note || '', by: l.byName || l.by || '', photo: l.photoUrl || '' }));
+      r = { success: true, type: 'behavior', grade: f.grade, from: f.from, to: f.to, students: students, behavior: behavior };
+      LAST = { key, at: Date.now(), raw: r };
+      return build(localFilter(r));
+    }
+    try { r = await gasApiCall('exportReport', { data: f }, 120000); } catch (e) {}
     if (r && !r.success && /Unknown action/i.test(String(r.error || r.message || ''))) { toast('กรุณา Deploy Code.gs เวอร์ชัน 19.82 ขึ้นไปก่อนส่งออกรายงาน', 'warning'); return null; }
     if (!r || !r.success) { toast((r && (r.message || r.error)) || 'ดึงข้อมูลรายงานไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); return null; }
     LAST = { key, at: Date.now(), raw: r };
@@ -16734,11 +16751,22 @@ window.k8PdWho = function (sid) {
       sec.push({ title: 'บันทึกการเข้าร่วมกิจกรรม ' + r.activities.length + ' รายการ', detail: true, cols: ['วันที่', 'เวลา', 'กิจกรรม', 'รหัส', 'ชื่อ - นามสกุล', 'ชั้น'],
         rows: r.activities.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((a) => { const w = who(a.sid); return [dTh(a.date), String(a.time || '').slice(0, 5), a.title, w.sid || a.sid, w.name, gS(w.grade)]; }) });
     }
+    if (r.type === 'behavior') { // v21.31
+      const Bm = {}; (r.behavior || []).forEach((b) => { const o = Bm[nid(b.sid)] || (Bm[nid(b.sid)] = { n: 0, pts: 0, last: '' }); o.n++; o.pts += b.points; if (b.date > o.last) o.last = b.date; });
+      const hit = S.filter((s) => Bm[nid(s.sid)]).sort((a, b) => Bm[nid(a.sid)].pts - Bm[nid(b.sid)].pts || String(a.grade).localeCompare(String(b.grade)));
+      sec.push({ title: 'สรุปรายบุคคล · ถูกหักคะแนน ' + hit.length + ' คน (จาก ' + S.length + ' คน)', cols: ['ลำดับ', 'รหัส', 'ชื่อ - นามสกุล', 'ชั้น', 'จำนวนครั้ง', 'คะแนนที่ถูกหัก', 'ครั้งล่าสุด'], num: [4, 5],
+        rows: hit.map((s, i) => { const o = Bm[nid(s.sid)]; return [i + 1, s.sid, s.name, gS(s.grade), o.n, o.pts, dTh(o.last)]; }) });
+      const Cm = {}; (r.behavior || []).forEach((b) => { const k = b.cat + '|' + b.title; const o = Cm[k] || (Cm[k] = { cat: b.cat, title: b.title, n: 0, pts: 0, who: {} }); o.n++; o.pts += b.points; o.who[nid(b.sid)] = 1; });
+      sec.push({ title: 'สรุปตามหัวข้อที่ถูกหัก', cols: ['ลำดับ', 'หมวด', 'หัวข้อ', 'จำนวนครั้ง', 'จำนวนคน', 'คะแนนรวม'], num: [3, 4, 5],
+        rows: Object.keys(Cm).map((k) => Cm[k]).sort((a, b) => b.n - a.n).map((o, i) => [i + 1, o.cat, o.title, o.n, Object.keys(o.who).length, o.pts]) });
+      sec.push({ title: 'บันทึกการหักคะแนนทั้งหมด ' + (r.behavior || []).length + ' รายการ', detail: true, link: 9, cols: ['วันที่', 'เวลา', 'รหัส', 'ชื่อ - นามสกุล', 'ชั้น', 'หมวด', 'หัวข้อ', 'คะแนน', 'หมายเหตุ / ผู้บันทึก'], num: [7],
+        rows: (r.behavior || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((b) => { const w = who(b.sid); return [dTh(b.date), String(b.time || '').slice(0, 5), w.sid || b.sid, w.name, gS(w.grade), b.cat, b.title, b.points, [b.note, b.by ? 'โดย ' + b.by : ''].filter(Boolean).join(' · '), b.photo]; }) });
+    }
     const gTxt = r.grade && r.grade !== 'all' ? gS(r.grade) : 'ทุกระดับชั้น';
     const gSel = ($('exportGender') || {}).value || 'all';
     return { gTag: gSel !== 'all' ? gSel : (String(($('exportStuQ') || {}).value || '').trim() && S.length === 1 ? S[0].name.replace(/\s+/g, '') : ''), title: TYPES[r.type], sub: gTxt + (r.qLabel ? ' · ' + r.qLabel : '') + ' · ' + dTh(r.from) + ' – ' + dTh(r.to) + ' · นักเรียน ' + S.length + ' คน', made: 'ออกรายงานเมื่อ ' + new Date().toLocaleString('th-TH'), type: r.type, from: r.from, to: r.to, grade: gTxt, sections: sec, truncated: r.truncated };
   }
-  const fname = (m, ext) => 'รายงาน_' + ({ all: 'ภาพรวม', prayer: 'ละหมาด', attendance: 'เข้าเรียน', activities: 'กิจกรรม' }[m.type]) + '_' + m.grade.replace(/\s+/g, '') + (m.gTag ? '_' + m.gTag : '') + '_' + m.from + '_ถึง_' + m.to + '.' + ext;
+  const fname = (m, ext) => 'รายงาน_' + ({ all: 'ภาพรวม', prayer: 'ละหมาด', attendance: 'เข้าเรียน', activities: 'กิจกรรม', behavior: 'พฤติกรรมถูกหักคะแนน' }[m.type]) + '_' + m.grade.replace(/\s+/g, '') + (m.gTag ? '_' + m.gTag : '') + '_' + m.from + '_ถึง_' + m.to + '.' + ext;
   function html(m, opts) {
     opts = opts || {}; const maxRows = opts.maxRows || 1e9;
     const css = 'body{font-family:"IBM Plex Sans Thai","TH Sarabun New",Tahoma,sans-serif;color:#0f172a;margin:0;padding:' + (opts.pad || 24) + 'px;background:#fff}h1{font-size:22px;color:#0c4a6e;margin:0 0 4px}.sub{font-size:14px;color:#334155;margin:0 0 2px}.made{font-size:12px;color:#64748b;margin:0 0 14px}h2{font-size:16px;color:#0369a1;margin:18px 0 8px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#e0f2fe;color:#0c4a6e;font-weight:600}td.n{text-align:right;white-space:nowrap}td.nw{white-space:nowrap}th{white-space:nowrap}tr:nth-child(even) td{background:#f8fafc}.more{font-size:12px;color:#64748b;margin:6px 0 0}.empty{color:#64748b;font-size:13px}';
