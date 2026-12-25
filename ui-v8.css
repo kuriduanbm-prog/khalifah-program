@@ -8798,3 +8798,15 @@ html[data-theme="dark"] .k8-pf-selfnote { background: #422006 !important; color:
 .k8-pf-tagrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .k8-pf-tagrow .k8-pf-tag, .k8-pf-tagrow .k8-pf-mydel { align-self: center; }
 .k8-pf-mydel { margin-left: auto; }
+/* v21.38 · ปฏิทิน: ชื่อกิจกรรมยาวดันช่องจนตารางล้นจอ (เลื่อนดูไม่ได้) → บังคับ 7 ช่องพอดีจอ */
+.cal-days-grid, .cal-weekdays-row { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+.cal-day-cell, .cal-matrix-col, .cal-grid-layout, .cal-chip, .cal-chip-text { min-width: 0 !important; }
+.cal-matrix-col { overflow: hidden; }
+@media (max-width: 600px) {
+  .cal-days-grid, .cal-weekdays-row { gap: 3px !important; }
+  .cal-matrix-col { padding: 0.5rem !important; }
+  .cal-day-cell { padding: 3px !important; border-radius: 8px !important; }
+  .cal-chip { padding: 1px 3px !important; font-size: 0.6rem !important; white-space: normal !important; }
+  .cal-chip-dot { display: none !important; }
+  .cal-chip-text { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; line-height: 1.2; }
+}
